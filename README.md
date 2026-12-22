@@ -19,12 +19,14 @@ It costs nothing to run: no paid APIs, no database, no accounts.
 npm install
 npm run dev      # http://localhost:3000
 npm run crawl    # refresh the prices
+npm run onefile  # the whole site in one HTML file, out/sadaf.html
 npm test
 ```
 
 ## How it works
 
 1. `scripts/crawl.ts` reads the stores that allow it and writes `data/catalog.jsonl.gz`.
+   The small shops are listed in `src/lib/shops.ts`. To find more, add addresses to `data/shops-to-check.tsv`, run the "Find shops" action, and read `shops-found.json` on the `catalog` branch.
 2. The server loads that file into memory and answers searches in a few milliseconds.
 3. A GitHub Action (`.github/workflows/crawl.yml`) repeats step 1 every night and publishes the file on the `catalog` branch. The site picks it up by itself.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STORES } from "./stores";
+import { STORES } from "../stores";
 
 describe("the store list", () => {
   it("has ids that work in a link and are never used twice", () => {
