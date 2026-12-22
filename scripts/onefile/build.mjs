@@ -68,7 +68,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Sadaf, Bahrain price search</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#3a0f2c">
+<meta name="theme-color" content="#360c28">
 <link rel="icon" href="data:image/svg+xml;base64,${readFileSync(join(root, "public/icon.svg")).toString("base64")}">
 <style>${css.replace(/<\/style/g, "<\\/style")}
 .opening { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 24px; background: var(--wine); color: var(--on-wine); text-align: center; padding: 24px; }

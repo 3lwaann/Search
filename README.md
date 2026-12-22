@@ -26,11 +26,12 @@ npm test
 ## How it works
 
 1. `scripts/crawl.ts` reads the stores that allow it and writes `data/catalog.jsonl.gz`.
-   The small shops are listed in `src/lib/shops.ts`. To find more, add addresses to `data/shops-to-check.tsv`, run the "Find shops" action, and read `shops-found.json` on the `catalog` branch.
-2. The server loads that file into memory and answers searches in a few milliseconds.
-3. A GitHub Action (`.github/workflows/crawl.yml`) repeats step 1 every night and publishes the file on the `catalog` branch. The site picks it up by itself.
+   Shops picked by hand are in `src/lib/shops.ts`. The other 10,000 are in `src/lib/more-shops.json`, picked by `scripts/pick-shops.ts` from what the "Find more shops" action finds.
+   Bahrain shops are read every night, Gulf shops every second night and shops further away every third.
+2. `npm run pack` turns that file into an index on disk (`data/index/`). The server opens it in a moment and answers searches in milliseconds.
+3. A GitHub Action (`.github/workflows/crawl.yml`) repeats step 1 every night and publishes the file on the `catalog` branch, which makes Vercel build the site again with the new prices.
 
-The crawler gives its own name, follows each store's `robots.txt`, opens two pages at a time at most, and never gets around a block. Stores that refuse it are shown as links, and you can add the price you see there to your list.
+The crawler gives its own name, follows each store's `robots.txt`, opens two pages at a time at most, and never gets around a block. Shops that share one host wait in one line, and the line slows down when the host says it is too fast. Stores that refuse it are shown as links, and you can add the price you see there to your list.
 
 ## Put it online for free
 

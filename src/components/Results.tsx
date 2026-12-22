@@ -210,7 +210,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
         <div className="bar">
           <p className="bar-count" role="status">
-            {total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}
+            {total === 0 ? null : total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}
             {data.corrected && <span>{t("corrected", { q: pretty(data.corrected) })}</span>}
             {data.ignored.length > 0 && <span>{t("ignored", { words: data.ignored.join(", ") })}</span>}
             {reading > 0 && <span>{t("checking", { n: reading })}</span>}
