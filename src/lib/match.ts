@@ -1,0 +1,98 @@
+// Decides whether an item is what the person searched for, or only something close to it.
+
+import type { Tier } from "./types";
+
+/** Words that mean the item goes with a product and is not the product itself. */
+const ACCESSORY = new Set(
+  "case cases cover covers protector protectors protection tempered charger chargers charging cable cables adapter adaptor holder mount strap straps pouch sleeve dock docking lens replacement compatible sticker decal keychain lanyard magsafe refill spare hub stylus tripod bumper wallet folio adhesive bracket screwdriver".split(" "),
+);
+
+/** Words that only mean "accessory" when the search is for a device or for shoes. */
+const DEVICE_EXTRA = new Set(
+  "bag bags backpack controller controllers dualsense headset headphones game games stand stands grip grips film skin skins band bands remote organizer cleaner cleaning cooler cooling fan keyboard mouse battery stick tray filter filters toy socks insoles laces trolley station faceplate faceplates portal earbuds earphones".split(" "),
+);
+const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|shoes|shoe|sneakers|smartwatch|watch)$/;
+
+/** Words that turn a model into a different model. */
+const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
+
+/** Some of those words are harmless next to certain products: every current PS5 is "slim", and "Edge" can be a graphics card line. */
+function changesModel(word: string, title: string[]): boolean {
+  if (!VARIANT.has(word)) return false;
+  if (word === "slim") return !title.some((w) => /^ps\d$/.test(w));
+  if (word === "edge") return title.includes("galaxy") || title.includes("motorola");
+  return true;
+}
+
+const MODEL = /\d/;
+const SIZE = /^\d+(\.\d+)?(gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz|w|g|l|k)$/;
+
+export interface Verdict {
+  tier: Tier;
+  reason?: "accessory" | "other-model" | "department";
+}
+
+export function judge(query: string[], title: string[]): Verdict {
+  const wanted = new Set(query);
+  // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
+  const joined = title.findIndex((w) => w === "with" || w === "plus" || w === "includes" || w === "console" || w === "disc" || w === "digital");
+  const own = joined > 0 ? title.slice(0, joined) : title;
+  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w));
+  const forDevice = query.some((w) => DEVICE.test(w));
+  if (!query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w)) && (own.some((w) => extra(w) && !wanted.has(w)) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+
+  // "iphone 17" should not be answered with an iPhone 17 Pro Max: look just after the model number.
+  const model = query.filter((w) => MODEL.test(w) && !SIZE.test(w));
+  for (const m of model) {
+    const at = title.indexOf(m);
+    if (at === -1) continue;
+    for (let i = at + 1; i <= at + 3 && i < title.length; i++) {
+      if (changesModel(title[i], title) && !wanted.has(title[i])) return { tier: "related", reason: "other-model" };
+      if (SIZE.test(title[i])) break;
+    }
+  }
+  return { tier: "match" };
+}
+
+/**
+ * The price below which an exact match looks wrong. A phone at a tenth of the usual price is
+ * nearly always a case, a deposit or a typing mistake. Needs a model search and enough prices to compare.
+ */
+export function tooLow(query: string[], prices: number[]): number {
+  if (prices.length < 4 || !query.some((w) => MODEL.test(w) && !SIZE.test(w))) return 0;
+  const sorted = [...prices].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] * 0.25;
+}
+
+const COLOURS = new Set(
+  "black white silver gold blue green red pink purple orange yellow grey gray graphite titanium natural desert midnight starlight cosmic deep sage lavender mist brown beige navy violet burgundy cream ivory teal turquoise jet icy silverblue bronze copper rose light dark sky space whitesilver".split(" "),
+);
+
+/** The same product in another colour gives the same key, so colours at one price can share a line. */
+export function sameProductKey(title: string[]): string {
+  return title.filter((w) => !COLOURS.has(w)).join(" ");
+}
+
+/** Other words shops use for the same thing. */
+export const SYNONYMS: Record<string, string[]> = {
+  laptop: ["macbook", "notebook", "vivobook", "ideapad", "thinkpad", "zenbook", "chromebook"],
+  sofa: ["couch"],
+  couch: ["sofa"],
+  perfume: ["edp", "edt", "parfum", "cologne"],
+  headphones: ["headset", "headphone"],
+  earbuds: ["airpods", "earphones", "tws"],
+  bike: ["bicycle"],
+  bicycle: ["bike"],
+  phone: ["smartphone", "iphone"],
+  mobile: ["smartphone", "iphone", "phone"],
+  smartphone: ["iphone", "phone"],
+  sneakers: ["sneaker", "trainers"],
+  conditioner: ["ac"],
+  monitor: ["display"],
+  ssd: ["nvme"],
+};
+
+const USED = /\b(used|pre-?\s?owned|pre-?\s?loved|refurbished|renewed|second[- ]hand|open box)\b|مجد+د|مُجدد|مستعمل/i;
+
+/** Refurbished, pre-loved and second-hand items all belong with used items. */
+export const isUsed = (title: string) => USED.test(title);

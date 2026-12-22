@@ -1,0 +1,153 @@
+// Pulls the name, price, photo and stock out of a store's product page.
+
+export interface PageData {
+  title?: string;
+  price: number | null;
+  was?: number;
+  currency?: string;
+  image?: string;
+  inStock: boolean;
+  used?: boolean;
+  /** The page is an ad for renting, not for buying. */
+  rental?: boolean;
+}
+
+const RENTAL = /\bfor rent\b/i;
+
+type Json = Record<string, unknown>;
+
+const PRODUCT = /^(Product|ProductGroup|Car|Vehicle|IndividualProduct)$/;
+
+function* walk(node: unknown): Generator<Json> {
+  if (Array.isArray(node)) for (const n of node) yield* walk(n);
+  else if (node && typeof node === "object") {
+    const o = node as Json;
+    const type = ([] as unknown[]).concat(o["@type"] ?? []);
+    if (type.some((t) => typeof t === "string" && PRODUCT.test(t))) yield o;
+    if (o["@graph"]) yield* walk(o["@graph"]);
+  }
+}
+
+export function parseAmount(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
+  if (typeof v !== "string") return null;
+  const n = Number(v.replace(/,/g, "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function decode(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function meta(html: string, name: string): string | undefined {
+  const tag = new RegExp(`<meta[^>]*(?:property|name)=["']${name}["'][^>]*>`, "i").exec(html)?.[0];
+  const content = tag && /content=(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+  return content ? decode(content[1] ?? content[2] ?? "") || undefined : undefined;
+}
+
+function firstImage(v: unknown): string | undefined {
+  if (Array.isArray(v)) return firstImage(v[0]);
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object") return firstImage((v as Json).url ?? (v as Json).contentUrl);
+  return undefined;
+}
+
+interface Offer {
+  price: number;
+  currency?: string;
+  inStock: boolean;
+  used: boolean;
+}
+
+function offersOf(node: Json): Offer[] {
+  const out: Offer[] = [];
+  const add = (o: unknown) => {
+    if (Array.isArray(o)) return o.forEach(add);
+    if (!o || typeof o !== "object") return;
+    const f = o as Json;
+    const spec = ([] as unknown[]).concat(f.priceSpecification ?? [])[0] as Json | undefined;
+    const price = parseAmount(f.price ?? f.lowPrice ?? spec?.price);
+    if (price === null) return add(f.offers);
+    const currency = f.priceCurrency ?? spec?.priceCurrency;
+    out.push({
+      price,
+      currency: typeof currency === "string" ? currency.toUpperCase() : undefined,
+      inStock: !/OutOfStock|SoldOut|Discontinued/i.test(String(f.availability ?? "")),
+      used: /Used|Refurbished/i.test(String(f.itemCondition ?? "")),
+    });
+  };
+  add(node.offers);
+  if (!out.length && Array.isArray(node.hasVariant)) for (const v of node.hasVariant as Json[]) add(v.offers);
+  return out;
+}
+
+export function extractPage(html: string): PageData {
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: unknown;
+    try {
+      // Some stores leave raw line breaks inside strings.
+      data = JSON.parse(m[1].replace(/[\u0000-\u001f]+/g, " "));
+    } catch {
+      continue;
+    }
+    for (const node of walk(data)) {
+      const offers = offersOf(node);
+      if (!offers.length) continue;
+      const pool = offers.some((o) => o.inStock) ? offers.filter((o) => o.inStock) : offers;
+      const best = pool.reduce((a, b) => (b.price < a.price ? b : a));
+      return {
+        title: typeof node.name === "string" ? decode(node.name) : meta(html, "og:title"),
+        price: best.price,
+        currency: best.currency,
+        image: firstImage(node.image) ?? meta(html, "og:image"),
+        inStock: best.inStock,
+        used: best.used || undefined,
+        rental: RENTAL.test(meta(html, "og:title") ?? "") || undefined,
+      };
+    }
+  }
+  // Car ads that write the price in the seller's text: "Price : 5950 BD".
+  const written = /\bPrice\s*:?\s*(?:<[^>]+>\s*)*(?:BHD|BD)?\s*([\d,]+(?:\.\d+)?)\s*(?:BHD|BD)\b/i.exec(html);
+  // GCC Auto Trader shows the price in its own block. With a discount there are two, and the lower one counts.
+  const block = html.split('class="single-car-prices"')[1]?.slice(0, 700).split("</span>").slice(0, 4).join(" ");
+  const shown = [...(block ?? "").matchAll(/BHD\s*([\d,]+)/g)].map((m) => parseAmount(m[1])!).filter(Boolean);
+  const title = meta(html, "og:title");
+  const metaPrice = parseAmount(meta(html, "product:price:amount") ?? meta(html, "og:price:amount"));
+  // iHerb keeps the shown price in a small page script.
+  const inline = /\bprc:\s*"([A-Z$]*)\s?\$?([\d.,]+)"/.exec(html);
+  return {
+    title,
+    price: metaPrice ?? (inline ? parseAmount(inline[2]) : shown.length ? Math.min(...shown) : written ? parseAmount(written[1]) : null),
+    rental: RENTAL.test(title ?? "") || undefined,
+    currency: metaPrice ? meta(html, "product:price:currency") ?? meta(html, "og:price:currency") : inline?.[1].startsWith("$") ? "USD" : undefined,
+    image: meta(html, "og:image"),
+    inStock: !/outofstock/i.test(meta(html, "product:availability") ?? ""),
+  };
+}
+
+/** Links inside a sitemap file. */
+export function sitemapLinks(xml: string): string[] {
+  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+}
+
+const KEEP_UPPER = /^(tv|led|lcd|usb|gb|tb|hd|uhd|qled|oled|bmw|gmc|hp|lg|jbl|ssd|rgb|btu|ps\d|rtx|gtx|suv|vr|ac|edt|edp|xl|xxl|ii|iii|gt|rs|amg|vip|\d+[a-z]{1,3}|[a-z]{1,3}\d+[a-z]*)$/i;
+
+/** "apple-iphone-17-pro" becomes "Apple Iphone 17 Pro". Used until the page itself has been read. */
+export function titleFromSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => (KEEP_UPPER.test(w) ? w.toUpperCase() : w === "iphone" ? "iPhone" : w === "ipad" ? "iPad" : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+}

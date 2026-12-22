@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { buildIndex, search, suggest } from "../server/catalog";
+import type { Row } from "../types";
+
+const row = (t: string, p: number | null, extra: Partial<Row> = {}): Row => ({ s: "extra", u: `https://www.extra.com/${t}`, t, p, k: 1, ...(p === null ? {} : { at: 1 }), ...extra });
+
+const ix = buildIndex([
+  row("Apple iPhone 17 Pro Max 256GB Silver", 579.99),
+  row("Apple iPhone 17 Pro Max 5G, 6.9 inch, 256 GB, Blue", 540, { s: "ishop" }),
+  row("Apple iPhone 17 Pro Max 512GB", 690),
+  row("Apple iPhone 17 256GB Black", 380),
+  row("iPhone 17 Pro Max Silicone Case with MagSafe", 9.9),
+  row("iPhone 17 Pro Max 256GB", 500, { s: "myg", k: 0 }),
+  row("Refurbished iPhone 17 Pro Max 256GB", 430, { s: "ourshopee", x: 1 }),
+  row("iPhone 17 Pro Max 256GB", 4790, { s: "asas", cur: "SAR" }),
+  row("iPhone 17 Pro Max 256GB Orange", 560, { s: "kewalram" }),
+  row("iPhone 17 Pro Max 256GB booking", 20, { s: "kewalram" }),
+  row("iPhone 17 Pro Max 256GB Green", null),
+  row("Toyota Land Cruiser 2019", 15000, { s: "bahcar", x: 1 }),
+]);
+const titles = (h: { title: string }[]) => h.map((x) => x.title);
+
+describe("search", () => {
+  it("lists the exact product cheapest first, with sold-out items last", () => {
+    const r = search(ix, "iphone 17 pro max 256 gb");
+    expect(r.hits.map((h) => h.price)).toEqual([480.277, 540, 560, 579.99, 500]);
+    expect(r.hits.at(-1)!.inStock).toBe(false);
+  });
+  it("shows the store's own currency next to the converted price", () => {
+    const h = search(ix, "iphone 17 pro max 256gb").hits.find((x) => x.store === "asas")!;
+    expect(h.original).toEqual({ amount: 4790, currency: "SAR" });
+  });
+  it("moves cases out of the main list", () => {
+    const r = search(ix, "iphone 17 pro max");
+    expect(titles(r.hits)).not.toContain("iPhone 17 Pro Max Silicone Case with MagSafe");
+    expect(r.related.find((h) => h.reason === "accessory")).toBeTruthy();
+  });
+  it("still finds cases when a case is what you want", () => {
+    expect(titles(search(ix, "iphone 17 pro max case").hits)).toEqual(["iPhone 17 Pro Max Silicone Case with MagSafe"]);
+  });
+  it("does not answer iPhone 17 with an iPhone 17 Pro Max", () => {
+    const r = search(ix, "iphone 17 256gb");
+    expect(titles(r.hits)).toEqual(["Apple iPhone 17 256GB Black"]);
+    expect(r.related.every((h) => h.reason)).toBe(true);
+  });
+  it("flags prices that are too low to be true", () => {
+    const r = search(ix, "iphone 17 pro max 256gb");
+    expect(r.related.find((h) => h.reason === "low-price")!.price).toBe(20);
+  });
+  it("keeps used items out of new results and the other way round", () => {
+    expect(search(ix, "iphone 17 pro max 256gb").hits.some((h) => h.used)).toBe(false);
+    expect(titles(search(ix, "iphone 17 pro max", { condition: "used" }).hits)).toEqual(["Refurbished iPhone 17 Pro Max 256GB"]);
+    expect(titles(search(ix, "used land cruiser").hits)).toEqual(["Toyota Land Cruiser 2019"]);
+  });
+  it("fixes one typing mistake and says so", () => {
+    const r = search(ix, "ophone 17 pro max 256 gb");
+    expect(r.corrected).toBe("iphone 17 pro max 256gb");
+    expect(r.hits.length).toBe(5);
+  });
+  it("drops a word nothing matches and says so", () => {
+    const r = search(ix, "iphone 17 pro max zzzzqq");
+    expect(r.ignored).toEqual(["zzzzqq"]);
+    expect(r.hits.length).toBeGreaterThan(0);
+  });
+  it("reports matches that still need a price", () => {
+    expect(titles(search(ix, "iphone 17 pro max 256gb").unpriced)).toEqual(["iPhone 17 Pro Max 256GB Green"]);
+  });
+  it("filters by region, store and price", () => {
+    expect(search(ix, "iphone 17 pro max 256gb", { regions: ["gulf"] }).hits.map((h) => h.store)).toEqual(["asas"]);
+    expect(search(ix, "iphone 17 pro max 256gb", { stores: ["ishop"] }).hits.length).toBe(1);
+    expect(search(ix, "iphone 17 pro max 256gb", { max: 550, inStock: true }).hits.length).toBe(2);
+  });
+  it("puts consoles before bags and controllers", () => {
+    const shop = buildIndex([row("Sony PS5 Slim Disc Edition 1TB", 200), row("PS5 Pro 2TB", 330), row("PS5 Travel Bag", 8), row("PS5 DualSense Controller", 27)]);
+    expect(titles(search(shop, "playstation 5").hits)).toEqual(["Sony PS5 Slim Disc Edition 1TB"]);
+    expect(titles(search(shop, "ps5 controller").hits)).toEqual(["PS5 DualSense Controller"]);
+  });
+  it("keeps a console whose title lists its controllers", () => {
+    const shop = buildIndex([row("Sony PlayStation 5 Slim Disc Edition Console, 2 DualSense Controllers", 210), row("PS5 Console Cover", 9)]);
+    expect(titles(search(shop, "ps5").hits)).toEqual(["Sony PlayStation 5 Slim Disc Edition Console, 2 DualSense Controllers"]);
+  });
+  it("puts title matches before items that only share a department", () => {
+    const laptops = Array.from({ length: 5 }, (_, i) => row(`Lenovo Laptop ${i}`, 200 + i));
+    const shop = buildIndex([...laptops, row("Network switch 5 port", 7, { c: "Laptop" }), row("Apple MacBook Air 13", 300)]);
+    const r = search(shop, "laptop");
+    expect(titles(r.hits)).toContain("Apple MacBook Air 13");
+    expect(r.related.map((h) => h.reason)).toEqual(["department"]);
+  });
+  it("joins colours of one product at one price", () => {
+    const shop = buildIndex([row("Galaxy S25 256GB Black", 200), row("Galaxy S25 256GB Icy Blue", 200), row("Galaxy S25 256GB Black", 210)]);
+    expect(search(shop, "galaxy s25").hits.map((h) => [h.price, h.more])).toEqual([[200, 1], [210, undefined]]);
+  });
+  it("suggests real products while typing", () => {
+    expect(suggest(ix, "ipho")[0]).toContain("iphone 17");
+  });
+});

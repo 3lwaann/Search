@@ -1,0 +1,310 @@
+// Builds data/catalog.jsonl.gz from the stores that allow it.
+//   npm run crawl                      refresh every store
+//   npm run crawl -- extra kewalram    refresh only these
+//   PAGES=500 npm run crawl            read at most 500 product pages per store (default 400)
+// The crawler obeys robots.txt, opens at most two pages at a time per store, and skips stores that refuse it.
+
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { decode, extractPage, parseAmount, sitemapLinks, titleFromSlug } from "../src/lib/extract";
+import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
+import { isUsed } from "../src/lib/match";
+import type { Row } from "../src/lib/types";
+
+const FILE = "data/catalog.jsonl.gz";
+const PAGES = Number(process.env.PAGES ?? 400);
+const now = () => Math.floor(Date.now() / 60_000);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Milliseconds between pages for stores that refuse faster visits. */
+const gaps = new Map([["https://www.jalilaperfumes.com", 1500]]);
+const nextSlot = new Map<string, number>();
+
+/** Opens a page after waiting for this store's turn. */
+async function get(url: string): Promise<Page> {
+  const { origin } = new URL(url);
+  const gap = Math.max(gaps.get(origin) ?? 350, (await rulesFor(origin)).delaySeconds * 1000);
+  const slot = Math.max(Date.now(), nextSlot.get(origin) ?? 0);
+  nextSlot.set(origin, slot + gap);
+  await sleep(slot - Date.now());
+  try {
+    return await openAllowed(url);
+  } catch (e) {
+    const status = e instanceof PageError ? e.status : 0;
+    if (status && status < 500) throw e;
+    await sleep(3000);
+    return openAllowed(url);
+  }
+}
+
+// ---------- stores with a full feed ----------
+
+async function shopify(s: string, origin: string): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let page = 1; page <= 60; page++) {
+    const { products } = JSON.parse((await get(`${origin}/products.json?limit=250&page=${page}`)).body) as { products: ShopifyProduct[] };
+    if (!products.length) break;
+    for (const p of products) {
+      // One row for each price-changing option, so sizes and colours at the same price do not repeat.
+      const byPrice = new Map<string, ShopifyVariant[]>();
+      for (const v of p.variants) byPrice.set(v.price, [...(byPrice.get(v.price) ?? []), v]);
+      for (const [price, group] of byPrice) {
+        const amount = parseAmount(price);
+        if (amount === null) continue;
+        const v = group.find((x) => x.available) ?? group[0];
+        const label = byPrice.size > 1 && v.title !== "Default Title" ? `, ${shopifyLabel(v.title)}` : "";
+        const was = parseAmount(v.compare_at_price);
+        rows.push({
+          s,
+          u: `${origin}/products/${p.handle}${byPrice.size > 1 ? `?variant=${v.id}` : ""}`,
+          t: decode(p.title) + label,
+          p: amount,
+          ...(was && was > amount ? { o: was } : {}),
+          ...(p.images[0] ? { i: p.images[0].src } : {}),
+          c: [p.vendor, p.product_type].filter(Boolean).join(" "),
+          k: group.some((x) => x.available) ? 1 : 0,
+          at: now(),
+        });
+      }
+    }
+  }
+  return rows;
+}
+/** "8588973 / UK 7 EU41 / black" becomes "UK 7 EU41, black": stock numbers mean nothing to a buyer. */
+const shopifyLabel = (title: string) => title.split(" / ").filter((x) => !/^\d{5,}$/.test(x.trim())).map((x) => x.replace(/\s+/g, " ")).join(", ");
+interface ShopifyVariant { id: number; title: string; price: string; compare_at_price: string | null; available: boolean }
+interface ShopifyProduct { title: string; handle: string; vendor: string; product_type: string; variants: ShopifyVariant[]; images: { src: string }[] }
+
+interface WooItem {
+  id: number; name: string; parent: number; type: string; variation: string; permalink: string; is_in_stock: boolean;
+  prices: { price: string; regular_price: string; currency_code: string; currency_minor_unit: number };
+  images: { src: string; thumbnail: string }[]; categories?: { name: string }[]; brands?: { name: string }[];
+}
+
+async function woo(s: string, origin: string): Promise<Row[]> {
+  const list = async (query: string) => {
+    const all: WooItem[] = [];
+    for (let page = 1; page <= 60; page++) {
+      const { body, headers } = await get(`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page}${query}`);
+      all.push(...(JSON.parse(body) as WooItem[]));
+      if (page >= Number(headers["x-wp-totalpages"] ?? 1)) break;
+    }
+    return all;
+  };
+  const products = await list("");
+  const variations = await list("&type=variation");
+  const byParent = new Map<number, WooItem[]>();
+  for (const v of variations) byParent.set(v.parent, [...(byParent.get(v.parent) ?? []), v]);
+
+  const rows: Row[] = [];
+  for (const p of products) {
+    const options = byParent.get(p.id) ?? [];
+    const groups = new Map<string, WooItem>();
+    for (const v of options) {
+      const label = wooLabel(v.variation);
+      const key = `${v.prices.price} ${label}`;
+      if (!groups.has(key) || (v.is_in_stock && !groups.get(key)!.is_in_stock)) groups.set(key, v);
+    }
+    const items: [WooItem, string][] = groups.size ? [...groups.values()].map((v) => [v, wooLabel(v.variation)]) : [[p, ""]];
+    for (const [v, label] of items) {
+      const unit = 10 ** v.prices.currency_minor_unit;
+      const price = Number(v.prices.price) / unit;
+      if (!(price > 0)) continue;
+      const was = Number(v.prices.regular_price) / unit;
+      let title = decode(p.name).replace(/[,\s]+$/, "");
+      // Some titles carry one storage size while the option carries another. The option is right.
+      if (/\d+\s?(GB|TB)/i.test(label)) title = title.replace(/\s*\b\d+\s?(GB|TB)\b/gi, "");
+      rows.push({
+        s,
+        u: v.permalink,
+        t: title + (label ? `, ${label}` : ""),
+        p: price,
+        ...(v.prices.currency_code !== "BHD" ? { cur: v.prices.currency_code } : {}),
+        ...(was > price ? { o: was } : {}),
+        ...((v.images[0] ?? p.images[0]) ? { i: (v.images[0] ?? p.images[0]).thumbnail || (v.images[0] ?? p.images[0]).src } : {}),
+        c: [...(p.brands ?? []), ...(p.categories ?? [])].map((x) => decode(x.name)).slice(0, 4).join(" "),
+        k: v.is_in_stock ? 1 : 0,
+        at: now(),
+      });
+    }
+  }
+  return rows;
+}
+
+/** "Color: Black, Capacity: 256-gb" becomes "256GB". Colours are dropped because they rarely change the price. */
+function wooLabel(variation: string): string {
+  return variation
+    .split(/,\s*/)
+    .map((part) => /^([^:]+):\s*(.*)$/.exec(part))
+    .filter((m): m is RegExpExecArray => !!m && !/colou?r/i.test(m[1]))
+    .map(([, name, value]) => {
+      const v = value.replace(/^(\d+)[-\s]?(gb|tb)$/i, (_, n, u) => n + u.toUpperCase());
+      return /storage|capacity/i.test(name) && /^\d+$/.test(v) ? `${v}${Number(v) < 10 ? "TB" : "GB"}` : v.replace(/-/g, " ");
+    })
+    .join(", ");
+}
+
+// ---------- stores with a product list, read page by page ----------
+
+interface PageStore {
+  sitemaps: () => Promise<string[]>;
+  /** Turns a product link into a first title, or null to skip the link. */
+  row: (url: string) => { t: string; c?: string } | null;
+  used?: true;
+  /** Never open more pages than this in one run. For very large stores with heavy pages. */
+  pages?: number;
+}
+
+const nested = async (index: string, keep: RegExp) => sitemapLinks((await get(index)).body).filter((u) => keep.test(u));
+
+const PAGE_STORES: Record<string, PageStore> = {
+  extra: {
+    sitemaps: () => nested("https://www.extra.com/en-bh/sitemap.xml", /\/Product-en/),
+    row: (u) => {
+      const m = /en-bh\/(?:([^/]+)\/)?(?:([^/]+)\/)?(?:([^/]+)\/)?([^/]+)\/p\/\w+$/.exec(u);
+      return m && { t: titleFromSlug(m[4]), c: [m[1], m[2], m[3]].filter(Boolean).join(" ").replace(/-/g, " ") };
+    },
+  },
+  ourshopee: {
+    sitemaps: () => nested("https://ourshopee.com/sitemap-index.xml", /products-bh/),
+    row: (u) => { const m = /bahrain-en\/([^/]+)\/\w+\/p\/?$/.exec(u); return m && { t: titleFromSlug(m[1]) }; },
+  },
+  danube: {
+    sitemaps: () => nested("https://www.danubehome.com/bh/en/sitemap.xml", /product_sitemap/),
+    row: (u) => { const m = /\/p\/(.+?)-\d{8,}$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "home furniture" }; },
+    pages: 5000,
+  },
+  gravity: {
+    sitemaps: () => nested("https://gamesgravity.net/sitemap_index.xml", /product-sitemap/),
+    row: (u) => { const m = /\/product\/([^/]+)\/$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "pc gaming" }; },
+  },
+  jalila: {
+    sitemaps: async () => ["https://www.jalilaperfumes.com/sitemap.xml"],
+    row: (u) => (/product-details\.php\?id=\d+$/.test(u) ? { t: "", c: "perfume" } : null),
+  },
+  asas: {
+    sitemaps: async () => ["https://asasonline.net/sitemap-products.xml"],
+    row: (u) => { const m = /\/products\/([^/?]+)$/.exec(u); return m && { t: titleFromSlug(m[1]) }; },
+  },
+  iherb: {
+    sitemaps: () => nested("https://www.iherb.com/sitemap_index.xml", /\/products-/),
+    row: (u) => { const m = /\/pr\/([^/]+)\/\d+$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "health" }; },
+    pages: 5000,
+  },
+  bahcar: {
+    sitemaps: async () => ["https://www.bahcar.com/sitemap.xml"],
+    row: (u) => { const m = /com\/car-details\/\d+\/(.+?)(?:-details)?$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
+    used: true,
+  },
+  gccauto: {
+    sitemaps: () => nested("https://gccautotrader.com/sitemap_index.xml", /listings-sitemap/),
+    row: (u) => { const m = /\/listings\/([^/]+)\/$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
+    used: true,
+  },
+};
+
+async function pages(s: string, old: Row[]): Promise<Row[]> {
+  const store = PAGE_STORES[s];
+  const known = new Map(old.map((r) => [r.u, r]));
+  const rows: Row[] = [];
+  for (const map of await store.sitemaps()) {
+    for (const u of sitemapLinks((await get(map)).body)) {
+      const first = store.row(u);
+      if (!first) continue;
+      const seen = known.get(u);
+      if (seen) rows.push(Object.assign(seen, first.c ? { c: first.c } : {}));
+      else rows.push({ s, u, ...first, p: null, ...(store.used ? { x: 1 as const } : {}) });
+    }
+  }
+  const unique = [...new Map(rows.map((r) => [r.u, r])).values()];
+  if (!unique.length) throw new Error("empty product list");
+  catalog.set(s, unique);
+
+  // Never-read pages first, then the ones read longest ago.
+  // Stores list old pages first, so start from the end: newest ads and products matter most.
+  const queue = [...unique].reverse().sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).slice(0, Math.min(PAGES, store.pages ?? Infinity));
+  const gone = new Set<string>();
+  let failures = 0;
+  let done = 0;
+  const worker = async () => {
+    for (let r = queue.shift(); r; r = queue.shift()) {
+      if (failures >= 12) return;
+      try {
+        const page = extractPage((await get(r.u)).body);
+        failures = 0;
+        if (page.rental) gone.add(r.u);
+        else apply(r, page);
+      } catch (e) {
+        const status = e instanceof PageError ? e.status : 0;
+        if (status === 404 || status === 410) gone.add(r.u);
+        else failures++;
+      }
+      if (++done % 500 === 0) {
+        console.log(`  ${s}: ${done} pages`);
+        save();
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  if (failures >= 12) console.log(`  ${s}: stopped early, the store kept refusing`);
+  return unique.filter((r) => !gone.has(r.u) && r.t);
+}
+
+function apply(r: Row, page: ReturnType<typeof extractPage>) {
+  if (page.title) r.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  r.p = page.price;
+  if (page.currency && page.currency !== "BHD") r.cur = page.currency;
+  if (page.image) r.i = page.image;
+  if (page.used) r.x = 1;
+  r.k = page.inStock ? 1 : 0;
+  r.at = now();
+}
+
+// ---------- run ----------
+
+const FEEDS: Record<string, () => Promise<Row[]>> = {
+  kewalram: () => shopify("kewalram", "https://kewalrams.com"),
+  decathlon: () => shopify("decathlon", "https://decathlon.bh"),
+  asgharali: () => shopify("asgharali", "https://bh.asgharali.com"),
+  ishop: () => woo("ishop", "https://ishopbahrain.com"),
+  myg: () => woo("myg", "https://myginternational.com"),
+  computia: () => woo("computia", "https://computia.me"),
+};
+
+const catalog = new Map<string, Row[]>();
+if (existsSync(FILE)) {
+  for (const line of gunzipSync(readFileSync(FILE)).toString("utf8").split("\n")) {
+    if (!line) continue;
+    const r = JSON.parse(line) as Row;
+    const list = catalog.get(r.s);
+    if (list) list.push(r);
+    else catalog.set(r.s, [r]);
+  }
+}
+
+function save() {
+  mkdirSync("data", { recursive: true });
+  const text = [...catalog.values()].flat().filter((r) => r.t).map((r) => JSON.stringify(r)).join("\n");
+  writeFileSync(`${FILE}.tmp`, gzipSync(text, { level: 9 }));
+  renameSync(`${FILE}.tmp`, FILE);
+}
+
+const asked = process.argv.slice(2);
+const ids = [...Object.keys(FEEDS), ...Object.keys(PAGE_STORES)].filter((id) => !asked.length || asked.includes(id));
+await Promise.all(
+  ids.map(async (id) => {
+    const old = catalog.get(id) ?? [];
+    try {
+      const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
+      if (!rows.length) throw new Error("no items");
+      for (const r of rows) if (isUsed(r.t)) r.x = 1;
+      catalog.set(id, rows);
+      save();
+      console.log(`${id}: ${rows.length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
+    } catch (e) {
+      // Keep yesterday's items when a store is down.
+      console.log(`${id}: FAILED, kept ${old.length} old items. ${(e as Error).message}`);
+    }
+  }),
+);
+save();

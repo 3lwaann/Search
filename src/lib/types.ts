@@ -1,0 +1,51 @@
+/** One item in the catalogue. Keys are short because the file holds many thousands of rows. */
+export interface Row {
+  /** Store id, see stores.ts */
+  s: string;
+  /** Product page */
+  u: string;
+  /** Title */
+  t: string;
+  /** Price in the store's own currency. Null means it has not been read yet. */
+  p: number | null;
+  /** Currency code when it is not BHD */
+  cur?: string;
+  /** Price before the discount, when the store shows one */
+  o?: number;
+  /** Photo */
+  i?: string;
+  /** Category words */
+  c?: string;
+  /** 0 means out of stock */
+  k?: 0 | 1;
+  /** 1 means used, refurbished or pre-owned */
+  x?: 1;
+  /** When the price was read, in Unix minutes */
+  at?: number;
+}
+
+export type Region = "bahrain" | "gulf" | "world";
+export type Tier = "match" | "related";
+
+export interface Hit {
+  id: string;
+  store: string;
+  title: string;
+  url: string;
+  image: string | null;
+  /** Price in BHD, null while unknown */
+  price: number | null;
+  was: number | null;
+  /** The store's own price when it is not in BHD */
+  original: { amount: number; currency: string } | null;
+  region: Region;
+  used: boolean;
+  inStock: boolean;
+  /** ISO time of the price check */
+  checkedAt: string | null;
+  tier: Tier;
+  /** Why an item was moved out of the main list */
+  reason?: "accessory" | "other-model" | "low-price" | "department";
+  /** Other colours of the same product at the same store and price */
+  more?: number;
+}
