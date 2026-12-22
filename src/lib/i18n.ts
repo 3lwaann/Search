@@ -2,7 +2,6 @@ export type Lang = "en" | "ar";
 
 const en = {
   brand: "Sadaf",
-  tagline: "Bahrain price search",
   menu: "Menu",
   navSearch: "Search",
   navUsed: "Used",
@@ -33,9 +32,7 @@ const en = {
   usedCars: "Used cars, newest ads",
   seeAll: "See all used items",
   seePrices: "See all prices",
-  resultsFor: "{q}",
   cheapest: "Cheapest",
-  cheapestLine: "{price} at {store}",
   atStore: "At {store}.",
   saves: "{amount} less than the next store, {store}.",
   samePrice: "The same price at {store}.",
@@ -45,7 +42,6 @@ const en = {
   corrected: "Showing results for {q}.",
   ignored: "Nothing matched {words}, so it was left out.",
   checking: "Reading today's prices from {n} more pages",
-  checked: "Prices are up to date",
   condition: "Condition",
   condNew: "New",
   condUsed: "Used",
@@ -151,7 +147,6 @@ const en = {
   listTotal: "Total, buying each item at its cheapest store",
   listMissing: "Not found: {items}",
   listStores: "{n} stores to buy from",
-  listOther: "Other prices",
   savedTitle: "Saved items",
   savedEmpty: "Nothing saved yet",
   savedEmptyText: "Press Save on any result. This page then tells you when its price changes.",
@@ -174,20 +169,16 @@ const en = {
   linkStores: "Opened with a link",
   products: "{n} products",
   withPrice: "{p}% with a price",
-  sells: "Sells",
   region: "From",
   footer: "Prices come from each store's own pages and can change at any time. The store's price at checkout is the final one. Sadaf sells nothing and takes no commission.",
   switchLang: "العربية",
   error: "That did not work. Check your connection and try again.",
-  sar: "{amount} in {currency}",
-  offline: "You are offline.",
 };
 
 export type Key = keyof typeof en;
 
 const ar: Record<Key, string> = {
   brand: "صدف",
-  tagline: "بحث الأسعار في البحرين",
   menu: "التنقل",
   navSearch: "بحث",
   navUsed: "مستعمل",
@@ -218,9 +209,7 @@ const ar: Record<Key, string> = {
   usedCars: "سيارات مستعملة، أحدث الإعلانات",
   seeAll: "كل المستعمل",
   seePrices: "عرض كل الأسعار",
-  resultsFor: "{q}",
   cheapest: "الأرخص",
-  cheapestLine: "{price} في {store}",
   atStore: "في {store}.",
   saves: "أقل بـ {amount} من المتجر التالي، {store}.",
   samePrice: "نفس السعر في {store}.",
@@ -230,7 +219,6 @@ const ar: Record<Key, string> = {
   corrected: "نعرض نتائج {q}.",
   ignored: "لم نجد {words}، لذلك تجاهلناها.",
   checking: "نقرأ أسعار اليوم من {n} صفحة أخرى",
-  checked: "الأسعار محدثة",
   condition: "الحالة",
   condNew: "جديد",
   condUsed: "مستعمل",
@@ -336,7 +324,6 @@ const ar: Record<Key, string> = {
   listTotal: "المجموع عند شراء كل منتج من أرخص متجر",
   listMissing: "لم نجد: {items}",
   listStores: "الشراء من {n} متاجر",
-  listOther: "أسعار أخرى",
   savedTitle: "المحفوظات",
   savedEmpty: "لا يوجد شيء محفوظ",
   savedEmptyText: "اضغط حفظ على أي نتيجة، وستخبرك هذه الصفحة عندما يتغير السعر.",
@@ -359,13 +346,10 @@ const ar: Record<Key, string> = {
   linkStores: "تُفتح برابط",
   products: "{n} منتج",
   withPrice: "{p}% مع السعر",
-  sells: "يبيع",
   region: "من",
   footer: "الأسعار من صفحات المتاجر نفسها وقد تتغير في أي وقت. السعر النهائي هو سعر المتجر عند الدفع. صدف لا يبيع شيئاً ولا يأخذ عمولة.",
   switchLang: "English",
   error: "لم ينجح ذلك. تأكد من الاتصال وحاول مرة أخرى.",
-  sar: "{amount} بعملة {currency}",
-  offline: "أنت غير متصل.",
 };
 
 const DICT = { en, ar };
