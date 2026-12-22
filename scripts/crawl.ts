@@ -45,19 +45,19 @@ async function get(url: string): Promise<Page> {
 
 // ---------- stores with a full feed ----------
 
-/** `pages` is how many lists of 250 products to read at most. `stocked` leaves out what is sold out. */
-async function shopify(s: string, origin: string, { brand = "", pages = 60, stocked = false } = {}): Promise<Row[]> {
+/** Reads at most `pages` lists of `per` products. `stocked` leaves out what is sold out, `options` is how many prices one product can have. */
+async function shopify(s: string, origin: string, { brand = "", pages = 60, per = 250, stocked = false, options = 1000 } = {}): Promise<Row[]> {
   const rows: Row[] = [];
   // The product list has no currency in it, and some shops change it by country. Their home page says which one it is.
   const cur = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec((await get(origin)).body)?.[1];
   if (!cur) throw new Error("no currency on the home page");
   for (let page = 1; page <= pages; page++) {
-    const { products } = JSON.parse((await get(`${origin}/products.json?limit=250&page=${page}`)).body) as { products: ShopifyProduct[] };
+    const { products } = JSON.parse((await get(`${origin}/products.json?limit=${per}&page=${page}`)).body) as { products: ShopifyProduct[] };
     for (const p of products) {
       // One row for each price-changing option, so sizes and colours at the same price do not repeat.
       const byPrice = new Map<string, ShopifyVariant[]>();
       for (const v of p.variants) byPrice.set(v.price, [...(byPrice.get(v.price) ?? []), v]);
-      for (const [price, group] of byPrice) {
+      for (const [price, group] of [...byPrice].slice(0, options)) {
         const amount = parseAmount(price);
         if (amount === null) continue;
         const v = group.find((x) => x.available) ?? group[0];
@@ -78,7 +78,7 @@ async function shopify(s: string, origin: string, { brand = "", pages = 60, stoc
         });
       }
     }
-    if (products.length < 250) break;
+    if (products.length < per) break;
   }
   return rows;
 }
@@ -386,7 +386,7 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
 };
 
 /** How much to read from a shop: everything in Bahrain, less from shops further away, so the site stays quick. */
-const DEPTH = { bahrain: { pages: 60, stocked: false }, gulf: { pages: 6, stocked: true }, world: { pages: 1, stocked: true } };
+const DEPTH = { bahrain: { pages: 60, stocked: false }, gulf: { pages: 4, stocked: true }, world: { pages: 1, per: 100, stocked: true, options: 3 } };
 
 async function shop({ id, home, feed, used }: (typeof SHOPS)[number]): Promise<Row[]> {
   const near = STORE.get(id)!.region;
