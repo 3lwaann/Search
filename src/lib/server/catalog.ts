@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { toBhd } from "../money";
 import { STORE } from "../stores";
 import { normalize, oneTypo, queryWords } from "../text";
-import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar } from "../match";
+import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row } from "../types";
 
 export interface Index {
@@ -43,7 +43,7 @@ export function parseCatalog(gz: Buffer): Row[] {
   for (const line of gunzipSync(gz).toString("utf8").split("\n")) {
     if (!line) continue;
     const r = JSON.parse(line) as Row;
-    if (!STORE.has(r.s)) continue;
+    if (r.d || !STORE.has(r.s)) continue;
     if (isUsed(r.t)) r.x = 1;
     r.p = plausible(r);
     rows.push(r);
@@ -232,7 +232,9 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
 
   const condition = o.condition ?? (used ? "used" : "new");
   const live = sets.filter((x) => !ignored.includes(x.word));
-  const inTitle = (i: number) => live.every((x) => ix.titles[i].some((w) => x.any.has(w)));
+  // "Baby car seat" is often sold as just "car seat" in the baby department, and car ads never say "car".
+  const fromShelf = (word: string, i: number) => (/^(baby|kids|home)$/.test(word) && live.length >= 3) || (/^cars?$/.test(word) && ix.rows[i].c === "car");
+  const inTitle = (i: number) => live.every((x) => ix.titles[i].some((w) => x.any.has(w)) || fromShelf(x.word, i));
   // Shops file odd things under a department, so an item found only that way waits behind real title matches.
   const strict = ids.reduce((n, i) => n + Number(inTitle(i)), 0) >= 5;
   const kept = finalWords.filter((w) => !ignored.includes(w));
@@ -248,7 +250,8 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
     if (condition === "new" && row.x === 1) continue;
     const hit = toHit(row, i);
     if (o.regions?.length && !o.regions.includes(hit.region)) continue;
-    const verdict = strict && !inTitle(i) ? { tier: "related" as const, reason: "department" as const } : judge(kept, ix.titles[i]);
+    const toyCar = live.length === 1 && /^cars?$/.test(live[0].word) && row.c !== "car";
+    const verdict = toyCar || (strict && !inTitle(i)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, ix.titles[i]);
     hit.tier = verdict.tier;
     hit.reason = verdict.reason;
     if (hit.tier === "match") counts.set(row.s, (counts.get(row.s) ?? 0) + 1);
@@ -265,8 +268,8 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
     (!o.stores?.length || o.stores.includes(h.store)) &&
     (!o.inStock || h.inStock) &&
     (h.price === null || ((o.min === undefined || h.price >= o.min) && (o.max === undefined || h.price <= o.max)));
-  const cars = hits.filter((h) => ix.rows[Number(h.id)].c === "car").map((h) => h.price!);
-  const suspect = (h: Hit) => h.price! < floor || (cars.length > 5 && ix.rows[Number(h.id)].c === "car" && tooLowForCar(ix.titles[Number(h.id)], h.price!, cars));
+  const usual = usualPrice(hits.filter((h) => ix.rows[Number(h.id)].c === "car").map((h) => h.price!));
+  const suspect = (h: Hit) => h.price! < floor || (ix.rows[Number(h.id)].c === "car" && tooLowForCar(ix.titles[Number(h.id)], h.price!, usual));
   const main = hits.filter((h) => !suspect(h) && wanted(h));
   const close = [...related, ...hits.filter(suspect).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const }))].filter(wanted);
 
@@ -331,5 +334,5 @@ export function suggest(ix: Index, q: string, limit = 7): string[] {
   return [...seen].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
 }
 
-/** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. */
-export const plausible = (r: Pick<Row, "c" | "p">) => (r.c === "car" && r.p !== null && (r.p < 200 || r.p > 400_000) ? null : r.p);
+/** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. A product for 0.010 is a prize coupon. */
+export const plausible = (r: Pick<Row, "c" | "p">) => (r.p !== null && (r.p < 0.05 || (r.c === "car" && (r.p < 200 || r.p > 400_000))) ? null : r.p);

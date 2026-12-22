@@ -26,6 +26,8 @@ export interface Row {
   g?: string;
   /** Earlier prices: [day the price was last seen, price]. Days are counted from 1970. */
   h?: [number, number][];
+  /** 1 means the store deleted this page. Kept for the crawler only, so it does not open it again every night. */
+  d?: 1;
 }
 
 export type Region = "bahrain" | "gulf" | "world";

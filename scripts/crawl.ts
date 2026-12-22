@@ -277,6 +277,9 @@ const PAGE_STORES: Record<string, PageStore> = {
 
 async function pages(s: string, old: Row[]): Promise<Row[]> {
   const store = PAGE_STORES[s];
+  // Deleted pages are left alone for three weeks, then tried once more.
+  const dead = new Map(old.filter((r) => r.d && now() - (r.at ?? 0) < 21 * 1440).map((r) => [r.u, r]));
+  old = old.filter((r) => !r.d);
   const known = new Map(old.map((r) => [r.u, r]));
   const rows: Row[] = [];
   const lists = store.links ? [await store.links()] : [];
@@ -284,7 +287,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   for (const list of lists) {
     for (const u of list) {
       const first = store.row(u);
-      if (!first) continue;
+      if (!first || dead.has(u)) continue;
       const seen = known.get(u);
       if (seen) rows.push(Object.assign(seen, first.c ? { c: first.c } : {}));
       else rows.push({ s, u, ...first, p: null, ...(store.used ? { x: 1 as const } : {}) });
@@ -303,7 +306,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
     unique = [...fresh.slice(-Math.max(0, store.keep - read.length)), ...read];
   }
   if (!unique.length) throw new Error("empty product list");
-  catalog.set(s, unique);
+  catalog.set(s, [...unique, ...dead.values()]);
 
   // Never-read pages first, then the ones read longest ago.
   // Stores list old pages first, so start from the end: newest ads and products matter most.
@@ -321,7 +324,10 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
         else apply(r, page, store.brand);
       } catch (e) {
         const status = e instanceof PageError ? e.status : 0;
-        if (status === 404 || status === 410) gone.add(r.u);
+        if (status === 404 || status === 410) {
+          gone.add(r.u);
+          dead.set(r.u, { s, u: r.u, t: "", p: null, at: now(), d: 1 });
+        }
         else failures++;
       }
       if (++done % 500 === 0) {
@@ -332,7 +338,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   };
   await Promise.all([worker(), worker()]);
   if (failures >= 12) console.log(`  ${s}: stopped early, the store kept refusing`);
-  return unique.filter((r) => !gone.has(r.u) && r.t);
+  return [...unique.filter((r) => !gone.has(r.u) && r.t), ...dead.values()];
 }
 
 function apply(r: Row, page: ReturnType<typeof extractPage>, brand?: string) {
@@ -383,7 +389,7 @@ if (existsSync(FILE)) {
 
 function save() {
   mkdirSync("data", { recursive: true });
-  const text = [...catalog.values()].flat().filter((r) => r.t).map((r) => JSON.stringify(r)).join("\n");
+  const text = [...catalog.values()].flat().filter((r) => r.t || r.d).map((r) => JSON.stringify(r)).join("\n");
   writeFileSync(`${FILE}.tmp`, gzipSync(text, { level: 9 }));
   renameSync(`${FILE}.tmp`, FILE);
 }
@@ -398,12 +404,13 @@ await Promise.all(
       const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
       if (!rows.length) throw new Error("no items");
       for (const r of rows) {
+        if (r.d) continue;
         if (isUsed(r.t)) r.x = 1;
         remember(r, before.get(r.u));
       }
       catalog.set(id, rows);
       save();
-      console.log(`${id}: ${rows.length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
+      console.log(`${id}: ${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
     } catch (e) {
       // Keep yesterday's items when a store is down.
       console.log(`${id}: FAILED, kept ${old.length} old items. ${(e as Error).message}`);

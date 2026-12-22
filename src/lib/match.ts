@@ -4,7 +4,7 @@ import type { Tier } from "./types";
 
 /** Words that mean the item goes with a product and is not the product itself. */
 const ACCESSORY = new Set(
-  "case cases cover covers protector protectors protection tempered charger chargers charging cable cables adapter adaptor holder mount strap straps pouch sleeve dock docking lens replacement compatible sticker decal keychain lanyard magsafe refill spare hub stylus tripod bumper wallet folio adhesive bracket screwdriver service installation pegs peg poles netting".split(" "),
+  "case cases cover covers protector protectors protection tempered charger chargers charging cable cables adapter adaptor adapters adaptors holder mount strap straps pouch sleeve dock docking lens replacement compatible sticker decal keychain lanyard magsafe refill spare hub stylus tripod bumper wallet folio adhesive bracket screwdriver service installation pegs peg poles netting".split(" "),
 );
 
 /** Words that only mean "accessory" when the search is for a device or for shoes. */
@@ -24,8 +24,12 @@ const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-
  * Only words that are products on their own, and never a description, belong here.
  */
 const HEAD = new Set(
-  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner".split(" "),
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer handlebar cushion pad".split(" "),
 );
+
+const CLEANING = /^(clean.*|vacuum|vacuums|steam|robot|washer|mop|dyson|bissell)$/;
+const TOY = /^(toy|toys|playset|pretend|doll|dolls|dollhouse|collectable)$/;
+const HOUSEHOLD = /^(refrigerator|washing|oven|microwave|kitchen|sofa|bed|wardrobe|laptop|phone|car|cars|vacuum|iron|blender|coffee|freezer|dishwasher)$/;
 
 /** Words that turn a model into a different model. */
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
@@ -61,7 +65,7 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
   // ordinary things an extra only counts near the name.
   const near = forDevice || forShoes ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
-  const wantsExtra = query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w) || SHOE_EXTRA.has(w));
+  const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)));
   // "Remote player for PlayStation 5" names the console only after "for".
   const goesWith = title.indexOf("for");
   if (!wantsExtra && goesWith > 0) {
@@ -73,6 +77,7 @@ export function judge(query: string[], title: string[]): Verdict {
   if (forDevice && !wantsExtra && !wanted.has("tv") && !wanted.has("screen") && /^(screen|battery|protector)$/.test(title[0])) return { tier: "related", reason: "accessory" };
   // Many shops call any small earbuds "AirPods". Apple's say Apple, or start with the model name.
   if (!wantsExtra && wanted.has("airpods") && !title.includes("apple") && !(title[0] === "airpods" && /^(pro|max|\d.*)$/.test(title[1] ?? ""))) return { tier: "related", reason: "other-brand" };
+  if (wanted.has("controller") && own.some((w) => !wanted.has(w) && /^(charging|charger|dock|station|grip|grips|skin|cover|case)$/.test(w))) return { tier: "related", reason: "accessory" };
   if (!computer && !wantsExtra && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
 
   // The next two words after the search words, for searches like "bike" or "dress".
@@ -82,6 +87,10 @@ export function judge(query: string[], title: string[]): Verdict {
     const stop = next.findIndex((w) => /^(with|and|for|in|set|by|plus|\d.*)$/.test(w));
     if ((stop < 0 ? next : next.slice(0, stop)).some((w) => HEAD.has(w))) return { tier: "related", reason: "accessory" };
   }
+
+  // Cleaning products and toy versions of household things.
+  if (!query.some((w) => CLEANING.test(w)) && title.some((w) => w === "cleaner" || w === "refresher") && !title.some((w) => CLEANING.test(w) && w !== "cleaner")) return { tier: "related", reason: "accessory" };
+  if (query.some((w) => HOUSEHOLD.test(w)) && !query.some((w) => TOY.test(w)) && title.some((w) => TOY.test(w))) return { tier: "related", reason: "department" };
 
   // Monitors that can run TV apps mention "TV" too.
   if (wanted.has("tv") && !wanted.has("monitor") && title.includes("monitor")) return { tier: "related", reason: "department" };
@@ -112,10 +121,11 @@ export function tooLow(query: string[], prices: number[]): number {
 }
 
 /** A 2016 car at a fifth of what the same cars cost is a deposit, a down payment or a joke. Old cars really can be that cheap. */
-export function tooLowForCar(title: string[], price: number, prices: number[]): boolean {
-  if (prices.length < 6 || !title.some((w) => /^20[12]\d$/.test(w))) return false;
-  const sorted = [...prices].sort((a, b) => a - b);
-  return price < sorted[Math.floor(sorted.length / 2)] * 0.22;
+export const tooLowForCar = (title: string[], price: number, usual: number) => price < usual * 0.22 && title.some((w) => /^20[12]\d$/.test(w));
+
+/** The middle price, or 0 when there are too few to tell what is usual. */
+export function usualPrice(prices: number[]): number {
+  return prices.length < 6 ? 0 : [...prices].sort((a, b) => a - b)[Math.floor(prices.length / 2)];
 }
 
 const COLOURS = new Set(

@@ -18,4 +18,4 @@ for (const file of files) {
 const rows = [...newest.values()].sort((a, b) => (a.s < b.s ? -1 : a.s > b.s ? 1 : 0));
 writeFileSync(`${files[0]}.tmp`, gzipSync(rows.map((r) => JSON.stringify(r)).join("\n"), { level: 9 }));
 renameSync(`${files[0]}.tmp`, files[0]);
-console.log(`${rows.length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
+console.log(`${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);

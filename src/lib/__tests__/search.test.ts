@@ -135,6 +135,14 @@ describe("things that only mention the product", () => {
     expect(queryWords("samsung tv 55")).toContain("55inch");
   });
 
+  it("keeps cleaning products and toys away from household things", () => {
+    expect(tier("fridge", "Dr. Beckmann - Fridge And Microwave Cleaner - 250 ml")).toBe("related");
+    expect(tier("fridge", "Mini World Refrigerator Collectable Playset")).toBe("related");
+    expect(tier("vacuum", "Dyson V8 Cordless Vacuum Cleaner")).toBe("match");
+    expect(tier("carpet cleaner", "Bissell Carpet Cleaner")).toBe("match");
+    expect(tier("kitchen toy", "Pretend Kitchen Toy Set")).toBe("match");
+  });
+
   it("counts an extra only when it is close to the name of an ordinary thing", () => {
     expect(tier("refrigerator", "Zenet, Top Mount Refrigerator, 110L, Silver")).toBe("match");
     expect(tier("refrigerator", "Zen Double Door Refrigerator 190L Silver Finish with Lock, Bottle Holder")).toBe("match");
