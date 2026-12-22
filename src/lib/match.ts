@@ -14,6 +14,8 @@ const DEVICE_EXTRA = new Set(
 /** Paper, moulds and books for a kitchen machine. */
 const APPLIANCE = /^(airfryer|fryer|oven|microwave|blender|mixer|kettle|vacuum|dishwasher|toaster|cooker)$/;
 const APPLIANCE_EXTRA = new Set("liner liners parchment paper papers mold molds mould moulds recipe recipes accessories accessory silicone glove gloves mitt mitts gasket hose plate plates dish dishes roaster thermometer".split(" "));
+const GYM = /^(treadmill|elliptical)$/;
+const GYM_EXTRA = new Set("lubricant lubricants oil spray mat mats belt cover tracker key keys".split(" "));
 const SHOES = /^(shoe|shoes|sneakers|trainers)$/;
 const SHOE_EXTRA = new Set("bag bags socks insoles insole laces lace cleaner cleaning rack cabinet box spikes".split(" "));
 
@@ -96,7 +98,8 @@ export function judge(query: string[], title: string[]): Verdict {
   const own = joined > 0 ? title.slice(0, joined) : title;
   // "Casio leather strap watch, black dial" is a watch. A strap on its own has no dial.
   const wholeWatch = query.includes("watch") && title.some((w) => /^(dial|analog|analogue|digital|quartz|chronograph|automatic|smartwatch)$/.test(w));
-  const extra = (w: string) => (ACCESSORY.has(w) && !(wholeWatch && /^(strap|straps|case)$/.test(w))) || (forDevice && DEVICE_EXTRA.has(w) && !(wholeWatch && /^bands?$/.test(w))) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w));
+  const extra = (w: string) => (ACCESSORY.has(w) && !(wholeWatch && /^(strap|straps|case)$/.test(w))) || (forDevice && DEVICE_EXTRA.has(w) && !(wholeWatch && /^bands?$/.test(w))) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w));
+  const forGym = query.some((w) => GYM.test(w));
   const forAppliance = query.some((w) => APPLIANCE.test(w));
   const forDevice = query.some((w) => DEVICE.test(w));
   const forConsole = query.some((w) => CONSOLE.test(w));
@@ -107,7 +110,7 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
   // ordinary things an extra only counts near the name.
   const near = forDevice || forShoes ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
-  const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)));
+  const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w)));
   // "Remote player for PlayStation 5" names the console only after "for".
   const goesWith = title.indexOf("for");
   if (!wantsExtra && goesWith > 0) {

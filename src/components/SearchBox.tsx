@@ -118,7 +118,6 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
       }}
     >
       <label htmlFor={id} className="sr">{t("searchLabel")}</label>
-      <span className="box-icon"><SearchIcon /></span>
       <input
         ref={input}
         id={id}
@@ -129,7 +128,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        dir="auto"
+        dir={text ? "auto" : undefined}
         maxLength={120}
         value={text}
         placeholder={listening ? t("listening") : t(used ? "usedPlaceholder" : "searchPlaceholder")}
@@ -158,7 +157,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
           <Link href="/scan" className="box-btn" aria-label={t("scanButton")} title={t("scanButton")}><ScanIcon /></Link>
         </>
       )}
-      <button type="submit" className="btn go">{t("searchButton")}</button>
+      <button type="submit" className="btn"><SearchIcon /><span>{t("searchButton")}</span></button>
       <ul id={`${id}-list`} role="listbox" aria-label={past ? t("recent") : t("navSearch")} className="suggest" hidden={!shown.length}>
         {past && shown.length > 0 && <li role="presentation" className="suggest-head"><span>{t("recent")}</span><button type="button" className="text-btn" onClick={() => setRecent([])}>{t("clearRecent")}</button></li>}
         {shown.map((s, i) => (

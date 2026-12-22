@@ -7,7 +7,7 @@ import type { Key } from "@/lib/i18n";
 import { useSaved } from "@/hooks/useStored";
 import { HeartIcon, ListIcon, ScanIcon, SearchIcon, UsedIcon } from "./Icons";
 import { useLang } from "./Lang";
-import { Mark } from "./Shell";
+import { Mark } from "./Mark";
 
 interface Tab { href: string; key: Key; icon?: React.ReactNode; also?: string }
 const SEARCH: Tab = { href: "/", key: "navSearch", icon: <SearchIcon />, also: "/search" };
@@ -17,7 +17,7 @@ const LIST: Tab = { href: "/list", key: "navList", icon: <ListIcon /> };
 const SAVED: Tab = { href: "/saved", key: "navSaved", icon: <HeartIcon /> };
 const STORES: Tab = { href: "/stores", key: "navStores" };
 
-const TOP = [SEARCH, USED, STORES, LIST, SAVED];
+const TOP = [SEARCH, USED, SCAN, LIST, STORES, SAVED];
 /** On phones Scan sits in the middle, where a thumb reaches it. */
 const BOTTOM = [SEARCH, USED, SCAN, LIST, SAVED];
 
@@ -45,7 +45,6 @@ export function Header() {
                 <Link key={x.href} href={x.href} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
               ))}
             </TopLinks>
-            <Link href={SCAN.href} className="top-scan" aria-current={on(SCAN) ? "page" : undefined}>{SCAN.icon}{t(SCAN.key)}</Link>
             <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
             <button type="button" className="lang" lang={lang === "en" ? "ar" : "en"} onClick={switchLang}>{t("switchLang")}</button>
           </div>

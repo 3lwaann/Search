@@ -179,6 +179,6 @@ const CASED: Record<string, string> = { ikea: "IKEA", iphone: "iPhone", ipad: "i
 
 /** A search the way a person would write it: "iphone 17 pro 256gb" becomes "iPhone 17 Pro 256GB". */
 export function pretty(q: string): string {
-  const s = q.replace(/[a-z][a-z0-9]*/gi, (w) => CASED[w.toLowerCase()] ?? w).replace(/(\d)(gb|tb|mah)\b/gi, (_, d, u) => d + (u.toLowerCase() === "mah" ? "mAh" : u.toUpperCase()));
+  const s = q.replace(/[a-z][a-z0-9]*/gi, (w) => CASED[w.toLowerCase()] ?? w).replace(/(\d)(gb|tb|mah|l)\b/gi, (_, d, u) => d + (u.toLowerCase() === "mah" ? "mAh" : u.toUpperCase()));
   return s.replace(/(\d)inch\b/g, "$1 inch").replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
 }

@@ -1,4 +1,4 @@
-import "@fontsource-variable/readex-pro";
+import "@/app/fonts";
 import "@/app/globals.css";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
@@ -16,6 +16,7 @@ import SearchPage from "@/app/search/page";
 import StorePage from "@/app/stores/[id]/page";
 import StoresPage from "@/app/stores/page";
 import UsedPage from "@/app/used/page";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { LangProvider } from "@/components/Lang";
 import { translator, type Lang } from "@/lib/i18n";
@@ -52,7 +53,7 @@ async function view(): Promise<View> {
   const [path, params] = here().split("?");
   const { lang } = await getLang();
   const searchParams = Promise.resolve(Object.fromEntries(new URLSearchParams(params)));
-  const store = /^\/stores\/([a-z]+)$/.exec(path)?.[1];
+  const store = /^\/stores\/([a-z0-9-]+)$/.exec(path)?.[1];
   const page = await (store ? StorePage({ params: Promise.resolve({ id: store }), searchParams }) : (PAGES[path] ?? Home)({ searchParams }));
   return { lang, page };
 }
@@ -98,7 +99,7 @@ function App({ first }: { first: View }) {
       <a className="skip" href="#main">{t("skip")}</a>
       <Header />
       <main id="main">{now.page}</main>
-      <footer className="foot"><div className="wrap"><p>{t("footer")}</p></div></footer>
+      <Footer />
     </LangProvider>
   );
 }

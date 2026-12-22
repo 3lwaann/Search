@@ -19,6 +19,19 @@ export interface Facts {
 
 const BRANDS = ["Toyota", "Nissan", "Lexus", "Honda", "Mercedes", "BMW", "Ford", "GMC", "Chevrolet", "Hyundai", "Kia", "Mitsubishi", "Mazda", "Audi", "Porsche", "Land Rover", "Range Rover", "Jeep", "Dodge", "Infiniti", "Volkswagen", "MG", "Suzuki", "Cadillac", "Mini", "Volvo", "Tesla", "Geely", "Jaguar", "Bentley", "Maserati", "Haval", "Changan"];
 
+/** Takes one item from each store in turn, so the first screen shows a bit of everything. */
+function turns(list: Hit[]): Hit[] {
+  const round = new Map<string, number>();
+  return list
+    .map((hit) => {
+      const n = round.get(hit.store) ?? 0;
+      round.set(hit.store, n + 1);
+      return { hit, n };
+    })
+    .sort((a, b) => a.n - b.n)
+    .map((x) => x.hit);
+}
+
 export function facts(rows: Row[]): Facts {
   const perStore: Facts["perStore"] = {};
   const cuts: Hit[] = [];
@@ -37,21 +50,19 @@ export function facts(rows: Row[]): Facts {
       if (r.p !== null && r.i && r.k !== 0) (r.c === "car" ? cars : used).push(toHit(r, i));
     } else if (r.o && r.p !== null && r.i && r.k !== 0 && r.at && STORE.get(r.s)?.region === "bahrain") {
       const off = 1 - r.p / r.o;
-      // A cut over 75% is usually an old price typed wrong, and tiny items are not worth showing.
-      if (off >= 0.35 && off <= 0.75 && r.p >= 8) cuts.push(toHit(r, i));
+      // A cut over 70% is usually an old price typed wrong. Prices most people would pay are the ones worth showing.
+      if (off >= 0.3 && off <= 0.7 && r.p >= 10 && r.p <= 400) cuts.push(toHit(r, i));
     }
   });
 
-  // The biggest savings in dinars, with no store or near-identical name taking over.
-  const seen = new Map<string, number>();
+  // The biggest savings in dinars, one from each store.
+  const seen = new Set<string>();
   const picked: Hit[] = [];
   for (const hit of cuts.sort((a, b) => b.was! - b.price! - (a.was! - a.price!))) {
-    const name = hit.title.split(" ").slice(0, 2).join(" ");
-    if ((seen.get(hit.store) ?? 0) >= 4 || seen.has(name)) continue;
-    seen.set(hit.store, (seen.get(hit.store) ?? 0) + 1);
-    seen.set(name, 1);
+    if (seen.has(hit.store)) continue;
+    seen.add(hit.store);
     picked.push(hit);
-    if (picked.length === 8) break;
+    if (picked.length === 6) break;
   }
 
   const adNumber = (h: Hit) => Number(/car-details\/(\d+)/.exec(h.url)?.[1] ?? 0);
@@ -61,7 +72,7 @@ export function facts(rows: Row[]): Facts {
     perStore,
     cuts: picked,
     cars: cars.sort((a, b) => adNumber(b) - adNumber(a)).slice(0, 24),
-    used: used.sort((a, b) => b.price! - a.price!).slice(0, 24),
+    used: turns(used.sort((a, b) => b.price! - a.price!)).slice(0, 24),
     usedCount,
     brands: [...brands].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 24),
   };

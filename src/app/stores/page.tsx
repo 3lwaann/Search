@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { SearchIcon } from "@/components/Icons";
 import { Pager, pageOf } from "@/components/Pager";
 import { home } from "@/lib/server/home";
 import { getLang } from "@/lib/server/lang";
@@ -44,17 +45,20 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <div className="wrap page">
+    <>
+      <section className="velvet"><div className="wrap">
       <div className="intro">
         <h1>{t("storesTitle")}</h1>
         <p>{t("storesText", { n: h.products.toLocaleString("en-US"), s: allRead.length.toLocaleString("en-US"), l: allLinked.length })}</p>
       </div>
       <div className="store-bar">
-        <Form action="/stores" className="field store-find">
-          <label><span>{t("findStore")}</span><input type="search" name="q" key={q} defaultValue={q} autoComplete="off" enterKeyHint="search" /></label>
-          <button type="submit" className="btn">{t("searchButton")}</button>
+        <Form action="/stores" className="box store-find" role="search">
+          <input type="search" name="q" key={q} defaultValue={q} aria-label={t("findStore")} placeholder={t("findStore")} autoComplete="off" enterKeyHint="search" />
+          <button type="submit" className="btn"><SearchIcon /><span>{t("searchButton")}</span></button>
         </Form>
       </div>
+      </div></section>
+      <div className="wrap body">
       {!read.length && !linked.length && <p className="store-count">{t("noStore")}</p>}
       {read.length > 0 && (
         <section className="block">
@@ -64,6 +68,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         </section>
       )}
       {linked.length > 0 && page === pages && (<section className="block"><h2>{t("linkStores")}</h2><ul className="store-table short">{linked.map(row)}</ul></section>)}
-    </div>
+      </div>
+    </>
   );
 }

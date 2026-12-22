@@ -95,7 +95,7 @@ export function ListSearch({ initial }: { initial: string }) {
         <ul className="rows">
           {found.map((f) => (
             <li key={f.q} className="row plan">
-              <Photo src={f.best?.image ?? null} shop={f.best?.shop ?? ""} />
+              <Photo src={f.best?.image ?? null} />
               <div className="row-main">
                 <Link className="row-title" dir="auto" href={`/search?q=${encodeURIComponent(f.q)}`}>{f.q}</Link>
                 {f.best ? (

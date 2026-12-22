@@ -9,7 +9,7 @@ import { formatBhd } from "@/lib/money";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
 import { normalize, pretty, queryWords } from "@/lib/text";
 import type { Hit } from "@/lib/types";
-import { Before, Checked, HitRow, SaveButton, placeOf } from "./HitRow";
+import { Checked, HitRow, SaveButton, placeOf } from "./HitRow";
 import { FilterIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -32,7 +32,8 @@ function toParams(q: string, f: Filters, base: Filters["condition"]): string {
   return p.toString();
 }
 
-export function Results({ data, base }: { data: Payload; base: Filters["condition"] }) {
+/** The answer to a search. `children` is the search box, which sits above the best price. */
+export function Results({ data, base, children }: { data: Payload; base: Filters["condition"]; children: React.ReactNode }) {
   const { t } = useLang();
   const router = useRouter();
   const path = usePathname();
@@ -129,6 +130,13 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
   const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, { scroll: false }));
+  /** Used when a price box is left or Enter is pressed, so there is no extra button to find. */
+  const prices = (form: HTMLFormElement) => {
+    const d = new FormData(form);
+    const [min, max] = [String(d.get("min") ?? "").trim(), String(d.get("max") ?? "").trim()];
+    if (min !== f.min || max !== f.max) change({ min, max });
+  };
+  const shownPlaces = places.filter((p) => p.price !== null || !p.region || p.region === f.region);
   const active = [f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
 
   const loadMore = async () => {
@@ -153,111 +161,108 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
   const removeMine = (store: string) => setMine({ ...mine, [key]: (mine[key] ?? []).filter((m) => m.store !== store) });
 
   return (
-    <div className={pending ? "results wait" : "results"}>
-      {best ? (
-        <section className="best" aria-label={t("cheapest")}>
-          <div className="best-photo"><Photo src={best.image} shop={best.shop} eager /></div>
-          <div className="best-main">
-            <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
-            <p className="best-price"><Price value={best.price!} /></p>
-            <p className="best-line">
-              <b>{t("atStore", { store: best.shop })}</b>{" "}
-              {second && second.price! <= best.price! ? t("samePrice", { store: second.shop }) : second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
-            </p>
-            <p className="best-name" dir="auto">{best.title}</p>
-            {best.region !== "bahrain" && <p className="best-name">{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</p>}
-            <div className="best-act">
-              <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
-              <SaveButton hit={best} label />
-              <Before hit={best} />
-              <Checked at={best.checkedAt} />
+    <div className={pending ? "wait" : undefined}>
+      <section className="velvet" aria-label={t("cheapest")}>
+        <div className="wrap">
+          {children}
+          {best ? (
+            <div className="best">
+              <div className="best-photo"><Photo src={best.image} eager /></div>
+              <div className="best-main">
+                <div className="best-top">
+                  <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
+                  <p className="best-price"><Price value={best.price!} /></p>
+                </div>
+                <div className="best-rest">
+                  <p className="best-line">
+                    <b>{t("atStore", { store: best.shop })}</b>{" "}
+                    {second && second.price! <= best.price! ? t("samePrice", { store: second.shop }) : second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
+                  </p>
+                  {best.region !== "bahrain" && <p className="best-line">{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</p>}
+                  <div className="best-act">
+                    <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
+                    <SaveButton hit={best} label />
+                  </div>
+                </div>
+              </div>
+              <Strand pearls={pearls} onPick={pick} />
             </div>
-          </div>
-          <Strand pearls={pearls} onPick={pick} />
-        </section>
-      ) : (
-        <section className="none">
-          <h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1>
-          {!reading && <p>{t("noneText")}</p>}
-        </section>
-      )}
+          ) : (
+            <div className="none">
+              <h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1>
+              {!reading && <p>{t("noneText")}</p>}
+            </div>
+          )}
+        </div>
+      </section>
 
-      {places.some((p) => p.price !== null) && (
-        <nav className="places" aria-label={t("where")}>
-          {places.map((p) => (
-            <Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>
-              <span>{t(p.region || "everywhere")}</span>
-              <b>{p.price !== null ? <bdi>{formatBhd(p.price)}</bdi> : t("noneHere")}</b>
-            </Link>
-          ))}
-        </nav>
-      )}
+      <div className="wrap body">
+        {shownPlaces.length > 2 && (
+          <nav className="places" aria-label={t("where")}>
+            {shownPlaces.map((p) => (
+              <Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>
+                <span>{t(p.region || "everywhere")}</span>
+                <b>{p.price !== null ? <bdi>{formatBhd(p.price)}</bdi> : t("noneHere")}</b>
+              </Link>
+            ))}
+          </nav>
+        )}
 
-      <div className="bar">
-        <p className="bar-count" role="status">
-          {total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount })}
-          {data.corrected && <span>{t("corrected", { q: pretty(data.corrected) })}</span>}
-          {data.ignored.length > 0 && <span>{t("ignored", { words: data.ignored.join(", ") })}</span>}
-          {reading > 0 && <span className="reading">{t("checking", { n: reading })}</span>}
-        </p>
-        <button type="button" className="btn ghost filter-btn" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
-          <FilterIcon /> {t("filters")}{active > 0 && <span className="count">{active}</span>}
-        </button>
-      </div>
-
-      <div className="cols">
-        <form
-          className={showFilters ? "filters open" : "filters"}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const d = new FormData(e.currentTarget);
-            change({ min: String(d.get("min") ?? ""), max: String(d.get("max") ?? "") });
-          }}
-        >
-          <Choice name="condition" label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
-          <label className="field"><span>{t("sort")}</span>
-            <select value={f.sort} onChange={(e) => change({ sort: e.target.value as Filters["sort"] })}>
-              <option value="price">{t("sortPrice")}</option>
-              <option value="price-desc">{t("sortHigh")}</option>
-              <option value="relevance">{t("sortBest")}</option>
-            </select>
-          </label>
-          <label className="field"><span>{t("stores")}</span>
-            <select value={f.store} onChange={(e) => change({ store: e.target.value })}>
-              <option value="">{t("allStores")}</option>
-              {data.stores.map((s) => (<option key={s.id} value={s.id}>{s.name} ({s.count})</option>))}
-            </select>
-          </label>
-          <div className="field pair">
-            <label><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" /></label>
-            <label><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" /></label>
-            <button type="submit" className="btn ghost small">{t("apply")}</button>
-          </div>
-          <label className="check"><input type="checkbox" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
-          {active > 0 && <button type="button" className="text-btn" onClick={() => start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, { scroll: false }))}>{t("reset")}</button>}
-        </form>
-
-        <div className="list-col">
+        <div className="bar">
+          <p className="bar-count" role="status">
+            {total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}
+            {data.corrected && <span>{t("corrected", { q: pretty(data.corrected) })}</span>}
+            {data.ignored.length > 0 && <span>{t("ignored", { words: data.ignored.join(", ") })}</span>}
+            {reading > 0 && <span>{t("checking", { n: reading })}</span>}
+          </p>
           {data.refine.length > 1 && (
             <nav className="refine" aria-label={t("narrow")}>
               {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{pretty(w)}</Link>))}
             </nav>
           )}
+          <button type="button" className="btn ghost small" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
+            <FilterIcon /> {t("filters")}{active > 0 && <span className="count">{active}</span>}
+          </button>
+        </div>
+
+        <form
+          id="filters"
+          className="filters"
+          hidden={!showFilters}
+          onSubmit={(e) => {
+            e.preventDefault();
+            prices(e.currentTarget);
+          }}
+        >
+          <Pick label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
+          <Pick label={t("sort")} value={f.sort} onChange={(v) => change({ sort: v as Filters["sort"] })} options={[["price", t("sortPrice")], ["price-desc", t("sortHigh")], ["relevance", t("sortBest")]]} />
+          <Pick label={t("stores")} value={f.store} onChange={(v) => change({ store: v })} options={[["", t("allStores")], ...data.stores.map((x): [string, string] => [x.id, `${x.name} (${x.count})`])]} />
+          <div className="pair">
+            <label className="field"><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+            <label className="field"><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+          </div>
+          <label className="check"><input type="checkbox" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
+          {active > 0 && <button type="button" className="text-btn" onClick={() => start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, { scroll: false }))}>{t("reset")}</button>}
+          <button type="submit" className="sr" tabIndex={-1}>{t("apply")}</button>
+        </form>
+
+        <div>
           {hits.length > 0 && (
             <ul className="rows" ref={list}>
               {hits.map((h) =>
                 h.id.startsWith("mine-") ? (
                   <li key={h.id} className="row mine" id={`hit-${h.id}`}>
-                    <Photo src={null} shop={h.shop} />
+                    <Photo src={null} />
                     <div className="row-main">
-                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{h.shop}</a>
+                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{pretty(q)}</a>
                       <p className="row-meta"><span className="tag">{t("addedByYou")}</span><Checked at={h.checkedAt} /><button type="button" className="text-btn" onClick={() => removeMine(h.store)}>{t("remove")}</button></p>
                     </div>
+                    <p className="row-store"><b><bdi>{h.shop}</bdi></b></p>
                     <div className="row-price"><Price value={h.price!} />{best && h.price! > best.price! && <span className="diff">{t("than", { amount: formatBhd(h.price! - best.price!) })}</span>}</div>
                     <span />
                   </li>
                 ) : (
-                  <HitRow key={h.id} hit={h} cheapest={best?.price ?? undefined} fresh={live.has(h.id)} />
+                  <HitRow key={h.id} hit={h} cheapest={best?.price ?? undefined} low={h === best} />
                 ),
               )}
             </ul>
@@ -278,24 +283,21 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
             </details>
           )}
         </div>
-      </div>
 
-      <section className="also">
+      <section className="block also">
         <h2>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</h2>
         <p>{t("alsoText", { q })}</p>
         <StoreLinks links={data.links} q={q} onAdd={setMinePrice} />
       </section>
+      </div>
     </div>
   );
 }
 
-function Choice({ name, label, value, options, onChange }: { name: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+function Pick({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
-    <fieldset className="choice">
-      <legend>{label}</legend>
-      {options.map(([v, text]) => (
-        <label key={v}><input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} /><span>{text}</span></label>
-      ))}
-    </fieldset>
+    <label className="field"><span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, text]) => (<option key={v} value={v}>{text}</option>))}</select>
+    </label>
   );
 }

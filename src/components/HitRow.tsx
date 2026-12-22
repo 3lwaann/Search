@@ -51,25 +51,27 @@ export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }
   );
 }
 
-export function HitRow({ hit, cheapest, fresh = false }: { hit: Hit; cheapest?: number; fresh?: boolean }) {
+export function HitRow({ hit, cheapest, low = false }: { hit: Hit; cheapest?: number; low?: boolean }) {
   const { t } = useLang();
   const diff = cheapest !== undefined && hit.price !== null && hit.inStock ? hit.price - cheapest : 0;
   return (
-    <li className={["row", !hit.inStock && "out", fresh && "fresh"].filter(Boolean).join(" ")} id={`hit-${hit.id}`}>
-      <Photo src={hit.image} shop={hit.shop} />
+    <li className={["row", !hit.inStock && "out", low && "low"].filter(Boolean).join(" ")} id={`hit-${hit.id}`}>
+      <Photo src={hit.image} />
       <div className="row-main">
         <a href={hit.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title" dir="auto">{hit.title}</a>
         <p className="row-meta">
-          <b>{hit.shop}</b>
           {hit.used && <span className="tag">{t("usedTag")}</span>}
           {!hit.inStock && <span className="tag">{t("outOfStock")}</span>}
           {hit.reason && <span className="tag">{t(hit.reason)}</span>}
           {hit.more ? <span>{hit.more === 1 ? t("more1") : t("more", { n: hit.more })}</span> : null}
-          {hit.delivery != null ? <span>{t("delivery", { amount: `${formatBhd(hit.delivery)} BHD` })}</span> : hit.region !== "bahrain" && <span>{hit.region === "gulf" ? t("fromGulf", { place: t(placeOf(hit)) }) : t("fromWorld")}</span>}
           <Before hit={hit} />
           <Checked at={hit.checkedAt} />
         </p>
       </div>
+      <p className="row-store">
+        <b><bdi>{hit.shop}</bdi></b>
+        <span>{hit.delivery != null ? t("delivery", { amount: `${formatBhd(hit.delivery)} BHD` }) : hit.region === "bahrain" ? t("bahrain") : hit.region === "gulf" ? t("fromGulf", { place: t(placeOf(hit)) }) : t("fromWorld")}</span>
+      </p>
       <div className="row-price">
         {hit.price !== null ? <Price value={hit.price} /> : <span className="ask">{t(hit.used ? "askSeller" : "noPrice")}</span>}
         {hit.was !== null && hit.price !== null && hit.was > hit.price && <s dir="ltr">{formatBhd(hit.was)}</s>}
@@ -97,7 +99,7 @@ export function Tile({ hit, heading, href, shop = true }: { hit: Hit; heading?: 
   const { t } = useLang();
   const inside = (
     <>
-      <Photo src={hit.image} shop={hit.shop} />
+      <Photo src={hit.image} />
       <span className="tile-title" dir="auto">{heading ?? hit.title}</span>
       <span className="tile-foot">
         {hit.price !== null && <Price value={hit.price} />}

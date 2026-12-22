@@ -42,7 +42,7 @@ export function SavedList() {
 
   return (
     <>
-      <button type="button" className="btn ghost" onClick={check} disabled={busy}>{t("recheck")}</button>
+      <button type="button" className="btn ghost small" onClick={check} disabled={busy}>{t("recheck")}</button>
       {failed && <p role="alert">{t("error")}</p>}
       <ul className={busy ? "rows wait" : "rows"}>
         {saved.map((s) => {
@@ -52,7 +52,7 @@ export function SavedList() {
           const change = h?.price != null && s.price !== null ? Math.round((h.price - s.price) * 1000) / 1000 : null;
           return (
             <li key={s.url} className="row plan">
-              <Photo src={s.image} shop={shop} />
+              <Photo src={s.image} />
               <div className="row-main">
                 <a className="row-title" dir="auto" href={s.url} target="_blank" rel="noopener noreferrer nofollow">{s.title}</a>
                 <p className="row-meta">

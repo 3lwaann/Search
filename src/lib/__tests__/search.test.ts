@@ -113,6 +113,8 @@ describe("things that only mention the product", () => {
 
   it("keeps liners, moulds and make-up sponges out of kitchen machines", () => {
     expect(tier("air fryer", "Full Circle, Air Fryer Liners, Compostable, 50 Ct")).toBe("related");
+    expect(tier("treadmill", "Treadmill Lubricant Oil")).toBe("related");
+    expect(tier("treadmill", "Treadmill K500")).toBe("match");
     expect(tier("air fryer", "Zen Digital Air Fryer With 5 Accessories, 8L")).toBe("match");
     expect(tier("oven", "Fest Classic Top Round Oven Plate No.26cm")).toBe("related");
     expect(tier("oven", "Beko built-in oven 71L")).toBe("match");
