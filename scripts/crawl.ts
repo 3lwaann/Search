@@ -39,7 +39,7 @@ async function get(url: string): Promise<Page> {
 
 // ---------- stores with a full feed ----------
 
-async function shopify(s: string, origin: string): Promise<Row[]> {
+async function shopify(s: string, origin: string, brand = ""): Promise<Row[]> {
   const rows: Row[] = [];
   // The product list has no currency in it, and some shops change it by country. Their home page says which one it is.
   const cur = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec((await get(origin)).body)?.[1];
@@ -60,7 +60,7 @@ async function shopify(s: string, origin: string): Promise<Row[]> {
         rows.push({
           s,
           u: `${origin}/products/${p.handle}${byPrice.size > 1 ? `?variant=${v.id}` : ""}`,
-          t: decode(p.title) + label,
+          t: named(decode(p.title), brand) + label,
           p: amount,
           ...(cur !== "BHD" ? { cur } : {}),
           ...(was && was > amount ? { o: was } : {}),
@@ -73,6 +73,11 @@ async function shopify(s: string, origin: string): Promise<Row[]> {
     }
   }
   return rows;
+}
+/** "SWEET OUDH" from Ajmal becomes "Ajmal Sweet Oudh". */
+function named(title: string, brand: string): string {
+  const calm = title === title.toUpperCase() && brand ? title.toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(Edp|Edt|Ml|Ltd)\b/g, (w) => (w === "Ml" ? "ml" : w.toUpperCase())) : title;
+  return brand && !calm.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${calm}` : calm;
 }
 /** "8588973 / UK 7 EU41 / black" becomes "UK 7 EU41, black": stock numbers mean nothing to a buyer. */
 const shopifyLabel = (title: string) => title.split(" / ").filter((x) => !/^\d{5,}$/.test(x.trim())).map((x) => x.replace(/\s+/g, " ")).join(", ");
@@ -358,7 +363,7 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
   kewalram: () => shopify("kewalram", "https://kewalrams.com"),
   decathlon: () => shopify("decathlon", "https://decathlon.bh"),
   asgharali: () => shopify("asgharali", "https://bh.asgharali.com"),
-  ajmal: () => shopify("ajmal", "https://en-bh.ajmal.com"),
+  ajmal: () => shopify("ajmal", "https://en-bh.ajmal.com", "Ajmal"),
   shopkees: () => shopify("shopkees", "https://shopkees.com/en-bh"),
   ishop: () => woo("ishop", "https://ishopbahrain.com"),
   myg: () => woo("myg", "https://myginternational.com"),
