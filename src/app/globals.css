@@ -16,10 +16,11 @@
   --font: "Readex Pro Variable", "Readex Pro", system-ui, "Segoe UI", Tahoma, sans-serif;
   --gap: clamp(16px, 4vw, 48px);
   --radius: 14px;
+  --top: 76px;
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: calc(var(--top) + 12px); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, p, ul, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -42,31 +43,57 @@ img { max-width: 100%; display: block; }
 .wait { opacity: 0.55; transition: opacity 0.2s 0.15s; }
 
 /* ---------- header, tabs, footer ---------- */
-.top { background: var(--page); position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); }
-.top-in { display: flex; align-items: center; gap: 28px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 22px; letter-spacing: -0.02em; text-decoration: none; color: var(--wine); }
-.mark { width: 34px; height: 30px; }
-.top-nav { display: flex; gap: 4px; margin-inline-start: auto; }
-.top-nav a { text-decoration: none; padding: 9px 13px; border-radius: 10px; font-size: 15px; font-weight: 450; }
-.top-nav a:hover { background: #e9e1e6; }
-.top-nav a[aria-current] { background: var(--wine); color: var(--on-wine); }
+/* Dark glass that floats over the page. The menu keeps the same look over the wine front page and the light pages. */
+.glass { background: rgba(62, 17, 48, 0.88); border: 1px solid rgba(255, 238, 247, 0.17); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 rgba(255, 240, 248, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 12px 30px -14px rgba(38, 10, 29, 0.6); color: var(--on-wine-2); }
+.glass :focus-visible { outline-color: var(--lime); border-radius: 999px; }
+.top { position: sticky; top: 0; z-index: 20; height: var(--top); pointer-events: none; }
+.top .wrap { padding-block: 10px; }
+.top-in { display: flex; align-items: center; gap: 6px; height: 56px; padding-inline: 20px 8px; border-radius: 999px; pointer-events: auto; }
+.brand { display: flex; align-items: center; gap: 9px; margin-inline-end: auto; font-weight: 650; font-size: 21px; letter-spacing: -0.02em; text-decoration: none; color: #fff; }
+.mark { width: 32px; height: 28px; }
+.top-nav { position: relative; display: flex; margin-inline-end: 8px; }
+.top-nav::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); transform: translateX(var(--x)); border-radius: 999px; background: rgba(255, 240, 248, 0.17); box-shadow: inset 0 1px 0 rgba(255, 240, 248, 0.24); opacity: 0; }
+.top-nav[data-on]::before { opacity: 1; }
+.top-nav a, .top-stores { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 450; text-decoration: none; transition: color 0.15s; }
+.top-nav a:hover, .top-nav a[aria-current], .top-stores[aria-current], .glass .lang:hover { color: #fff; }
+.top-stores { display: none; }
+.top-scan { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px 0 14px; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; transition: background 0.15s, transform 0.1s; }
+[dir="rtl"] .top-scan { padding: 0 14px 0 18px; }
+.top-scan svg { width: 18px; height: 18px; }
+.top-scan:hover { background: var(--lime-2); }
+.top-scan:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: no-preference) {
+  .top-nav::before { transition: transform 0.38s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.38s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.2s; }
+}
 .count { display: inline-block; min-width: 20px; margin-inline-start: 6px; padding: 0 6px; border-radius: 10px; background: var(--lime); color: var(--ink); font-size: 13px; line-height: 20px; text-align: center; font-weight: 600; }
-.lang { border: 0; background: none; padding: 9px 4px; min-height: 44px; font-weight: 500; }
-.lang:hover { text-decoration: underline; }
+.lang { border: 0; background: none; padding: 0 14px; min-height: 40px; border-radius: 999px; font-weight: 500; }
 .tabs { display: none; }
 .foot { margin-top: 80px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; padding-block: 28px 40px; }
 .foot p { max-width: 72ch; }
 
 @media (max-width: 860px) {
-  .top-nav { display: none; }
-  .top-in { height: 56px; }
-  .lang { margin-inline-start: auto; }
-  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  .tabs { display: flex; position: fixed; z-index: 30; inset-inline: 0; bottom: 0; background: var(--wine); color: var(--on-wine-2); padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); }
-  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border-radius: 12px; text-decoration: none; font-size: 12px; font-weight: 450; }
-  .tab[aria-current] { color: #fff; background: var(--wine-2); }
-  .tab.scan svg { background: var(--lime); color: var(--ink); padding: 6px; width: 40px; height: 30px; border-radius: 10px; }
-  .tab.scan { gap: 1px; }
+  :root { --top: 64px; }
+  .top .wrap { padding-block: 8px 0; padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .top-in { height: 50px; gap: 0; padding-inline: 16px 4px; }
+  .top-nav, .top-scan { display: none; }
+  .top-stores { display: inline-flex; }
+  .top-stores, .lang { min-height: 44px; }
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .tabs { display: flex; position: fixed; z-index: 30; inset-inline: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px; border-radius: 999px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* The patch of light under the tab you are on. It follows a finger that slides along the bar. */
+  .tabs::before { content: ""; position: absolute; top: 5px; bottom: 5px; inset-inline-start: 5px; width: calc((100% - 10px) / 5); transform: translateX(calc(var(--at) * var(--way, 1) * 100%)); border-radius: 999px; background: rgba(255, 240, 248, 0.17); box-shadow: inset 0 1px 0 rgba(255, 240, 248, 0.26); opacity: 0; }
+  [dir="rtl"] .tabs { --way: -1; }
+  .tabs[data-on]::before { opacity: 1; }
+  .tabs[data-held]::before { background: rgba(255, 240, 248, 0.26); }
+  .tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border-radius: 999px; text-decoration: none; font-size: 12px; font-weight: 450; }
+  .tab[aria-current] { color: #fff; }
+  .tab.scan { justify-content: flex-end; padding-bottom: 5px; color: #fff; }
+  .tab.scan svg { position: absolute; bottom: 24px; width: 50px; height: 50px; padding: 13px; border-radius: 50%; background: var(--lime); color: var(--ink); box-shadow: 0 0 0 4px rgba(66, 20, 51, 0.9); transition: transform 0.12s; }
+  .tab.scan:active svg { transform: scale(0.92); }
+  .tab .count { position: absolute; top: 2px; inset-inline-start: calc(50% + 6px); margin: 0; min-width: 17px; padding: 0 4px; font-size: 11px; line-height: 17px; }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .tabs::before { transition: transform 0.38s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.2s; }
 }
 
 /* ---------- buttons ---------- */
@@ -107,7 +134,7 @@ img { max-width: 100%; display: block; }
 }
 
 /* ---------- front page ---------- */
-.hero { position: relative; background: var(--wine); color: var(--on-wine); }
+.hero { position: relative; margin-top: calc(var(--top) * -1); padding-top: var(--top); background: var(--wine); color: var(--on-wine); }
 .hero-in { position: relative; z-index: 2; padding-block: clamp(44px, 7vw, 104px) clamp(56px, 8vw, 116px); display: grid; gap: clamp(24px, 3vw, 36px); }
 .hero-text { max-width: 740px; display: grid; gap: 16px; }
 .hero h1 { font-size: clamp(33px, 4.7vw, 60px); line-height: 1.06; }
@@ -219,7 +246,7 @@ s { color: var(--soft); font-size: 14px; }
 @keyframes sweep { from { background-position: 110% 0; } to { background-position: -110% 0; } }
 .filter-btn { display: none; }
 .cols { display: grid; grid-template-columns: 222px minmax(0, 1fr); gap: 44px; align-items: start; }
-.filters { display: grid; gap: 22px; padding-top: 16px; position: sticky; top: 80px; }
+.filters { display: grid; gap: 22px; padding-top: 16px; position: sticky; top: calc(var(--top) + 8px); }
 .choice { border: 0; }
 .choice legend, .field > span, .field label > span { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; display: block; }
 .choice label { display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; }

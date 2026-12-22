@@ -53,7 +53,7 @@ export function Mark() {
   return (
     <svg className="mark" viewBox="-17 -20 34 30" aria-hidden="true">
       {ribs(5, 14, 166, 17.5, 0.16).map((d, i) => (<path key={i} d={d} fill="currentColor" opacity={i % 2 ? 0.72 : 1} />))}
-      <circle cx="0" cy="1.5" r="5.5" fill="var(--lime)" stroke="var(--page)" strokeWidth="2" />
+      <circle cx="0" cy="1.5" r="5.5" fill="var(--lime)" stroke="#42142f" strokeWidth="2" />
     </svg>
   );
 }

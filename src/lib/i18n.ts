@@ -3,6 +3,7 @@ export type Lang = "en" | "ar";
 const en = {
   brand: "Sadaf",
   tagline: "Bahrain price search",
+  menu: "Menu",
   navSearch: "Search",
   navUsed: "Used",
   navScan: "Scan",
@@ -186,6 +187,7 @@ export type Key = keyof typeof en;
 const ar: Record<Key, string> = {
   brand: "صدف",
   tagline: "بحث الأسعار في البحرين",
+  menu: "التنقل",
   navSearch: "بحث",
   navUsed: "مستعمل",
   navScan: "مسح",
