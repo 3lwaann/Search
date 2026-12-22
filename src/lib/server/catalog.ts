@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { STORE } from "../stores";
 import { oneTypo, queryWords } from "../text";
+import { setRates, type Rates } from "../money";
 import { facts } from "./facts";
 import { readLines } from "./file";
 import { toHit } from "./hit";
@@ -21,6 +22,10 @@ export function buildIndex(list: Row[]): Index {
 export function parseCatalog(lines: Iterable<string>): Row[] {
   const rows: Row[] = [];
   for (const line of lines) {
+    if (line.startsWith('{"rates"')) {
+      setRates((JSON.parse(line) as { rates: Rates }).rates);
+      continue;
+    }
     const r = JSON.parse(line) as Row;
     if (r.d || !STORE.has(r.s)) continue;
     if (isUsed(r.t)) r.x = 1;
@@ -37,6 +42,7 @@ export function getIndex(): Index {
   if (!current) {
     const data = join(process.cwd(), "data");
     current = isPacked(join(data, "index")) ? openPacked(join(data, "index")) : buildIndex(parseCatalog(readLines(join(data, "catalog.jsonl.gz"))));
+    setRates(current.facts.rates as Rates | undefined);
   }
   return current;
 }

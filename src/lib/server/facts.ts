@@ -1,11 +1,14 @@
 // Numbers and picks for the front page, the used page and the store list. Worked out once, when the index is made.
 
+import { rates, type Rates } from "../money";
 import { STORE } from "../stores";
 import type { Hit, Row } from "../types";
 import { toHit } from "./hit";
 
 export interface Facts {
   products: number;
+  /** What other currencies cost, from the European Central Bank */
+  rates: Rates;
   perStore: Record<string, { n: number; priced: number }>;
   cuts: Hit[];
   cars: Hit[];
@@ -54,6 +57,7 @@ export function facts(rows: Row[]): Facts {
   const adNumber = (h: Hit) => Number(/car-details\/(\d+)/.exec(h.url)?.[1] ?? 0);
   return {
     products: rows.length,
+    rates: rates(),
     perStore,
     cuts: picked,
     cars: cars.sort((a, b) => adNumber(b) - adNumber(a)).slice(0, 24),

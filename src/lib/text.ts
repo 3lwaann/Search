@@ -24,7 +24,8 @@ const ARABIC: [RegExp, string][] = [
   [/خلاط/g, " blender "],
   [/قهوه|قهوة/g, " coffee "],
   [/ماكينه|ماكينة|مكينه|مكينة/g, " machine "],
-  [/فرن/g, " oven "],
+  // Only as a whole word: "فرنسي" means French.
+  [/(?<![\u0600-\u06ff])(?:ال)?(?:فرن|افران|أفران)(?![\u0600-\u06ff])/g, " oven "],
   [/مكواه|مكواة/g, " iron "],
   [/مرتبه|مرتبة|دوشق/g, " mattress "],
   [/فيتامين/g, " vitamin "],

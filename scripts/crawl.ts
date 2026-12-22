@@ -2,6 +2,7 @@
 //   npm run crawl                      refresh every store
 //   npm run crawl -- extra kewalram    refresh only these
 //   npm run crawl -- shops             refresh only the small shops in src/lib/shops.ts
+//   npm run crawl -- new               read only the shops that have never been read
 //   PAGES=500 npm run crawl            read at most 500 product pages per store (default 400)
 // The crawler obeys robots.txt, opens at most two pages at a time per store, and skips stores that refuse it.
 
@@ -10,7 +11,9 @@ import { readLines, writeLines } from "../src/lib/server/file";
 import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
 import { isUsed } from "../src/lib/match";
 import { tidy } from "../src/lib/tidy";
+import { setRates, toBhd, type Rates } from "../src/lib/money";
 import { SHOPS } from "../src/lib/shops";
+import { STORE } from "../src/lib/stores";
 import type { Row } from "../src/lib/types";
 
 const FILE = process.env.CATALOG_FILE ?? "data/catalog.jsonl.gz";
@@ -33,22 +36,23 @@ async function get(url: string): Promise<Page> {
     return await openAllowed(url);
   } catch (e) {
     const status = e instanceof PageError ? e.status : 0;
-    if (status && status < 500) throw e;
-    await sleep(3000);
+    if (status && status < 500 && status !== 429) throw e;
+    // 429 means "too many visits". Thousands of shops share one host, so a longer rest is fair.
+    await sleep(status === 429 ? 45_000 : 3000);
     return openAllowed(url);
   }
 }
 
 // ---------- stores with a full feed ----------
 
-async function shopify(s: string, origin: string, brand = ""): Promise<Row[]> {
+/** `pages` is how many lists of 250 products to read at most. `stocked` leaves out what is sold out. */
+async function shopify(s: string, origin: string, { brand = "", pages = 60, stocked = false } = {}): Promise<Row[]> {
   const rows: Row[] = [];
   // The product list has no currency in it, and some shops change it by country. Their home page says which one it is.
   const cur = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec((await get(origin)).body)?.[1];
   if (!cur) throw new Error("no currency on the home page");
-  for (let page = 1; page <= 60; page++) {
+  for (let page = 1; page <= pages; page++) {
     const { products } = JSON.parse((await get(`${origin}/products.json?limit=250&page=${page}`)).body) as { products: ShopifyProduct[] };
-    if (!products.length) break;
     for (const p of products) {
       // One row for each price-changing option, so sizes and colours at the same price do not repeat.
       const byPrice = new Map<string, ShopifyVariant[]>();
@@ -57,6 +61,7 @@ async function shopify(s: string, origin: string, brand = ""): Promise<Row[]> {
         const amount = parseAmount(price);
         if (amount === null) continue;
         const v = group.find((x) => x.available) ?? group[0];
+        if (stocked && !v.available) continue;
         const label = byPrice.size > 1 && v.title !== "Default Title" ? `, ${shopifyLabel(v.title)}` : "";
         const was = parseAmount(v.compare_at_price);
         rows.push({
@@ -73,6 +78,7 @@ async function shopify(s: string, origin: string, brand = ""): Promise<Row[]> {
         });
       }
     }
+    if (products.length < 250) break;
   }
   return rows;
 }
@@ -371,7 +377,7 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
   kewalram: () => shopify("kewalram", "https://kewalrams.com"),
   decathlon: () => shopify("decathlon", "https://decathlon.bh"),
   asgharali: () => shopify("asgharali", "https://bh.asgharali.com"),
-  ajmal: () => shopify("ajmal", "https://en-bh.ajmal.com", "Ajmal"),
+  ajmal: () => shopify("ajmal", "https://en-bh.ajmal.com", { brand: "Ajmal" }),
   shopkees: () => shopify("shopkees", "https://shopkees.com/en-bh"),
   ishop: () => woo("ishop", "https://ishopbahrain.com"),
   myg: () => woo("myg", "https://myginternational.com"),
@@ -379,10 +385,14 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
   ...Object.fromEntries(SHOPS.map((x) => [x.id, () => shop(x)])),
 };
 
+/** How much to read from a shop: everything in Bahrain, less from shops further away, so the site stays quick. */
+const DEPTH = { bahrain: { pages: 60, stocked: false }, gulf: { pages: 6, stocked: true }, world: { pages: 1, stocked: true } };
+
 async function shop({ id, home, feed, used }: (typeof SHOPS)[number]): Promise<Row[]> {
-  const rows = await (feed === "woo" ? woo : shopify)(id, home);
-  // These shops were picked because they sell in dinars. If that changes, their prices need a new look.
-  if (rows.some((r) => r.cur)) throw new Error(`prices are now in ${rows.find((r) => r.cur)!.cur}`);
+  const near = STORE.get(id)!.region;
+  const rows = await (feed === "woo" ? woo(id, home) : shopify(id, home, DEPTH[near]));
+  const odd = rows.find((r) => r.p !== null && toBhd(r.p, r.cur) === null);
+  if (odd) throw new Error(`prices are in ${odd.cur}`);
   for (const r of rows) {
     if (used || /(used|pre-?owned|pre-?loved|refurbished)|مستعمل/i.test(r.c ?? "")) r.x = 1;
     if (id === "shams") r.c = "car";
@@ -391,25 +401,41 @@ async function shop({ id, home, feed, used }: (typeof SHOPS)[number]): Promise<R
 }
 
 const catalog = new Map<string, Row[]>();
+/** Currency rates for one euro, from the European Central Bank */
+let euro: Rates = {};
 for (const line of readLines(FILE)) {
+  if (line.startsWith('{"rates"')) {
+    euro = (JSON.parse(line) as { rates: Rates }).rates;
+    continue;
+  }
   const r = JSON.parse(line) as Row;
   const list = catalog.get(r.s);
   if (list) list.push(r);
   else catalog.set(r.s, [r]);
 }
 
+try {
+  const { body } = await openAllowed("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml");
+  const list = [...body.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)].map(([, c, r]) => [c, Number(r)] as const);
+  if (list.length > 20) euro = Object.fromEntries(list);
+  console.log(`rates: ${list.length} currencies`);
+} catch (e) {
+  console.log(`rates: kept the old ones. ${(e as Error).message}`);
+}
+setRates(euro);
+
 let saved = 0;
 /** Packing the file takes a while, so while stores are still being read it happens every five minutes at most. */
 function save(final = false) {
   if (!final && Date.now() - saved < 300_000) return;
   saved = Date.now();
-  const lines: string[] = [];
+  const lines = [JSON.stringify({ rates: euro })];
   for (const rows of catalog.values()) for (const r of rows) if (r.t || r.d) lines.push(JSON.stringify(r));
   writeLines(FILE, lines);
 }
 
 const asked = process.argv.slice(2);
-const wanted = (id: string) => !asked.length || asked.includes(id) || (asked.includes("shops") && SHOPS.some((x) => x.id === id));
+const wanted = (id: string) => !asked.length || asked.includes(id) || (asked.includes("shops") && SHOPS.some((x) => x.id === id)) || (asked.includes("new") && !catalog.has(id));
 
 // One broken connection must not end a run that takes hours.
 process.on("uncaughtException", (e) => console.log(`lost a connection: ${e.message}`));
@@ -434,11 +460,17 @@ async function readStore(id: string) {
   }
 }
 
-// Slow stores all run side by side. The many small feeds take turns, sixteen at a time.
-const feeds = Object.keys(FEEDS).filter(wanted);
+// Slow stores all run side by side. The many small feeds take turns, thirty-two at a time.
+const HOURS = { bahrain: 0, gulf: 30, world: 60 };
+/** Bahrain shops are read every night. Gulf shops every second night and world shops every third, which is easier on everyone. */
+const due = (id: string) => {
+  const newest = (catalog.get(id) ?? []).reduce((n, r) => Math.max(n, r.at ?? 0), 0);
+  return asked.includes(id) || now() - newest >= HOURS[STORE.get(id)!.region] * 60;
+};
+const feeds = Object.keys(FEEDS).filter((id) => wanted(id) && due(id));
 await Promise.all([
   ...Object.keys(PAGE_STORES).filter(wanted).map(readStore),
-  ...Array.from({ length: 16 }, async () => {
+  ...Array.from({ length: 32 }, async () => {
     for (let id = feeds.shift(); id; id = feeds.shift()) await readStore(id);
   }),
 ]);

@@ -8,6 +8,8 @@ export interface Store {
   name: string;
   home: string;
   region: Region;
+  /** Two letters, for stores outside Bahrain when it is known */
+  country?: string;
   /** "used" stores only sell second-hand items. "both" can hold either. */
   kind: "new" | "used" | "both";
   /** feed: full product list with prices. pages: product list, prices read page by page. link: not readable, we link to its search. */
@@ -28,6 +30,8 @@ const slug = (q: string) => enc(q.trim().replace(/\s+/g, "-"));
 /** A Google search limited to one store. Shows the store's prices when its own search address is not known for certain. */
 const onSite = (host: string) => (q: string) => `https://www.google.com/search?q=${plus(`${q} site:${host}`)}`;
 
+const regionOf = (country: string): Region => (country === "BH" ? "bahrain" : ["AE", "SA", "KW", "QA", "OM"].includes(country) ? "gulf" : "world");
+
 export const STORES: Store[] = [
   // Read by the engine
   { id: "extra", name: "eXtra", home: "https://www.extra.com/en-bh", region: "bahrain", kind: "new", access: "pages", sells: "Phones, computers, TVs, appliances", sellsAr: "هواتف وكمبيوتر وتلفزيونات وأجهزة منزلية", search: (q) => `https://www.extra.com/en-bh/search?text=${enc(q)}` },
@@ -46,7 +50,7 @@ export const STORES: Store[] = [
   { id: "shopkees", name: "Shopkees", home: "https://shopkees.com", region: "bahrain", kind: "new", access: "feed", sells: "Printers, computers, phones", sellsAr: "طابعات وكمبيوتر وهواتف" },
   { id: "mumzworld", name: "Mumzworld", home: "https://www.mumzworld.com/bh-en", region: "bahrain", kind: "new", access: "pages", sells: "Baby, toys", sellsAr: "أطفال وألعاب" },
   { id: "matalan", name: "Matalan", home: "https://www.matalanme.com/bh_en", region: "bahrain", kind: "new", access: "pages", sells: "Clothes, home", sellsAr: "ملابس ومنزل" },
-  { id: "asas", name: "Asas", home: "https://asasonline.net/en-bh", region: "gulf", kind: "new", access: "pages", sells: "Phones, electronics, beauty tools", sellsAr: "هواتف وإلكترونيات وأجهزة تجميل" },
+  { id: "asas", name: "Asas", home: "https://asasonline.net/en-bh", region: "gulf", country: "SA", kind: "new", access: "pages", sells: "Phones, electronics, beauty tools", sellsAr: "هواتف وإلكترونيات وأجهزة تجميل" },
   { id: "iherb", name: "iHerb", home: "https://www.iherb.com", region: "world", kind: "new", access: "pages", sells: "Vitamins, food, beauty", sellsAr: "فيتامينات وأغذية وتجميل" },
   { id: "ebay", name: "eBay", home: "https://www.ebay.com", region: "world", kind: "both", access: "link", sells: "Everything, new and used", sellsAr: "كل شيء، جديد ومستعمل", search: (q) => `https://www.ebay.com/sch/i.html?_nkw=${plus(q)}&_sop=15` },
   { id: "bahcar", name: "Bahrain Cars", home: "https://www.bahcar.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
@@ -54,7 +58,7 @@ export const STORES: Store[] = [
   { id: "gccauto", name: "GCC Auto Trader", home: "https://gccautotrader.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "sahara", name: "Sahara Motors", home: "https://www.saharamotorsbh.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "aldana", name: "Al Dana Cars", home: "https://aldanacars.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
-  ...SHOPS.map((x): Store => ({ id: x.id, name: x.name, home: x.home, region: "bahrain", kind: x.used ? "used" : "new", access: "feed", sells: x.sells, sellsAr: x.sellsAr })),
+  ...SHOPS.map((x): Store => ({ id: x.id, name: x.name, home: x.home, region: regionOf(x.country), country: x.country, kind: x.used ? "used" : "new", access: "feed", sells: x.sells, sellsAr: x.sellsAr })),
 
   // Not readable: these stores block or refuse bots, so we link to their search
   { id: "sharaf", name: "Sharaf DG", home: "https://bahrain.sharafdg.com", region: "bahrain", kind: "new", access: "link", sells: "Phones, computers, appliances", sellsAr: "هواتف وكمبيوتر وأجهزة", topics: ["phones", "computers", "home"], search: (q) => `https://bahrain.sharafdg.com/?q=${enc(q)}&post_type=product` },
@@ -87,7 +91,7 @@ export const STORES: Store[] = [
   { id: "redtag", name: "REDTAG", home: "https://bh.redtagfashion.com/en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, home", sellsAr: "ملابس ومنزل", topics: ["fashion"], search: onSite("bh.redtagfashion.com") },
   { id: "maxfashion", name: "Max Fashion", home: "https://www.maxfashion.com/bh/en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, shoes", sellsAr: "ملابس وأحذية", topics: ["fashion"], search: onSite("maxfashion.com/bh") },
   { id: "bfab", name: "bfab", home: "https://bfab.com/bh_en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, shoes", sellsAr: "ملابس وأحذية", topics: ["fashion"], search: onSite("bfab.com/bh_en") },
-  { id: "amazonae", name: "Amazon.ae", home: "https://www.amazon.ae", region: "gulf", kind: "new", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.amazon.ae/s?k=${plus(q)}&s=price-asc-rank` },
+  { id: "amazonae", name: "Amazon.ae", home: "https://www.amazon.ae", region: "gulf", country: "AE", kind: "new", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.amazon.ae/s?k=${plus(q)}&s=price-asc-rank` },
   { id: "amazon", name: "Amazon.com", home: "https://www.amazon.com", region: "world", kind: "new", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.amazon.com/s?k=${plus(q)}&s=price-asc-rank` },
   { id: "desertcart", name: "Desertcart", home: "https://bahrain.desertcart.com", region: "world", kind: "new", access: "link", sells: "Imports from the US, UK and India", sellsAr: "استيراد من أمريكا وبريطانيا والهند", search: onSite("bahrain.desertcart.com") },
   { id: "ubuy", name: "Ubuy", home: "https://www.ubuy.com.bh/en/", region: "world", kind: "new", access: "link", sells: "Imports from the US, UK and Japan", sellsAr: "استيراد من أمريكا وبريطانيا واليابان", search: onSite("ubuy.com.bh") },

@@ -49,6 +49,8 @@ export interface Hit {
   /** Delivery to Bahrain in BHD, when the store tells us */
   delivery?: number | null;
   region: Region;
+  /** Two letters, for a store outside Bahrain when it is known */
+  country?: string;
   used: boolean;
   inStock: boolean;
   /** The price before the last change we saw, and the last day we saw it */

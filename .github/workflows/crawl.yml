@@ -10,7 +10,7 @@ on:
         description: Product pages to read per store
         default: "9000"
       stores:
-        description: Store ids to read, with spaces between them. "shops" means all small shops. Empty means every store.
+        description: Store ids to read, with spaces between them. "shops" means all small shops, "new" the ones never read. Empty means every store.
         default: ""
 
 permissions:
@@ -24,6 +24,9 @@ jobs:
   crawl:
     runs-on: ubuntu-latest
     timeout-minutes: 320
+    env:
+      # Millions of products need more memory than Node takes by itself.
+      NODE_OPTIONS: --max-old-space-size=12000
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -51,7 +54,11 @@ jobs:
           fi
           size=$(stat -c %s data/catalog.jsonl.gz)
           test "$size" -gt 500000
-          mkdir out && cp data/catalog.jsonl.gz out/ && cd out
+          # GitHub refuses files over 100 MB.
+          test "$size" -lt 99000000
+          mkdir out && cp data/catalog.jsonl.gz out/
+          for found in gulf world; do git show "FETCH_HEAD:$found-shops-found.json.gz" > "out/$found-shops-found.json.gz" || rm "out/$found-shops-found.json.gz"; done
+          cd out
           git init -q -b catalog
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

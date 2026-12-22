@@ -10,8 +10,14 @@ import type { Row } from "../src/lib/types";
 
 const files = process.argv.slice(2);
 const stores = new Map<string, Map<string, Row>[]>();
+// The first file is the one that was just read, so its currency rates are the newest.
+let rates: string | undefined;
 files.forEach((file, n) => {
   for (const line of readLines(file)) {
+    if (line.startsWith('{"rates"')) {
+      rates ??= line;
+      continue;
+    }
     const row = JSON.parse(line) as Row;
     if (!STORE.has(row.s)) continue;
     const copies = stores.get(row.s) ?? files.map(() => new Map<string, Row>());
@@ -36,5 +42,5 @@ for (const id of [...stores.keys()].sort()) {
   }
   rows.push(...joined.values());
 }
-writeLines(files[0], rows.map((r) => JSON.stringify(r)));
+writeLines(files[0], [...(rates ? [rates] : []), ...rows.map((r) => JSON.stringify(r))]);
 console.log(`${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);

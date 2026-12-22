@@ -3,7 +3,7 @@ import { STORES } from "../stores";
 
 describe("the store list", () => {
   it("has ids that work in a link and are never used twice", () => {
-    for (const s of STORES) expect(s.id).toMatch(/^[a-z]+$/);
+    for (const s of STORES) expect(s.id).toMatch(/^[a-z0-9]+$/);
     expect(new Set(STORES.map((s) => s.id)).size).toBe(STORES.length);
   });
 

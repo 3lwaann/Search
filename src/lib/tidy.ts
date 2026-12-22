@@ -37,6 +37,7 @@ const NOT_FOR_SALE = [
   /^(?:dummy|sample|temp) (?:temp )?(?:product|item)|^product \d+$|^test - inventory|^تجربة(?: الالوان| الألوان| منتج)?$/i,
   /^(?:fast|apple|google|benefit) ?pay$|^invoice\b.*(?:\d{3}|payment)|\bpayment(?: link)?$|^(?:custom|remaining|extra) (?:amount|payment)|^رسوم /i,
   /^(?:express |home |same day )?(?:delivery|shipping)(?: (?:fee|charge|protection|cost)s?)?$|\bdelivery (?:fee|charge)s?$|^توصيل(?:,|$)/i,
+  /^(?:(?:e|digital|online|virtual|store)[- ]?)?gift ?(?:cards?|vouchers?)(?: ?[-–,:] ?.*)?$|\b(?:package|order|parcel|shipping) (?:protection|insurance)\b|^(?:donation|tip|deposit)s?$|^بطاقة هدية/i,
   /\((?:daily|weekly|monthly)\)$|\brental\b|للإيجار|للايجار/i,
   /\bm[a@]ster[- ]copy\b|\bfirst copy\b|\bcopy (?:airpods|apple|samsung)\b|(?:^|[\s|(])كوبي(?:$|[\s|)0-9])/i,
 ];

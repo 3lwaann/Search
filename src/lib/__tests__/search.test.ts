@@ -111,6 +111,17 @@ describe("things that only mention the product", () => {
     expect(tier("ps5", "Sony PlayStation 5 Slim Disc Edition 1TB Console")).toBe("match");
   });
 
+  it("keeps liners, moulds and make-up sponges out of kitchen machines", () => {
+    expect(tier("air fryer", "Full Circle, Air Fryer Liners, Compostable, 50 Ct")).toBe("related");
+    expect(tier("air fryer", "Zen Digital Air Fryer With 5 Accessories, 8L")).toBe("match");
+    expect(tier("oven", "Fest Classic Top Round Oven Plate No.26cm")).toBe("related");
+    expect(tier("oven", "Beko built-in oven 71L")).toBe("match");
+    expect(tier("blender", "Peach Beauty Blender - 3 pcs")).toBe("related");
+    expect(tier("blender", "Philips Blender 2L 600W")).toBe("match");
+    expect(normalize("French Oud / عطر فرنسي عود")).not.toContain("oven");
+    expect(normalize("فرن كهربائي 45 لتر")).toContain("oven");
+  });
+
   it("keeps a laptop that lists its keyboard", () => {
     expect(tier("macbook air", "Apple MacBook Air M5 13.6-inch Laptop, 16GB RAM, Backlit Magic Keyboard")).toBe("match");
     expect(tier("macbook air", "Magic Keyboard for MacBook Air")).toBe("related");

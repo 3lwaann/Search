@@ -23,6 +23,7 @@ export function toHit(row: Row, id: number): Hit {
     was: row.o && bhd !== null ? toBhd(row.o, row.cur) : null,
     original: row.cur && row.p !== null ? { amount: row.p, currency: row.cur } : null,
     region: store.region,
+    ...(store.region !== "bahrain" && store.country ? { country: store.country } : {}),
     used: row.x === 1,
     inStock: row.k !== 0,
     checkedAt: row.at ? new Date(row.at * 60_000).toISOString() : null,

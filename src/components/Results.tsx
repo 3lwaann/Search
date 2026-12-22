@@ -9,7 +9,7 @@ import { formatBhd } from "@/lib/money";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
 import { normalize, pretty, queryWords } from "@/lib/text";
 import type { Hit } from "@/lib/types";
-import { Before, Checked, HitRow, SaveButton } from "./HitRow";
+import { Before, Checked, HitRow, SaveButton, placeOf } from "./HitRow";
 import { FilterIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -121,10 +121,15 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hits, data.strand, live]);
 
+  // Prices read just now can be lower than the saved ones.
+  const places = data.places.map((p) => {
+    const lowest = stocked.find((h) => !p.region || h.region === p.region)?.price ?? null;
+    return { ...p, price: lowest === null || (p.price !== null && p.price < lowest) ? p.price : lowest };
+  });
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
   const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, { scroll: false }));
-  const active = [f.region, f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
+  const active = [f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
 
   const loadMore = async () => {
     const res = await fetch(`/api/search?${toParams(q, f, "new")}&condition=${f.condition}&offset=${data.hits.length + extra.length}`);
@@ -157,10 +162,10 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
             <p className="best-price"><Price value={best.price!} /></p>
             <p className="best-line">
               <b>{t("atStore", { store: best.shop })}</b>{" "}
-              {second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
+              {second && second.price! <= best.price! ? t("samePrice", { store: second.shop }) : second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
             </p>
             <p className="best-name" dir="auto">{best.title}</p>
-            {best.region !== "bahrain" && <p className="best-name">{t(best.region === "gulf" ? "gulfShipping" : "shipping")}</p>}
+            {best.region !== "bahrain" && <p className="best-name">{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</p>}
             <div className="best-act">
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
               <SaveButton hit={best} label />
@@ -175,6 +180,17 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
           <h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1>
           {!reading && <p>{t("noneText")}</p>}
         </section>
+      )}
+
+      {places.some((p) => p.price !== null) && (
+        <nav className="places" aria-label={t("where")}>
+          {places.map((p) => (
+            <Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>
+              <span>{t(p.region || "everywhere")}</span>
+              <b>{p.price !== null ? <bdi>{formatBhd(p.price)}</bdi> : t("noneHere")}</b>
+            </Link>
+          ))}
+        </nav>
       )}
 
       <div className="bar">
@@ -199,7 +215,6 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
           }}
         >
           <Choice name="condition" label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
-          <Choice name="region" label={t("where")} value={f.region} onChange={(v) => change({ region: v as Filters["region"], store: "" })} options={[["", t("everywhere")], ["bahrain", t("bahrain")], ["gulf", t("gulf")], ["world", t("world")]]} />
           <label className="field"><span>{t("sort")}</span>
             <select value={f.sort} onChange={(e) => change({ sort: e.target.value as Filters["sort"] })}>
               <option value="price">{t("sortPrice")}</option>
