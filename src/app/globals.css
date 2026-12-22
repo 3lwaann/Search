@@ -187,6 +187,7 @@ s { color: var(--soft); font-size: 14px; }
 .best-line { font-size: 17px; }
 .best-line b { font-weight: 600; }
 .best-name { color: var(--on-wine-2); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hold { visibility: hidden; }
 .best-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 6px; font-size: 14px; color: var(--on-wine-2); }
 .best .btn { background: var(--on-wine); }
 .best .btn:hover { background: #fff; }

@@ -33,7 +33,8 @@ export function Checked({ at }: { at: string | null }) {
     };
   }, []);
   if (!at) return <span>{t("notChecked")}</span>;
-  return <span>{now ? t("checkedAgo", { t: ago(at, t, now) }) : "\u00a0"}</span>;
+  // The server cannot know the time on the visitor's screen, so it holds the space with a hidden line of the same length.
+  return now ? <span>{t("checkedAgo", { t: ago(at, t, now) })}</span> : <span className="hold" aria-hidden="true">{t("checkedAgo", { t: ago(new Date(0).toISOString(), t, 25 * 60_000) })}</span>;
 }
 
 export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }) {

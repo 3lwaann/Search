@@ -31,8 +31,8 @@ jobs:
       - name: Start from the last published catalogue
         run: |
           if git fetch --depth=1 origin catalog; then
-            mkdir -p data
-            git show FETCH_HEAD:catalog.jsonl.gz > data/catalog.jsonl.gz
+            git show FETCH_HEAD:catalog.jsonl.gz > /tmp/published.jsonl.gz
+            npx tsx scripts/merge.ts data/catalog.jsonl.gz /tmp/published.jsonl.gz
           fi
       - name: Read the stores
         run: timeout 290m npm run crawl || test $? -eq 124
