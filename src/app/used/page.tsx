@@ -6,7 +6,7 @@ import { SearchBox } from "@/components/SearchBox";
 import { StoreLinks } from "@/components/StoreLinks";
 import { home } from "@/lib/server/home";
 import { getLang } from "@/lib/server/lang";
-import { payload, readFilters, readQuery } from "@/lib/server/query";
+import { payload, readFilters, readQuery, toLink } from "@/lib/server/query";
 import { STORES } from "@/lib/stores";
 
 export const metadata: Metadata = { title: "Used items" };
@@ -27,7 +27,7 @@ export default async function UsedPage({ searchParams }: { searchParams: Promise
   const { t } = await getLang();
   const h = home();
   const sites = STORES.filter((s) => s.kind !== "new" && s.access !== "link").length;
-  const markets = STORES.filter((s) => s.kind !== "new" && s.access === "link").map((s) => ({ id: s.id, url: s.home }));
+  const markets = STORES.filter((s) => s.kind !== "new" && s.access === "link").map((s) => toLink(s, s.home));
   return (
     <div className="wrap page">
       <div className="intro">

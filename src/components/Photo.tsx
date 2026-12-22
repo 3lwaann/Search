@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { STORE } from "@/lib/stores";
 
 /** A product photo from the store's own site. Falls back to the store's initial when the photo fails. */
-export function Photo({ src, store, eager = false }: { src: string | null; store: string; eager?: boolean }) {
+export function Photo({ src, shop, eager = false }: { src: string | null; shop: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
   // A photo can fail before this code is running, so look at its state once as well.
   const look = useCallback((img: HTMLImageElement | null) => {
@@ -18,7 +17,7 @@ export function Photo({ src, store, eager = false }: { src: string | null; store
         // eslint-disable-next-line @next/next/no-img-element
         <img ref={look} src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
       ) : (
-        <span aria-hidden="true">{(STORE.get(store)?.name ?? "?").charAt(0).toUpperCase()}</span>
+        <span aria-hidden="true">{(shop || "?").charAt(0).toUpperCase()}</span>
       )}
     </span>
   );

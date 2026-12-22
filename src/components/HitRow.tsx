@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSaved } from "@/hooks/useStored";
 import { formatBhd } from "@/lib/money";
-import { STORE } from "@/lib/stores";
 import type { T } from "@/lib/i18n";
 import type { Hit } from "@/lib/types";
 import { HeartIcon } from "./Icons";
@@ -43,7 +42,7 @@ export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }
   const [saved, setSaved] = useSaved();
   const on = saved.some((s) => s.url === hit.url);
   const toggle = () =>
-    setSaved(on ? saved.filter((s) => s.url !== hit.url) : [{ url: hit.url, title: hit.title, store: hit.store, image: hit.image, price: hit.price, savedAt: new Date().toISOString() }, ...saved].slice(0, 100));
+    setSaved(on ? saved.filter((s) => s.url !== hit.url) : [{ url: hit.url, title: hit.title, store: hit.store, shop: hit.shop, image: hit.image, price: hit.price, savedAt: new Date().toISOString() }, ...saved].slice(0, 100));
   return (
     <button type="button" className={on ? "save on" : "save"} aria-pressed={on} aria-label={`${t(on ? "saved" : "save")}: ${hit.title}`} onClick={toggle}>
       <HeartIcon on={on} />
@@ -54,15 +53,14 @@ export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }
 
 export function HitRow({ hit, cheapest, fresh = false }: { hit: Hit; cheapest?: number; fresh?: boolean }) {
   const { t } = useLang();
-  const store = STORE.get(hit.store);
   const diff = cheapest !== undefined && hit.price !== null && hit.inStock ? hit.price - cheapest : 0;
   return (
     <li className={["row", !hit.inStock && "out", fresh && "fresh"].filter(Boolean).join(" ")} id={`hit-${hit.id}`}>
-      <Photo src={hit.image} store={hit.store} />
+      <Photo src={hit.image} shop={hit.shop} />
       <div className="row-main">
         <a href={hit.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title" dir="auto">{hit.title}</a>
         <p className="row-meta">
-          <b>{store?.name}</b>
+          <b>{hit.shop}</b>
           {hit.used && <span className="tag">{t("usedTag")}</span>}
           {!hit.inStock && <span className="tag">{t("outOfStock")}</span>}
           {hit.reason && <span className="tag">{t(hit.reason)}</span>}
@@ -96,12 +94,12 @@ export function Tile({ hit, heading, href, shop = true }: { hit: Hit; heading?: 
   const { t } = useLang();
   const inside = (
     <>
-      <Photo src={hit.image} store={hit.store} />
+      <Photo src={hit.image} shop={hit.shop} />
       <span className="tile-title" dir="auto">{heading ?? hit.title}</span>
       <span className="tile-foot">
         {hit.price !== null && <Price value={hit.price} />}
         {hit.was !== null && hit.price !== null && <s dir="ltr">{formatBhd(hit.was)}</s>}
-        {shop && <span className="tile-store">{t("at", { store: STORE.get(hit.store)?.name ?? "" })}</span>}
+        {shop && <span className="tile-store">{t("at", { store: hit.shop })}</span>}
         {!shop && !hit.inStock && <span className="tile-store">{t("outOfStock")}</span>}
       </span>
     </>

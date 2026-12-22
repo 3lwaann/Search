@@ -15,6 +15,7 @@ export function toHit(row: Row, id: number): Hit {
   return {
     id: String(id),
     store: row.s,
+    shop: store.name,
     title: row.t,
     url: row.u,
     image: row.i ?? null,

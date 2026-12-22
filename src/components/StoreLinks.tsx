@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { STORE } from "@/lib/stores";
+import type { StoreLink } from "@/lib/server/query";
 import { useLang } from "./Lang";
 
-export function StoreLinks({ links, q, onAdd }: { links: { id: string; url: string }[]; q: string; onAdd?: (store: string, url: string, price: number) => void }) {
+export function StoreLinks({ links, q, onAdd }: { links: StoreLink[]; q: string; onAdd?: (store: StoreLink, price: number) => void }) {
   const { lang, t } = useLang();
   const [editing, setEditing] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -15,8 +15,8 @@ export function StoreLinks({ links, q, onAdd }: { links: { id: string; url: stri
   };
   return (
     <ul className="links">
-      {links.map(({ id, url }) => {
-        const s = STORE.get(id)!;
+      {links.map((s) => {
+        const { id, url } = s;
         return (
           <li key={id}>
             <a href={url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${s.name}: ${q}`}>
@@ -30,7 +30,7 @@ export function StoreLinks({ links, q, onAdd }: { links: { id: string; url: stri
                     e.preventDefault();
                     const price = Number(value);
                     if (price > 0) {
-                      onAdd(id, url, Math.round(price * 1000) / 1000);
+                      onAdd(s, Math.round(price * 1000) / 1000);
                       close();
                     }
                   }}

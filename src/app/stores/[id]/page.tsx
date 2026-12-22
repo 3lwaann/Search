@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Form from "next/form";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Tile } from "@/components/HitRow";
+import { Pager, pageOf } from "@/components/Pager";
 import { full, getIndex, ofStore, search } from "@/lib/server/catalog";
 import { getLang } from "@/lib/server/lang";
 import { readQuery } from "@/lib/server/query";
@@ -25,9 +25,7 @@ export default async function StorePage({ params, searchParams }: Props) {
   const { lang, t } = await getLang();
   const ix = getIndex();
   const all = q ? search(ix, q, { condition: "all", stores: [id] }).hits : ofStore(ix, id);
-  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
-  const page = Math.min(pages, Math.max(1, Math.floor(Number(p.page)) || 1));
-  const to = (n: number) => `/stores/${id}?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`;
+  const { page, pages } = pageOf(p.page, all.length, PER_PAGE);
   return (
     <div className="wrap page">
       <div className="intro">
@@ -49,13 +47,7 @@ export default async function StorePage({ params, searchParams }: Props) {
       ) : (
         <p className="store-count">{q ? t("notInStore", { q }) : t("nothingHere")}</p>
       )}
-      {pages > 1 && (
-        <nav className="pager" aria-label={t("pages")}>
-          {page > 1 ? <Link className="btn ghost" href={to(page - 1)}>{t("previous")}</Link> : <span />}
-          <p>{t("pageOf", { n: page.toLocaleString("en-US"), all: pages.toLocaleString("en-US") })}</p>
-          {page < pages ? <Link className="btn ghost" href={to(page + 1)}>{t("next")}</Link> : <span />}
-        </nav>
-      )}
+      <Pager page={page} pages={pages} t={t} to={(n) => `/stores/${id}?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`} />
     </div>
   );
 }

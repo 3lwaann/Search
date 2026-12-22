@@ -56,6 +56,8 @@ export interface SavedItem {
   url: string;
   title: string;
   store: string;
+  /** The store's name. Missing on items saved before December 2026. */
+  shop?: string;
   image: string | null;
   price: number | null;
   savedAt: string;

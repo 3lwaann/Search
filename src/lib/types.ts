@@ -36,6 +36,8 @@ export type Tier = "match" | "related";
 export interface Hit {
   id: string;
   store: string;
+  /** The store's name */
+  shop: string;
   title: string;
   url: string;
   image: string | null;

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSaved } from "@/hooks/useStored";
 import { formatBhd } from "@/lib/money";
-import { STORE } from "@/lib/stores";
 import type { Hit } from "@/lib/types";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -49,14 +48,15 @@ export function SavedList() {
         {saved.map((s) => {
           const h = now.get(s.url);
           const price = h?.price ?? s.price;
+          const shop = h?.shop ?? s.shop ?? new URL(s.url).hostname.replace(/^www\./, "");
           const change = h?.price != null && s.price !== null ? Math.round((h.price - s.price) * 1000) / 1000 : null;
           return (
             <li key={s.url} className="row plan">
-              <Photo src={s.image} store={s.store} />
+              <Photo src={s.image} shop={shop} />
               <div className="row-main">
                 <a className="row-title" dir="auto" href={s.url} target="_blank" rel="noopener noreferrer nofollow">{s.title}</a>
                 <p className="row-meta">
-                  <b>{STORE.get(s.store)?.name}</b>
+                  <b>{shop}</b>
                   {h && !h.inStock && <span className="tag">{t("outOfStock")}</span>}
                   {change !== null && <span className={change < 0 ? "drop" : undefined}>{change === 0 ? t("same") : t(change < 0 ? "wentDown" : "wentUp", { amount: `${formatBhd(Math.abs(change))} BHD` })}</span>}
                   <button type="button" className="text-btn" onClick={() => setSaved(saved.filter((x) => x.url !== s.url))}>{t("remove")}</button>

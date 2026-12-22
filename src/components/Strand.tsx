@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { Pearl } from "@/lib/server/query";
 import { formatBhd } from "@/lib/money";
-import { STORE } from "@/lib/stores";
 import { useLang } from "./Lang";
 
 /** Every price as a pearl on a string. Left is cheap, right is dear, and the cheapest one is lit. */
@@ -37,7 +36,7 @@ export function Strand({ pearls, onPick }: { pearls: Pearl[]; onPick: (id: strin
         })}
         {over && (
           <span className="tip" style={{ left: `clamp(70px, ${at(over.price) * 100}%, calc(100% - 70px))`, top: `${sag(at(over.price)) * 100}%` }}>
-            <b>{formatBhd(over.price)}</b> {STORE.get(over.store)?.name}
+            <b>{formatBhd(over.price)}</b> {over.shop}
           </span>
         )}
       </div>

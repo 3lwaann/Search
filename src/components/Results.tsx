@@ -6,8 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useStored } from "@/hooks/useStored";
 import { judge, tooLow } from "@/lib/match";
 import { formatBhd } from "@/lib/money";
-import type { Filters, Payload } from "@/lib/server/query";
-import { STORE } from "@/lib/stores";
+import type { Filters, Payload, StoreLink } from "@/lib/server/query";
 import { normalize, pretty, queryWords } from "@/lib/text";
 import type { Hit } from "@/lib/types";
 import { Before, Checked, HitRow, SaveButton } from "./HitRow";
@@ -18,7 +17,7 @@ import { Price } from "./Price";
 import { StoreLinks } from "./StoreLinks";
 import { Strand } from "./Strand";
 
-type Mine = Record<string, { store: string; url: string; price: number; at: string }[]>;
+type Mine = Record<string, { store: string; name?: string; url: string; price: number; at: string }[]>;
 const NONE: Mine = {};
 
 function toParams(q: string, f: Filters, base: Filters["condition"]): string {
@@ -95,7 +94,7 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
       else add.push(h);
     }
     for (const m of mine[key] ?? []) {
-      add.push({ id: `mine-${m.store}`, store: m.store, title: q, url: m.url, image: null, price: m.price, was: null, original: null, before: null, region: STORE.get(m.store)?.region ?? "bahrain", used: f.condition === "used", inStock: true, checkedAt: m.at, tier: "match" });
+      add.push({ id: `mine-${m.store}`, store: m.store, shop: m.name ?? data.links.find((s) => s.id === m.store)?.name ?? "", title: q, url: m.url, image: null, price: m.price, was: null, original: null, before: null, region: data.links.find((s) => s.id === m.store)?.region ?? "bahrain", used: f.condition === "used", inStock: true, checkedAt: m.at, tier: "match" });
     }
     let all = [...now.filter((h) => h.price !== null), ...add];
     const floor = tooLow(words, all.filter((h) => h.inStock).map((h) => h.price!));
@@ -116,7 +115,7 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
   const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
   const pearls = useMemo(() => {
     const seen = new Set<string>();
-    return [...stocked.map((h) => ({ id: h.id, price: h.price!, store: h.store })), ...data.strand]
+    return [...stocked.map((h) => ({ id: h.id, price: h.price!, shop: h.shop })), ...data.strand]
       .filter((p) => !seen.has(p.id) && seen.add(p.id) && (!live.get(p.id) || live.get(p.id)!.price === p.price))
       .sort((a, b) => a.price - b.price);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,21 +143,21 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
     requestAnimationFrame(() => row.classList.add("flash"));
   };
 
-  const setMinePrice = (store: string, url: string, price: number) =>
-    setMine({ ...mine, [key]: [...(mine[key] ?? []).filter((m) => m.store !== store), { store, url, price, at: new Date().toISOString() }] });
+  const setMinePrice = ({ id, name, url }: StoreLink, price: number) =>
+    setMine({ ...mine, [key]: [...(mine[key] ?? []).filter((m) => m.store !== id), { store: id, name, url, price, at: new Date().toISOString() }] });
   const removeMine = (store: string) => setMine({ ...mine, [key]: (mine[key] ?? []).filter((m) => m.store !== store) });
 
   return (
     <div className={pending ? "results wait" : "results"}>
       {best ? (
         <section className="best" aria-label={t("cheapest")}>
-          <div className="best-photo"><Photo src={best.image} store={best.store} eager /></div>
+          <div className="best-photo"><Photo src={best.image} shop={best.shop} eager /></div>
           <div className="best-main">
             <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
             <p className="best-price"><Price value={best.price!} /></p>
             <p className="best-line">
-              <b>{t("atStore", { store: STORE.get(best.store)?.name ?? "" })}</b>{" "}
-              {second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: STORE.get(second.store)?.name ?? "" }) : t("onlyStore")}
+              <b>{t("atStore", { store: best.shop })}</b>{" "}
+              {second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
             </p>
             <p className="best-name" dir="auto">{best.title}</p>
             {best.region !== "bahrain" && <p className="best-name">{t(best.region === "gulf" ? "gulfShipping" : "shipping")}</p>}
@@ -211,7 +210,7 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
           <label className="field"><span>{t("stores")}</span>
             <select value={f.store} onChange={(e) => change({ store: e.target.value })}>
               <option value="">{t("allStores")}</option>
-              {data.stores.map((s) => (<option key={s.id} value={s.id}>{STORE.get(s.id)?.name} ({s.count})</option>))}
+              {data.stores.map((s) => (<option key={s.id} value={s.id}>{s.name} ({s.count})</option>))}
             </select>
           </label>
           <div className="field pair">
@@ -234,9 +233,9 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
               {hits.map((h) =>
                 h.id.startsWith("mine-") ? (
                   <li key={h.id} className="row mine" id={`hit-${h.id}`}>
-                    <Photo src={null} store={h.store} />
+                    <Photo src={null} shop={h.shop} />
                     <div className="row-main">
-                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{STORE.get(h.store)?.name}</a>
+                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{h.shop}</a>
                       <p className="row-meta"><span className="tag">{t("addedByYou")}</span><Checked at={h.checkedAt} /><button type="button" className="text-btn" onClick={() => removeMine(h.store)}>{t("remove")}</button></p>
                     </div>
                     <div className="row-price"><Price value={h.price!} />{best && h.price! > best.price! && <span className="diff">{t("than", { amount: formatBhd(h.price! - best.price!) })}</span>}</div>

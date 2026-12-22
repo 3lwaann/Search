@@ -1,5 +1,5 @@
 import "server-only";
-import { linkStores } from "../stores";
+import { linkStores, STORE, type Store } from "../stores";
 import { normalize, queryWords } from "../text";
 import type { Hit, Region } from "../types";
 import { full, getIndex, search, type Condition, type Found, type Index, type SearchOptions, type SearchResult } from "./catalog";
@@ -19,7 +19,17 @@ export interface Filters {
 export interface Pearl {
   id: string;
   price: number;
-  store: string;
+  shop: string;
+}
+
+/** A store that is opened with a link to its own search */
+export interface StoreLink {
+  id: string;
+  url: string;
+  name: string;
+  sells: string;
+  sellsAr: string;
+  region: Region;
 }
 
 export interface Payload {
@@ -32,18 +42,19 @@ export interface Payload {
   hits: Hit[];
   related: Hit[];
   unpriced: Hit[];
-  stores: { id: string; count: number }[];
+  stores: { id: string; name: string; count: number }[];
   /** Cheapest item in stock at a different store, for "x less than the next store" */
-  next: { price: number; store: string } | null;
+  next: { price: number; store: string; shop: string } | null;
   strand: Pearl[];
   /** How many store pages would be read for today's price */
   live: number;
-  links: { id: string; url: string }[];
+  links: StoreLink[];
   /** Sizes or years to narrow the search with */
   refine: string[];
 }
 
 export const PAGE = 30;
+const nameOf = (id: string) => STORE.get(id)?.name ?? "";
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -56,7 +67,7 @@ export function readFilters(p: Params, fallback: Condition = "new"): Filters {
   return {
     condition: condition === "used" || condition === "all" || condition === "new" ? condition : fallback,
     region: region === "bahrain" || region === "gulf" || region === "world" ? region : "",
-    store: one(p.store).replace(/[^a-z]/g, ""),
+    store: one(p.store).replace(/[^a-z0-9-]/g, ""),
     min: amount(one(p.min)),
     max: amount(one(p.max)),
     stock: one(p.stock) === "1",
@@ -100,9 +111,9 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     hits: show(r.hits.slice(offset, offset + PAGE)),
     related: show(r.related.slice(0, 18)),
     unpriced: show(r.unpriced.slice(0, 12)),
-    stores: r.stores,
-    next: other ? { price: other.price!, store: other.store } : null,
-    strand: thin(stocked).map((h) => ({ id: String(h.i), price: h.price!, store: h.store })),
+    stores: r.stores.map((s) => ({ ...s, name: nameOf(s.id) })),
+    next: other ? { price: other.price!, store: other.store, shop: nameOf(other.store) } : null,
+    strand: thin(stocked).map((h) => ({ id: String(h.i), price: h.price!, shop: nameOf(h.store) })),
     live: toRead(ix, r).length + (ebayOn() ? 1 : 0),
     refine: refine(ix, q, r.hits),
     links: links(q, f.condition),
@@ -138,9 +149,11 @@ function thin(hits: Found[]): Found[] {
   return Array.from({ length: 90 }, (_, i) => hits[Math.round(i * step)]);
 }
 
-export function links(q: string, condition: Condition): { id: string; url: string }[] {
+export const toLink = (s: Store, url: string): StoreLink => ({ id: s.id, url, name: s.name, sells: s.sells, sellsAr: s.sellsAr, region: s.region });
+
+export function links(q: string, condition: Condition): StoreLink[] {
   const text = q.replace(/\bused\b/gi, "").trim() || q;
   const n = normalize(q);
   const list = condition === "all" ? [...linkStores(n, false), ...linkStores(n, true)] : linkStores(n, condition === "used");
-  return [...new Map(list.map((s) => [s.id, { id: s.id, url: s.search!(text) }])).values()];
+  return [...new Map(list.map((s) => [s.id, toLink(s, s.search!(text))])).values()];
 }

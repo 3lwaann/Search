@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useStored } from "@/hooks/useStored";
 import { formatBhd } from "@/lib/money";
 import type { Payload } from "@/lib/server/query";
-import { STORE } from "@/lib/stores";
 import type { Hit } from "@/lib/types";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -96,13 +95,13 @@ export function ListSearch({ initial }: { initial: string }) {
         <ul className="rows">
           {found.map((f) => (
             <li key={f.q} className="row plan">
-              <Photo src={f.best?.image ?? null} store={f.best?.store ?? ""} />
+              <Photo src={f.best?.image ?? null} shop={f.best?.shop ?? ""} />
               <div className="row-main">
                 <Link className="row-title" dir="auto" href={`/search?q=${encodeURIComponent(f.q)}`}>{f.q}</Link>
                 {f.best ? (
                   <>
                     <p className="row-meta"><a href={f.best.url} target="_blank" rel="noopener noreferrer nofollow" dir="auto">{f.best.title}</a></p>
-                    <p className="row-meta"><b>{STORE.get(f.best.store)?.name}</b>{f.others.map((o) => (<span key={o.id}>{STORE.get(o.store)?.name} <bdi>{formatBhd(o.price!)}</bdi></span>))}</p>
+                    <p className="row-meta"><b>{f.best.shop}</b>{f.others.map((o) => (<span key={o.id}>{o.shop} <bdi>{formatBhd(o.price!)}</bdi></span>))}</p>
                   </>
                 ) : (
                   <p className="row-meta">{f.state === "loading" ? "\u00a0" : f.state === "error" ? t("error") : t("noneTitle", { q: f.q })}</p>

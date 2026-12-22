@@ -49,6 +49,7 @@ export function ebayHits(items: EbayItem[]): Hit[] {
       {
         id: `ebay-${it.itemId}`,
         store: "ebay",
+        shop: "eBay",
         title: it.title,
         url: it.itemWebUrl,
         image: it.thumbnailImages?.[0]?.imageUrl ?? it.image?.imageUrl ?? null,
