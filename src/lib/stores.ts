@@ -19,7 +19,7 @@ export interface Store {
   topics?: Topic[];
 }
 
-export type Topic = "phones" | "computers" | "home" | "furniture" | "fashion" | "beauty" | "cars" | "sports" | "grocery" | "health";
+export type Topic = "phones" | "computers" | "home" | "furniture" | "fashion" | "beauty" | "cars" | "sports" | "grocery" | "health" | "toys" | "porsche";
 
 const enc = encodeURIComponent;
 const plus = (q: string) => enc(q).replace(/%20/g, "+");
@@ -44,6 +44,7 @@ export const STORES: Store[] = [
   { id: "iherb", name: "iHerb", home: "https://www.iherb.com", region: "world", kind: "new", access: "pages", sells: "Vitamins, food, beauty", sellsAr: "فيتامينات وأغذية وتجميل" },
   { id: "ebay", name: "eBay", home: "https://www.ebay.com", region: "world", kind: "both", access: "link", sells: "Everything, new and used", sellsAr: "كل شيء، جديد ومستعمل", search: (q) => `https://www.ebay.com/sch/i.html?_nkw=${plus(q)}&_sop=15` },
   { id: "bahcar", name: "Bahrain Cars", home: "https://www.bahcar.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
+  { id: "icartea", name: "iCarTea", home: "https://bahrain.icartea.com/en/used-cars", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "gccauto", name: "GCC Auto Trader", home: "https://gccautotrader.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
 
   // Not readable: these stores block or refuse bots, so we link to their search
@@ -65,6 +66,17 @@ export const STORES: Store[] = [
   { id: "geekay", name: "Geekay", home: "https://www.geekay.com/bahrain_en", region: "bahrain", kind: "new", access: "link", sells: "Video games, consoles", sellsAr: "ألعاب فيديو وأجهزة", topics: ["computers", "phones"], search: onSite("geekay.com/bahrain_en") },
   { id: "farq", name: "Farq", home: "https://www.farqbh.com", region: "bahrain", kind: "new", access: "link", sells: "Compares Bahrain phone prices", sellsAr: "مقارنة أسعار الهواتف", topics: ["phones", "computers"], search: onSite("farqbh.com") },
   { id: "labeb", name: "Labeb", home: "https://bh.labeb.com", region: "bahrain", kind: "both", access: "link", sells: "Compares Bahrain prices and offers", sellsAr: "مقارنة أسعار وعروض", topics: ["phones", "computers", "home"], search: onSite("bh.labeb.com") },
+  { id: "ansar", name: "Ansar Gallery", home: "https://www.ansargallery.bh", region: "bahrain", kind: "new", access: "link", sells: "Groceries, furniture, electronics", sellsAr: "بقالة وأثاث وإلكترونيات", search: onSite("ansargallery.bh") },
+  { id: "bhelectronics", name: "Bahrain Electronics", home: "https://bahrainelectronics.store", region: "bahrain", kind: "new", access: "link", sells: "Computers, drones, cameras", sellsAr: "كمبيوتر ودرون وكاميرات", topics: ["computers", "phones"], search: onSite("bahrainelectronics.store") },
+  { id: "mumzworld", name: "Mumzworld", home: "https://www.mumzworld.com/bh-en", region: "bahrain", kind: "new", access: "link", sells: "Baby, toys", sellsAr: "أطفال وألعاب", topics: ["toys"], search: onSite("mumzworld.com/bh-en") },
+  { id: "toyx", name: "TOYX", home: "https://toyxstore.com/en", region: "bahrain", kind: "new", access: "link", sells: "Toys", sellsAr: "ألعاب", topics: ["toys"], search: (q) => `https://toyxstore.com/en/search?q=${enc(q)}` },
+  { id: "bolo", name: "BOLO", home: "https://www.bolo.bh", region: "bahrain", kind: "new", access: "link", sells: "Everything, imported", sellsAr: "كل شيء، مستورد", search: onSite("bolo.bh") },
+  { id: "tyres", name: "Bahrain Tyres", home: "https://www.bahraintyres.com", region: "bahrain", kind: "new", access: "link", sells: "Tyres", sellsAr: "إطارات", topics: ["cars"], search: onSite("bahraintyres.com") },
+  { id: "muji", name: "Muji", home: "https://www.muji.bh/en/", region: "bahrain", kind: "new", access: "link", sells: "Clothes, home, stationery", sellsAr: "ملابس ومنزل وقرطاسية", topics: ["fashion", "furniture", "home"], search: onSite("muji.bh") },
+  { id: "redtag", name: "REDTAG", home: "https://bh.redtagfashion.com/en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, home", sellsAr: "ملابس ومنزل", topics: ["fashion"], search: onSite("bh.redtagfashion.com") },
+  { id: "maxfashion", name: "Max Fashion", home: "https://www.maxfashion.com/bh/en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, shoes", sellsAr: "ملابس وأحذية", topics: ["fashion"], search: onSite("maxfashion.com/bh") },
+  { id: "bfab", name: "bfab", home: "https://bfab.com/bh_en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, shoes", sellsAr: "ملابس وأحذية", topics: ["fashion"], search: onSite("bfab.com/bh_en") },
+  { id: "matalan", name: "Matalan", home: "https://www.matalanme.com/bh_en", region: "bahrain", kind: "new", access: "link", sells: "Clothes, home", sellsAr: "ملابس ومنزل", topics: ["fashion"], search: onSite("matalanme.com/bh_en") },
   { id: "amazonae", name: "Amazon.ae", home: "https://www.amazon.ae", region: "gulf", kind: "new", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.amazon.ae/s?k=${plus(q)}&s=price-asc-rank` },
   { id: "amazon", name: "Amazon.com", home: "https://www.amazon.com", region: "world", kind: "new", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.amazon.com/s?k=${plus(q)}&s=price-asc-rank` },
   { id: "desertcart", name: "Desertcart", home: "https://bahrain.desertcart.com", region: "world", kind: "new", access: "link", sells: "Imports from the US, UK and India", sellsAr: "استيراد من أمريكا وبريطانيا والهند", search: onSite("bahrain.desertcart.com") },
@@ -78,6 +90,7 @@ export const STORES: Store[] = [
   { id: "facebook", name: "Facebook Marketplace", home: "https://www.facebook.com/marketplace/", region: "bahrain", kind: "used", access: "link", sells: "Everything", sellsAr: "كل شيء", search: (q) => `https://www.facebook.com/marketplace/search/?query=${enc(q)}` },
   { id: "friday", name: "FridayMarket", home: "https://bh.fridaymarket.com", region: "bahrain", kind: "used", access: "link", sells: "Furniture, phones, cars", sellsAr: "أثاث وهواتف وسيارات", search: onSite("bh.fridaymarket.com") },
   { id: "expatriates", name: "Expatriates", home: "https://www.expatriates.com/classifieds/bahrain/", region: "bahrain", kind: "used", access: "link", sells: "Cars, furniture, phones", sellsAr: "سيارات وأثاث وهواتف", search: onSite("expatriates.com/cls") },
+  { id: "porsche", name: "Porsche Approved", home: "https://finder.porsche.com/bh/en-BH/search", region: "bahrain", kind: "used", access: "link", sells: "Used Porsche cars", sellsAr: "سيارات بورشه مستعملة", topics: ["porsche"], search: () => "https://finder.porsche.com/bh/en-BH/search" },
   { id: "yallamotor", name: "YallaMotor", home: "https://bahrain.yallamotor.com/used-cars", region: "bahrain", kind: "used", access: "link", sells: "Cars", sellsAr: "سيارات", topics: ["cars"], search: onSite("bahrain.yallamotor.com") },
   { id: "arabiawheel", name: "ArabiaWheel", home: "https://bahrain.arabiawheel.com/used-car", region: "bahrain", kind: "used", access: "link", sells: "Cars", sellsAr: "سيارات", topics: ["cars"], search: onSite("bahrain.arabiawheel.com") },
   { id: "mstaml", name: "Mstaml", home: "https://www.mstaml.com/bh/", region: "bahrain", kind: "used", access: "link", sells: "Cars, phones, home", sellsAr: "سيارات وهواتف ومنزل", search: onSite("mstaml.com/bh") },
@@ -86,7 +99,8 @@ export const STORES: Store[] = [
 export const STORE = new Map(STORES.map((s) => [s.id, s]));
 
 const TOPIC_WORDS: [Topic, RegExp][] = [
-  ["cars", /\b(car|cars|suv|toyota|nissan|honda|bmw|mercedes|lexus|ford|hyundai|kia|audi|porsche|gmc|chevrolet|jeep|mazda|mitsubishi|land|patrol|camry|corolla|tahoe|yukon|dodge|cadillac|infiniti|volkswagen|suzuki|geely|chery|haval|changan|tyre|tire)\b/],
+  ["porsche", /\b(porsche|cayenne|macan|panamera|taycan|911)\b/],
+  ["cars", /\b(car|cars|suv|toyota|nissan|honda|bmw|mercedes|lexus|ford|hyundai|kia|audi|porsche|cayenne|macan|panamera|taycan|gmc|chevrolet|jeep|mazda|mitsubishi|land|patrol|camry|corolla|tahoe|yukon|dodge|cadillac|infiniti|volkswagen|suzuki|geely|chery|haval|changan|tyre|tire)\b/],
   ["phones", /\b(iphone|galaxy|samsung|pixel|xiaomi|redmi|huawei|honor|oppo|vivo|oneplus|nothing|phone|mobile|ipad|tablet|airpods|earbuds|smartwatch|apple|charger|powerbank)\b/],
   ["computers", /\b(laptop|macbook|pc|rtx|gtx|ryzen|intel|monitor|ssd|keyboard|mouse|gaming|ps5|ps4|xbox|nintendo|switch|playstation|printer|router|gpu|cpu|ddr\d|motherboard)\b/],
   ["furniture", /\b(sofa|bed|table|chair|desk|wardrobe|mattress|cabinet|shelf|furniture|dresser|couch|curtain|rug|carpet)\b/],
@@ -95,6 +109,7 @@ const TOPIC_WORDS: [Topic, RegExp][] = [
   ["fashion", /\b(dress|shirt|tshirt|jeans|shoes|sneakers|bag|watch|jacket|abaya|sunglasses|heels|hoodie|nike|adidas)\b/],
   ["sports", /\b(bike|bicycle|treadmill|dumbbell|dumbbells|football|tennis|padel|racket|tent|camping|yoga|gym|swim|swimming|running)\b/],
   ["health", /\b(vitamin|protein|creatine|omega|collagen|supplement|magnesium|zinc|whey)\b/],
+  ["toys", /\b(toy|toys|lego|doll|barbie|puzzle|baby|stroller|crib|kids|plush|hotwheels|diapers)\b/],
   ["grocery", /\b(rice|milk|water|food|snack|chocolate|diapers|detergent|cat|dog|pet)\b/],
 ];
 

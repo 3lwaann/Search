@@ -110,7 +110,13 @@ function offersOf(node: Json): Offer[] {
   return out;
 }
 
-export function extractPage(html: string): PageData {
+/**
+ * A piece cut from a page keeps the whole page in memory, which adds up to gigabytes over a long crawl.
+ * The JSON round trip makes copies that stand on their own.
+ */
+export const extractPage = (html: string): PageData => JSON.parse(JSON.stringify(readPage(html)));
+
+function readPage(html: string): PageData {
   for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let data: unknown;
     try {

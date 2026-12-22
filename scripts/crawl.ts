@@ -11,7 +11,7 @@ import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/w
 import { isUsed } from "../src/lib/match";
 import type { Row } from "../src/lib/types";
 
-const FILE = "data/catalog.jsonl.gz";
+const FILE = process.env.CATALOG_FILE ?? "data/catalog.jsonl.gz";
 const PAGES = Number(process.env.PAGES ?? 400);
 const now = () => Math.floor(Date.now() / 60_000);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -147,7 +147,9 @@ function wooLabel(variation: string): string {
 // ---------- stores with a product list, read page by page ----------
 
 interface PageStore {
-  sitemaps: () => Promise<string[]>;
+  sitemaps?: () => Promise<string[]>;
+  /** Product links from the store's own list pages, for stores whose sitemap leaves them out. */
+  links?: () => Promise<string[]>;
   /** Turns a product link into a first title, or null to skip the link. */
   row: (url: string) => { t: string; c?: string } | null;
   used?: true;
@@ -196,6 +198,22 @@ const PAGE_STORES: Record<string, PageStore> = {
     row: (u) => { const m = /com\/car-details\/\d+\/(.+?)(?:-details)?$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
     used: true,
   },
+  icartea: {
+    // Its robots.txt closes the numbered list pages, so the brand and model pages are used.
+    links: async () => {
+      const lists = ["https://bahrain.icartea.com/en/used-cars"];
+      const brands = sitemapLinks((await get("https://bahrain.icartea.com/used-cars-brand/sitemap.xml")).body).filter((u) => u.includes("/en/"));
+      lists.push(...brands);
+      const found = new Set<string>();
+      for (const list of new Set(lists)) {
+        const body = await get(list).then((p) => p.body, () => "");
+        for (const m of body.matchAll(/https:\/\/bahrain\.icartea\.com\/en\/used-cars\/[\w-]+\/[\w-]+\/[\w-]+-\d+(?=")/g)) found.add(m[0]);
+      }
+      return [...found];
+    },
+    row: (u) => ({ t: titleFromSlug(u.split("/").at(-1)!.replace(/-\d+$/, "")), c: "car" }),
+    used: true,
+  },
   gccauto: {
     sitemaps: () => nested("https://gccautotrader.com/sitemap_index.xml", /listings-sitemap/),
     row: (u) => { const m = /\/listings\/([^/]+)\/$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
@@ -207,8 +225,10 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   const store = PAGE_STORES[s];
   const known = new Map(old.map((r) => [r.u, r]));
   const rows: Row[] = [];
-  for (const map of await store.sitemaps()) {
-    for (const u of sitemapLinks((await get(map)).body)) {
+  const lists = store.links ? [await store.links()] : [];
+  for (const map of (await store.sitemaps?.()) ?? []) lists.push(sitemapLinks((await get(map)).body));
+  for (const list of lists) {
+    for (const u of list) {
       const first = store.row(u);
       if (!first) continue;
       const seen = known.get(u);
