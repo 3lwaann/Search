@@ -7,3 +7,4 @@ export const ListIcon = () => (<svg {...base}><path d="M9 6h11M9 12h11M9 18h11" 
 export const HeartIcon = ({ on = false }: { on?: boolean }) => (<svg {...base} fill={on ? "currentColor" : "none"}><path d="M12 20s-7.5-4.6-7.5-10.200A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.800C19.5 15.4 12 20 12 20Z" /></svg>);
 export const CloseIcon = () => (<svg {...base}><path d="m6 6 12 12M18 6 6 18" /></svg>);
 export const FilterIcon = () => (<svg {...base}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>);
+export const MicIcon = () => (<svg {...base}><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></svg>);

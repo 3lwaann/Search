@@ -117,6 +117,9 @@ export function topicsOf(normalized: string): Topic[] {
   return TOPIC_WORDS.filter(([, re]) => re.test(normalized)).map(([t]) => t);
 }
 
+/** Bahrain first, then the Gulf, then the world. A store that focuses on the topic beats a general one. */
+const rank = (s: Store, topics: Topic[]) => ["bahrain", "gulf", "world"].indexOf(s.region) * 2 + (s.topics && topics.length ? 0 : 1);
+
 /** Link-only stores worth opening for this search. Stores that focus on the topic come before general ones. */
 export function linkStores(normalized: string, used: boolean): Store[] {
   const topics = topicsOf(normalized);
@@ -124,5 +127,5 @@ export function linkStores(normalized: string, used: boolean): Store[] {
     if (s.access !== "link") return false;
     if (used ? s.kind === "new" : s.kind === "used") return false;
     return !s.topics || !topics.length || s.topics.some((t) => topics.includes(t));
-  });
+  }).sort((a, b) => rank(a, topics) - rank(b, topics));
 }

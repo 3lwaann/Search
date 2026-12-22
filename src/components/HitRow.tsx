@@ -65,10 +65,10 @@ export function HitRow({ hit, cheapest, fresh = false }: { hit: Hit; cheapest?: 
           {!hit.inStock && <span className="tag">{t("outOfStock")}</span>}
           {hit.reason && <span className="tag">{t(hit.reason)}</span>}
           {hit.more ? <span>{hit.more === 1 ? t("more1") : t("more", { n: hit.more })}</span> : null}
+          {hit.region !== "bahrain" && <span>{t(hit.region === "gulf" ? "fromGulf" : "fromWorld")}</span>}
           <Before hit={hit} />
           <Checked at={hit.checkedAt} />
         </p>
-        {hit.region !== "bahrain" && <p className="row-note">{t(hit.region === "gulf" ? "gulfShipping" : "shipping")}</p>}
       </div>
       <div className="row-price">
         {hit.price !== null ? <Price value={hit.price} /> : <span className="ask">{t(hit.used ? "askSeller" : "noPrice")}</span>}

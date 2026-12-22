@@ -4,17 +4,20 @@ import type { Tier } from "./types";
 
 /** Words that mean the item goes with a product and is not the product itself. */
 const ACCESSORY = new Set(
-  "case cases cover covers protector protectors protection tempered charger chargers charging cable cables adapter adaptor holder mount strap straps pouch sleeve dock docking lens replacement compatible sticker decal keychain lanyard magsafe refill spare hub stylus tripod bumper wallet folio adhesive bracket screwdriver".split(" "),
+  "case cases cover covers protector protectors protection tempered charger chargers charging cable cables adapter adaptor holder mount strap straps pouch sleeve dock docking lens replacement compatible sticker decal keychain lanyard magsafe refill spare hub stylus tripod bumper wallet folio adhesive bracket screwdriver service installation pegs peg poles netting".split(" "),
 );
 
 /** Words that only mean "accessory" when the search is for a device or for shoes. */
 const DEVICE_EXTRA = new Set(
   "bag bags backpack controller controllers dualsense headset headphones game games stand stands grip grips film skin skins band bands remote organizer cleaner cleaning cooler cooling fan keyboard mouse battery stick tray filter filters toy socks insoles laces trolley station faceplate faceplates portal earbuds earphones".split(" "),
 );
+const SHOES = /^(shoe|shoes|sneakers|trainers)$/;
+const SHOE_EXTRA = new Set("bag bags socks insoles insole laces lace cleaner cleaning rack cabinet box spikes".split(" "));
+
 /** Things sold as "for PS5" or "PS5 ready" that are plainly not the console. */
 const CONSOLE_EXTRA = new Set("monitor monitors display ssd nvme capture vr projector triggers headsets wheel pedals racing seat chair support dlc voucher gift".split(" "));
 const CONSOLE = /^(ps[1-6]|playstation|xbox|nintendo|switch|console)$/;
-const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|shoes|shoe|sneakers|smartwatch|watch)$/;
+const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch)$/;
 
 /** Words that turn a model into a different model. */
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
@@ -40,13 +43,22 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
   const joined = title.findIndex((w) => w === "with" || w === "plus" || w === "includes" || w === "console" || w === "disc" || w === "digital");
   const own = joined > 0 ? title.slice(0, joined) : title;
-  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box");
+  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w));
   const forDevice = query.some((w) => DEVICE.test(w));
   const forConsole = query.some((w) => CONSOLE.test(w));
+  const forShoes = query.some((w) => SHOES.test(w));
   const forWatch = query.includes("watch");
   // "Laptop, 16GB, backlit keyboard" lists parts of the laptop.
   const computer = own.some((w) => w === "laptop" || w === "macbook") && own.some((w) => /^\d+(gb|tb)$/.test(w)) && !own.slice(0, 5).some(extra) && !own.includes("compatible");
-  if (!computer && !query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w)) && (own.some((w) => extra(w) && !wanted.has(w)) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+  // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
+  // ordinary things an extra only counts near the name.
+  const near = forDevice || forShoes ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
+  if (!computer && !query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w) || SHOE_EXTRA.has(w)) && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+
+  // Monitors that can run TV apps mention "TV" too.
+  if (wanted.has("tv") && !wanted.has("monitor") && title.includes("monitor")) return { tier: "related", reason: "department" };
+  // In Arabic one word means a TV, a monitor and a phone's glass. Phone parts are not TVs.
+  if (wanted.has("screen") && !title.some((w) => w === "tv" || w === "monitor") && title.includes("screen")) return { tier: "related", reason: "accessory" };
 
   // "iphone 17" should not be answered with an iPhone 17 Pro Max: look just after the model number.
   const model = query.filter((w) => MODEL.test(w) && !SIZE.test(w));
@@ -103,6 +115,7 @@ export const SYNONYMS: Record<string, string[]> = {
   sneakers: ["sneaker", "trainers"],
   conditioner: ["ac"],
   monitor: ["display"],
+  screen: ["tv", "monitor"],
   ssd: ["nvme"],
 };
 

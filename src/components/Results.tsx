@@ -160,6 +160,7 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
               {second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: STORE.get(second.store)?.name ?? "" }) : t("onlyStore")}
             </p>
             <p className="best-name" dir="auto">{best.title}</p>
+            {best.region !== "bahrain" && <p className="best-name">{t(best.region === "gulf" ? "gulfShipping" : "shipping")}</p>}
             <div className="best-act">
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
               <SaveButton hit={best} label />

@@ -111,6 +111,14 @@ describe("things that only mention the product", () => {
     expect(tier("macbook air", "Magic Keyboard for MacBook Air")).toBe("related");
   });
 
+  it("counts an extra only when it is close to the name of an ordinary thing", () => {
+    expect(tier("refrigerator", "Zenet, Top Mount Refrigerator, 110L, Silver")).toBe("match");
+    expect(tier("refrigerator", "Zen Double Door Refrigerator 190L Silver Finish with Lock, Bottle Holder")).toBe("match");
+    expect(tier("washing machine", "Professional Washing Machine Cleaning Service")).toBe("related");
+    expect(tier("running shoes", "Drawstring Shoe Bag Running Backpack")).toBe("related");
+    expect(tier("running shoes", "Run Active Grip Men's Running Shoes")).toBe("match");
+  });
+
   it("reads Arabic with the definite article", () => {
     expect(normalize("الثلاجة")).toBe("refrigerator");
     expect(normalize("بروتين")).toBe("protein");

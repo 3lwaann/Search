@@ -2,12 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { CloseIcon, ScanIcon, SearchIcon } from "./Icons";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useStored } from "@/hooks/useStored";
+import { CloseIcon, MicIcon, ScanIcon, SearchIcon } from "./Icons";
 import { useLang } from "./Lang";
 
+interface Listener {
+  lang: string;
+  interimResults: boolean;
+  onresult: (e: { results: { 0: { transcript: string }; isFinal: boolean }[] }) => void;
+  onend: () => void;
+  start(): void;
+  stop(): void;
+}
+type Voice = { SpeechRecognition?: new () => Listener; webkitSpeechRecognition?: new () => Listener };
+const voice = () => (window as Voice).SpeechRecognition ?? (window as Voice).webkitSpeechRecognition;
+const never = () => () => {};
+const NONE: string[] = [];
+
 export function SearchBox({ initial = "", to = "/search", big = false, used = false }: { initial?: string; to?: string; big?: boolean; used?: boolean }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const router = useRouter();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -15,6 +29,25 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
   const [list, setList] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [recent, setRecent] = useStored<string[]>("sadaf.recent", NONE);
+  const canSpeak = useSyncExternalStore(never, () => !!voice(), () => false);
+  const listener = useRef<Listener | null>(null);
+  const [listening, setListening] = useState(false);
+
+  // "/" jumps to the search box, as on most search sites.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      e.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      listener.current?.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open || text.trim().length < 2) return;
@@ -41,11 +74,34 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
     if (!query) return input.current?.focus();
     setText(query);
     setOpen(false);
+    setRecent([query, ...recent.filter((r) => r !== query)].slice(0, 6));
     input.current?.blur();
     router.push(`${to}?q=${encodeURIComponent(query)}`);
   };
 
-  const shown = open && text.trim().length >= 2 ? list : [];
+  const speak = () => {
+    if (listening) return listener.current?.stop();
+    const Kind = voice();
+    if (!Kind) return;
+    const l = new Kind();
+    listener.current = l;
+    l.lang = lang === "ar" ? "ar-BH" : "en-US";
+    l.interimResults = true;
+    let heard = "";
+    l.onresult = (e) => {
+      heard = Array.from(e.results, (r) => r[0].transcript).join(" ");
+      setText(heard);
+    };
+    l.onend = () => {
+      setListening(false);
+      if (heard) go(heard);
+    };
+    setListening(true);
+    l.start();
+  };
+
+  const past = open && !text.trim();
+  const shown = !open ? [] : past ? recent : text.trim().length >= 2 ? list : [];
 
   return (
     <form
@@ -75,7 +131,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
         dir="auto"
         maxLength={120}
         value={text}
-        placeholder={t(used ? "usedPlaceholder" : "searchPlaceholder")}
+        placeholder={listening ? t("listening") : t(used ? "usedPlaceholder" : "searchPlaceholder")}
         role="combobox"
         aria-expanded={shown.length > 0}
         aria-controls={`${id}-list`}
@@ -96,10 +152,14 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
       {text ? (
         <button type="button" className="box-btn" aria-label={t("clear")} onClick={() => { setText(""); input.current?.focus(); }}><CloseIcon /></button>
       ) : (
-        <Link href="/scan" className="box-btn" aria-label={t("scanButton")}><ScanIcon /></Link>
+        <>
+          {canSpeak && <button type="button" className={listening ? "box-btn hearing" : "box-btn"} aria-pressed={listening} aria-label={t("voice")} title={t("voice")} onClick={speak}><MicIcon /></button>}
+          <Link href="/scan" className="box-btn" aria-label={t("scanButton")} title={t("scanButton")}><ScanIcon /></Link>
+        </>
       )}
       <button type="submit" className="btn go">{t("searchButton")}</button>
-      <ul id={`${id}-list`} role="listbox" className="suggest" hidden={!shown.length}>
+      <ul id={`${id}-list`} role="listbox" aria-label={past ? t("recent") : t("navSearch")} className="suggest" hidden={!shown.length}>
+        {past && shown.length > 0 && <li role="presentation" className="suggest-head"><span>{t("recent")}</span><button type="button" className="text-btn" onClick={() => setRecent([])}>{t("clearRecent")}</button></li>}
         {shown.map((s, i) => (
           <li key={s} id={`${id}-${i}`} role="option" aria-selected={i === active} dir="auto" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)}>{s}</li>
         ))}

@@ -26,6 +26,7 @@ export function ListSearch({ initial }: { initial: string }) {
   const [draft, setDraft] = useState<string | null>(initial || null);
   const text = draft ?? kept;
   const [found, setFound] = useState<Line[]>([]);
+  const [copied, setCopied] = useState(false);
   const run = useRef(0);
 
   const search = async (all: string[]) => {
@@ -58,6 +59,12 @@ export function ListSearch({ initial }: { initial: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const share = async () => {
+    const url = `${location.origin}/list?items=${encodeURIComponent(found.map((f) => f.q).join("\n"))}`;
+    if (navigator.share) return navigator.share({ url }).catch(() => {});
+    await navigator.clipboard.writeText(url).then(() => setCopied(true)).catch(() => {});
+  };
+
   const ready = found.filter((f) => f.best);
   const total = ready.reduce((n, f) => n + f.best!.price!, 0);
   const missing = found.filter((f) => f.state !== "loading" && !f.best).map((f) => f.q);
@@ -83,6 +90,7 @@ export function ListSearch({ initial }: { initial: string }) {
             <Price value={total} />
             <p>{t("listStores", { n: storeCount })}</p>
             {missing.length > 0 && <p>{t("listMissing", { items: missing.join(", ") })}</p>}
+            <button type="button" className="text-btn" onClick={share}>{t(copied ? "copied" : "share")}</button>
           </div>
         )}
         <ul className="rows">
