@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   // A box often splits the name over two lines, so neighbours are tried together as well.
   const tries = [...lines, ...lines.slice(1).map((l, i) => `${lines[i]} ${l}`)];
   for (const line of tries) {
-    const words = queryWords(line).filter((w) => (ix.posts.get(w)?.length ?? 0) > 0 && (w.length > 1 || /\d/.test(w))).slice(0, 7);
+    const words = queryWords(line).filter((w) => ix.count(w) > 0 && (w.length > 1 || /\d/.test(w))).slice(0, 7);
     if (!words.some((w) => /[a-z\u0600-\u06ff]{3,}/.test(w))) continue;
     if (words.length < 2) continue;
     const q = words.join(" ");

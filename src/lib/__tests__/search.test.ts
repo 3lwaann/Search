@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildIndex, search, suggest } from "../server/catalog";
+import { buildIndex, full, search as find, suggest, type Index, type SearchOptions } from "../server/catalog";
 import type { Row } from "../types";
 import { judge } from "../match";
 import { normalize, queryWords } from "../text";
 
+const search = (from: Index, q: string, o?: SearchOptions) => {
+  const r = find(from, q, o);
+  return { ...r, hits: r.hits.map((h) => full(from, h)), related: r.related.map((h) => full(from, h)), unpriced: r.unpriced.map((h) => full(from, h)) };
+};
 const row = (t: string, p: number | null, extra: Partial<Row> = {}): Row => ({ s: "extra", u: `https://www.extra.com/${t}`, t, p, k: 1, ...(p === null ? {} : { at: 1 }), ...extra });
 
 const ix = buildIndex([

@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { after } from "next/server";
 import "@fontsource-variable/readex-pro";
 import { Header } from "@/components/Header";
 import { LangProvider } from "@/components/Lang";
-import { refreshCatalog } from "@/lib/server/catalog";
 import { getLang } from "@/lib/server/lang";
 import "./globals.css";
 
@@ -18,7 +16,6 @@ export const viewport: Viewport = { themeColor: "#3a0f2c", viewportFit: "cover" 
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang, t } = await getLang();
-  after(refreshCatalog);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       <body>

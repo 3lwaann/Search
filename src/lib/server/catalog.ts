@@ -3,39 +3,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { toBhd } from "../money";
 import { STORE } from "../stores";
-import { normalize, oneTypo, queryWords } from "../text";
+import { oneTypo, queryWords } from "../text";
+import { facts } from "./facts";
+import { toHit } from "./hit";
+import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
 import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
-import type { Hit, Region, Row } from "../types";
+import type { Hit, Region, Row, Tier } from "../types";
 
-export interface Index {
-  rows: Row[];
-  titles: string[][];
-  /** word -> row numbers, in order */
-  posts: Map<string, number[]>;
-  vocab: string[];
-  /** barcode -> row number */
-  codes: Map<string, number>;
-  builtAt: number;
-}
+export { toHit } from "./hit";
+export type { Index } from "./shelf";
 
-export function buildIndex(rows: Row[]): Index {
-  const posts = new Map<string, number[]>();
-  const codes = new Map<string, number>();
-  const titles = rows.map((r, i) => {
-    if (r.g) codes.set(r.g, i);
-    const title = normalize(r.t).split(" ");
-    const all = r.c ? [...title, ...normalize(r.c).split(" ")] : title;
-    for (const w of new Set(all)) {
-      if (!w) continue;
-      const list = posts.get(w);
-      if (list) list.push(i);
-      else posts.set(w, [i]);
-    }
-    return title;
-  });
-  return { rows, titles, posts, vocab: [...posts.keys()].sort(), codes, builtAt: Date.now() };
+export function buildIndex(list: Row[]): Index {
+  const rows = byStore(list);
+  return inMemory(rows, "memory", { ...facts(rows) });
 }
 
 export function parseCatalog(gz: Buffer): Row[] {
@@ -51,37 +32,16 @@ export function parseCatalog(gz: Buffer): Row[] {
   return rows;
 }
 
-const REFRESH_MS = 6 * 60 * 60 * 1000;
-const PUBLISHED = "https://raw.githubusercontent.com/3lwaann/Search/catalog/catalog.jsonl.gz";
 let current: Index | null = null;
-let nextLook = 0;
 
+/** The index made by scripts/pack.ts before a build. Without one, it is built from the catalogue file, which takes a few seconds. */
 export function getIndex(): Index {
   if (!current) {
+    const packed = join(process.cwd(), "data", "index");
     const file = join(process.cwd(), "data", "catalog.jsonl.gz");
-    current = buildIndex(existsSync(file) ? parseCatalog(readFileSync(file)) : []);
+    current = isPacked(packed) ? openPacked(packed) : buildIndex(existsSync(file) ? parseCatalog(readFileSync(file)) : []);
   }
   return current;
-}
-
-/**
- * Picks up the catalogue that the daily crawl publishes. Runs after a page has been sent, so nobody waits for it.
- * The bundled copy stays in use when this fails.
- */
-export async function refreshCatalog(): Promise<void> {
-  const url = process.env.CATALOG_URL ?? (process.env.VERCEL ? PUBLISHED : "");
-  if (!url || Date.now() < nextLook) return;
-  nextLook = Date.now() + REFRESH_MS;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
-    if (!res.ok) throw new Error(`it answered ${res.status}`);
-    const rows = parseCatalog(Buffer.from(await res.arrayBuffer()));
-    const newest = (list: Row[]) => list.reduce((n, r) => Math.max(n, r.at ?? 0), 0);
-    if (rows.length > 1000 && newest(rows) > newest(getIndex().rows)) current = buildIndex(rows);
-  } catch (e) {
-    nextLook = Date.now() + 15 * 60_000;
-    console.error(`Catalogue refresh failed: ${(e as Error).message}`);
-  }
 }
 
 // ---------- searching ----------
@@ -104,11 +64,11 @@ const singular = (w: string) => (w.length > 3 && w.endsWith("s") && !w.endsWith(
 /** Every catalogue word that can stand for the searched word. */
 function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?: string } {
   const out = new Set<string>();
-  if (ix.posts.has(w)) out.add(w);
+  if (ix.count(w)) out.add(w);
   const one = singular(w);
-  if (one && ix.posts.has(one)) out.add(one);
-  if (ix.posts.has(`${w}s`) && !/\d/.test(w)) out.add(`${w}s`);
-  for (const other of SYNONYMS[w] ?? []) if (ix.posts.has(other)) out.add(other);
+  if (one && ix.count(one)) out.add(one);
+  if (ix.count(`${w}s`) && !/\d/.test(w)) out.add(`${w}s`);
+  for (const other of SYNONYMS[w] ?? []) if (ix.count(other)) out.add(other);
   // Unfinished words, while typing: "samsu" finds samsung. Numbers must be exact.
   if (loose && !/\d/.test(w) && w.length >= 2) for (const p of prefixed(ix, w)) out.add(p);
   if (!out.size && !/\d/.test(w) && w.length >= 3) for (const p of prefixed(ix, w)) out.add(p);
@@ -118,9 +78,9 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
     let count = 0;
     for (const v of ix.vocab) {
       if (Math.abs(v.length - w.length) > 1 || !oneTypo(w, v)) continue;
-      const n = ix.posts.get(v)!.length;
+      const n = ix.count(v);
       // People rarely miss the first letter, so "ophone" may become the very common "iphone", but "drone" must not become "prone".
-      if (v[0] !== w[0] && n < ix.rows.length / 500) continue;
+      if (v[0] !== w[0] && n < ix.size / 500) continue;
       if (n > count) [best, count] = [v, n];
     }
     if (best) return { words: [best], fixed: best };
@@ -128,14 +88,24 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
   return { words: [] };
 }
 
-function union(ix: Index, list: string[]): number[] {
-  if (list.length === 1) return ix.posts.get(list[0])!;
-  const set = new Set<number>();
-  for (const w of list) for (const i of ix.posts.get(w)!) set.add(i);
-  return [...set].sort((a, b) => a - b);
+type Ids = ArrayLike<number>;
+
+function union(ix: Index, list: string[]): Ids {
+  if (list.length === 1) return ix.post(list[0]);
+  const all = list.map((w) => ix.post(w));
+  const out = new Uint32Array(all.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of all) {
+    out.set(p, at);
+    at += p.length;
+  }
+  out.sort();
+  let n = 0;
+  for (let i = 0; i < out.length; i++) if (i === 0 || out[i] !== out[i - 1]) out[n++] = out[i];
+  return out.subarray(0, n);
 }
 
-function intersect(a: number[], b: number[]): number[] {
+function intersect(a: Ids, b: Ids): number[] {
   const out: number[] = [];
   for (let i = 0, j = 0; i < a.length && j < b.length; ) {
     if (a[i] === b[j]) {
@@ -160,52 +130,48 @@ export interface SearchOptions {
   sort?: "price" | "price-desc" | "relevance";
 }
 
+/** One found product, with only what is needed to sort and filter. `full` adds the title, the picture and the rest. */
+export interface Found {
+  i: number;
+  store: string;
+  /** In dinars */
+  price: number | null;
+  inStock: boolean;
+  tier: Tier;
+  reason?: Hit["reason"];
+  more?: number;
+}
+
 export interface SearchResult {
   /** What was searched for after fixing typing mistakes, when that changed anything */
   corrected: string | null;
   /** Words nothing matched, left out so the rest could still be found */
   ignored: string[];
-  hits: Hit[];
-  related: Hit[];
+  hits: Found[];
+  related: Found[];
   /** Matches whose price has not been read yet */
-  unpriced: Hit[];
+  unpriced: Found[];
   /** Number of matches in each store */
   stores: { id: string; count: number }[];
 }
 
-function earlier(row: Row): Hit["before"] {
-  const last = row.h?.at(-1);
-  if (!last || row.p === null || last[1] === row.p) return null;
-  const price = toBhd(last[1], row.cur);
-  return price === null ? null : { price, day: new Date(last[0] * 86_400_000).toISOString().slice(0, 10) };
-}
-
-export function toHit(row: Row, id: number): Hit {
-  const store = STORE.get(row.s)!;
-  const bhd = row.p === null ? null : toBhd(row.p, row.cur);
-  return {
-    id: String(id),
-    store: row.s,
-    title: row.t,
-    url: row.u,
-    image: row.i ?? null,
-    price: bhd,
-    was: row.o && bhd !== null ? toBhd(row.o, row.cur) : null,
-    original: row.cur && row.p !== null ? { amount: row.p, currency: row.cur } : null,
-    region: store.region,
-    used: row.x === 1,
-    inStock: row.k !== 0,
-    checkedAt: row.at ? new Date(row.at * 60_000).toISOString() : null,
-    before: earlier(row),
-    tier: "match",
-  };
+export function full(ix: Index, f: Found): Hit {
+  return { ...toHit(ix.row(f.i), f.i), tier: f.tier, ...(f.reason ? { reason: f.reason } : {}), ...(f.more ? { more: f.more } : {}) };
 }
 
 /** Everything with a price in one store, in the store's own order. Items that can be bought now come first. */
-export function ofStore(ix: Index, id: string): Hit[] {
-  const hits = ix.rows.flatMap((r, i) => (r.s === id && r.p !== null ? [toHit(r, i)] : []));
-  return collapse(ix, [...hits.filter((h) => h.inStock), ...hits.filter((h) => !h.inStock)]);
+export function ofStore(ix: Index, id: string): Found[] {
+  const now: Found[] = [];
+  const out: Found[] = [];
+  for (let [i, end] = ix.range(id); i < end; i++) {
+    const price = ix.price(i);
+    if (price !== null) (ix.inStock(i) ? now : out).push({ i, store: id, price, inStock: ix.inStock(i), tier: "match" });
+  }
+  return collapse(ix, [...now, ...out]);
 }
+
+/** Very wide searches look closely at this many products, the cheapest first. */
+const CLOSE_LOOK = 60_000;
 
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
@@ -218,9 +184,9 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
 
   const ignored: string[] = [];
   const finalWords: string[] = [];
-  const sets: { word: string; ids: number[]; any: Set<string> }[] = [];
+  const sets: { word: string; ids: Ids; any: Set<string> }[] = [];
   terms.forEach((w, n) => {
-    const { words, fixed } = expand(ix, w, n === terms.length - 1 && terms.length > 1 && !ix.posts.has(w));
+    const { words, fixed } = expand(ix, w, n === terms.length - 1 && terms.length > 1 && !ix.count(w));
     if (!words.length) return ignored.push(w);
     finalWords.push(fixed ?? w);
     sets.push({ word: fixed ?? w, ids: union(ix, words), any: new Set(words) });
@@ -239,53 +205,62 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
   const condition = o.condition ?? (used ? "used" : "new");
   const live = sets.filter((x) => !ignored.includes(x.word));
   // "Baby car seat" is often sold as just "car seat" in the baby department, and car ads never say "car".
-  const fromShelf = (word: string, i: number) => (/^(baby|kids|home)$/.test(word) && live.length >= 3) || (/^cars?$/.test(word) && ix.rows[i].c === "car");
-  const inTitle = (i: number) => live.every((x) => ix.titles[i].some((w) => x.any.has(w)) || fromShelf(x.word, i));
+  const fromShelf = (word: string, i: number) => (/^(baby|kids|home)$/.test(word) && live.length >= 3) || (/^cars?$/.test(word) && ix.car(i));
+  const inTitle = (i: number, title: string[]) => live.every((x) => title.some((w) => x.any.has(w)) || fromShelf(x.word, i));
+  const allowed: number[] = [];
+  for (let k = 0; k < ids.length; k++) {
+    const i = ids[k];
+    if (condition !== "all" && ix.used(i) !== (condition === "used")) continue;
+    if (o.regions?.length && !o.regions.includes(STORE.get(ix.store(i))!.region)) continue;
+    allowed.push(i);
+  }
+  if (allowed.length > CLOSE_LOOK) {
+    const cost = (i: number) => (ix.price(i) ?? 1e9) + (ix.inStock(i) ? 0 : 1e6);
+    allowed.sort((a, b) => cost(a) - cost(b));
+    allowed.length = CLOSE_LOOK;
+  }
   // Shops file odd things under a department, so an item found only that way waits behind real title matches.
-  const strict = ids.reduce((n, i) => n + Number(inTitle(i)), 0) >= 5;
+  let real = 0;
+  for (const i of allowed) if (inTitle(i, ix.words(i)) && ++real >= 5) break;
+  const strict = real >= 5;
   const kept = finalWords.filter((w) => !ignored.includes(w));
-  const hits: Hit[] = [];
-  const related: Hit[] = [];
-  const unpriced: Hit[] = [];
-  const scores = new Map<string, number>();
+  const hits: Found[] = [];
+  const related: Found[] = [];
+  const unpriced: Found[] = [];
+  const scores = new Map<number, number>();
   const counts = new Map<string, number>();
+  const toys = live.length === 1 && /^cars?$/.test(live[0].word);
 
-  for (const i of ids) {
-    const row = ix.rows[i];
-    if (condition === "used" && row.x !== 1) continue;
-    if (condition === "new" && row.x === 1) continue;
-    const hit = toHit(row, i);
-    if (o.regions?.length && !o.regions.includes(hit.region)) continue;
-    const toyCar = live.length === 1 && /^cars?$/.test(live[0].word) && row.c !== "car";
-    const verdict = toyCar || (strict && !inTitle(i)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, ix.titles[i]);
-    hit.tier = verdict.tier;
-    hit.reason = verdict.reason;
-    if (hit.tier === "match") counts.set(row.s, (counts.get(row.s) ?? 0) + 1);
-    scores.set(hit.id, score(kept, ix.titles[i]));
+  for (const i of allowed) {
+    const title = ix.words(i);
+    const verdict = (toys && !ix.car(i)) || (strict && !inTitle(i, title)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, title);
+    const hit: Found = { i, store: ix.store(i), price: ix.price(i), inStock: ix.inStock(i), ...verdict };
+    if (hit.tier === "match") counts.set(hit.store, (counts.get(hit.store) ?? 0) + 1);
+    scores.set(i, score(kept, title));
     if (hit.price === null) {
       // Used ads often say "call for price", so those stay visible even after the page was read.
-      if (hit.tier === "match" && (row.at === undefined || row.x === 1)) unpriced.push(hit);
+      if (hit.tier === "match" && (ix.used(i) || ix.row(i).at === undefined)) unpriced.push(hit);
     } else (hit.tier === "match" ? hits : related).push(hit);
   }
 
   const floor = tooLow(kept, hits.filter((h) => h.inStock).map((h) => h.price!));
   // The filters come after the price check, so narrowing a search can never let a suspicious price back in.
-  const wanted = (h: Hit) =>
+  const wanted = (h: Found) =>
     (!o.stores?.length || o.stores.includes(h.store)) &&
     (!o.inStock || h.inStock) &&
     (h.price === null || ((o.min === undefined || h.price >= o.min) && (o.max === undefined || h.price <= o.max)));
-  const usual = usualPrice(hits.filter((h) => ix.rows[Number(h.id)].c === "car").map((h) => h.price!));
-  const suspect = (h: Hit) => h.price! < floor || (ix.rows[Number(h.id)].c === "car" && tooLowForCar(ix.titles[Number(h.id)], h.price!, usual));
+  const usual = usualPrice(hits.filter((h) => ix.car(h.i)).map((h) => h.price!));
+  const suspect = (h: Found) => h.price! < floor || (ix.car(h.i) && tooLowForCar(ix.words(h.i), h.price!, usual));
   const main = hits.filter((h) => !suspect(h) && wanted(h));
   const close = [...related, ...hits.filter(suspect).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const }))].filter(wanted);
 
-  const byScore = (a: Hit, b: Hit) => scores.get(b.id)! - scores.get(a.id)!;
-  const byPrice = (a: Hit, b: Hit) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);
+  const byScore = (a: Found, b: Found) => scores.get(b.i)! - scores.get(a.i)!;
+  const byPrice = (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);
   const order =
     o.sort === "relevance"
-      ? (a: Hit, b: Hit) => byScore(a, b) || byPrice(a, b)
+      ? (a: Found, b: Found) => byScore(a, b) || byPrice(a, b)
       : o.sort === "price-desc"
-        ? (a: Hit, b: Hit) => Number(b.inStock) - Number(a.inStock) || b.price! - a.price!
+        ? (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || b.price! - a.price!
         : byPrice;
 
   const corrected = finalWords.join(" ");
@@ -299,12 +274,12 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
   };
 }
 
-function collapse(ix: Index, hits: Hit[]): Hit[] {
-  const first = new Map<string, Hit>();
-  const out: Hit[] = [];
+function collapse(ix: Index, hits: Found[]): Found[] {
+  const first = new Map<string, Found>();
+  const out: Found[] = [];
   for (const h of hits) {
     // Two used items are never the same item.
-    const key = h.used ? h.id : `${h.store} ${h.price} ${h.inStock} ${sameProductKey(ix.titles[Number(h.id)])}`;
+    const key = ix.used(h.i) ? String(h.i) : `${h.store} ${h.price} ${h.inStock} ${sameProductKey(ix.words(h.i))}`;
     const seen = first.get(key);
     if (seen) seen.more = (seen.more ?? 0) + 1;
     else {
@@ -334,7 +309,7 @@ export function suggest(ix: Index, q: string, limit = 7): string[] {
   const seen = new Map<string, number>();
   const n = queryWords(q).length;
   for (const h of [...hits.slice(0, 160), ...unpriced.slice(0, 80)]) {
-    const t = normalize(h.title).split(" ").slice(0, Math.max(n + 2, 4)).join(" ");
+    const t = ix.words(h.i).slice(0, Math.max(n + 2, 4)).join(" ");
     seen.set(t, (seen.get(t) ?? 0) + 1);
   }
   return [...seen].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);

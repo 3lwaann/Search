@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // The catalogue is read from disk at run time, so the server bundle has to carry it.
-  outputFileTracingIncludes: { "/**": ["./data/catalog.jsonl.gz"] },
+  // The index is read from disk at run time, so the server bundle has to carry it.
+  outputFileTracingIncludes: { "/**": ["./data/index/*"] },
 };
 
 export default nextConfig;

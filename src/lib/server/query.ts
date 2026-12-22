@@ -2,7 +2,7 @@ import "server-only";
 import { linkStores } from "../stores";
 import { normalize, queryWords } from "../text";
 import type { Hit, Region } from "../types";
-import { getIndex, search, type Condition, type SearchOptions, type SearchResult } from "./catalog";
+import { full, getIndex, search, type Condition, type Found, type Index, type SearchOptions, type SearchResult } from "./catalog";
 import { ebayOn } from "./ebay";
 import { toRead } from "./live";
 
@@ -86,6 +86,8 @@ export function find(q: string, f: Filters): SearchResult {
 
 export function payload(q: string, f: Filters, offset = 0): Payload {
   const r = find(q, f);
+  const ix = getIndex();
+  const show = (list: Found[]) => list.map((h) => full(ix, h));
   const stocked = r.hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
   const other = stocked.find((h) => h.store !== stocked[0].store);
   return {
@@ -95,29 +97,29 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     ignored: r.ignored,
     total: r.hits.length,
     storeCount: new Set(r.hits.map((h) => h.store)).size,
-    hits: r.hits.slice(offset, offset + PAGE),
-    related: r.related.slice(0, 18),
-    unpriced: r.unpriced.slice(0, 12),
+    hits: show(r.hits.slice(offset, offset + PAGE)),
+    related: show(r.related.slice(0, 18)),
+    unpriced: show(r.unpriced.slice(0, 12)),
     stores: r.stores,
     next: other ? { price: other.price!, store: other.store } : null,
-    strand: thin(stocked).map((h) => ({ id: h.id, price: h.price!, store: h.store })),
-    live: toRead(getIndex(), r).length + (ebayOn() ? 1 : 0),
-    refine: refine(q, r.hits),
+    strand: thin(stocked).map((h) => ({ id: String(h.i), price: h.price!, store: h.store })),
+    live: toRead(ix, r).length + (ebayOn() ? 1 : 0),
+    refine: refine(ix, q, r.hits),
     links: links(q, f.condition),
   };
 }
 
 /** Sizes, capacities and model years that split the results, the most common first. */
-function refine(q: string, hits: Hit[]): string[] {
+function refine(ix: Index, q: string, hits: Found[]): string[] {
   if (hits.length < 4) return [];
   const asked = new Set(normalize(q).split(" "));
   const kind = (w: string) => /^\d+(\.\d+)?(gb|tb|inch|ml|kg|l|hz)$/.exec(w)?.[2] ?? (/^20[0-3]\d$/.test(w) ? "year" : null);
   const taken = new Set([...asked].map(kind).filter(Boolean));
   const count = new Map<string, number>();
   for (const h of hits.slice(0, 600)) {
-    for (const w of new Set(normalize(h.title).split(" "))) {
+    for (const w of new Set(ix.words(h.i))) {
       const k = kind(w);
-      if (k && !taken.has(k) && (k !== "year" || h.used)) count.set(w, (count.get(w) ?? 0) + 1);
+      if (k && !taken.has(k) && (k !== "year" || ix.used(h.i))) count.set(w, (count.get(w) ?? 0) + 1);
     }
   }
   return [...count]
@@ -130,7 +132,7 @@ function refine(q: string, hits: Hit[]): string[] {
 const size = (w: string) => parseFloat(w) * (w.endsWith("tb") ? 1000 : 1);
 
 /** At most 90 pearls. The cheapest and dearest always stay. */
-function thin(hits: Hit[]): Hit[] {
+function thin(hits: Found[]): Found[] {
   if (hits.length <= 90) return hits;
   const step = (hits.length - 1) / 89;
   return Array.from({ length: 90 }, (_, i) => hits[Math.round(i * step)]);

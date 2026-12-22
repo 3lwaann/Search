@@ -32,8 +32,8 @@ export async function GET(req: Request) {
   const code = new URL(req.url).searchParams.get("code") ?? "";
   if (!/^\d{8,14}$/.test(code)) return Response.json({ error: "Not a product barcode." }, { status: 400 });
   const ix = getIndex();
-  const own = ix.codes.get(code.replace(/^0+(?=\d{12}$)/, ""));
-  if (own !== undefined) return Response.json({ code, name: ix.rows[own].t });
+  const own = ix.byCode(code.replace(/^0+(?=\d{12}$)/, ""));
+  if (own !== undefined) return Response.json({ code, name: ix.row(own).t });
   if (!cache.has(code)) {
     const name = await lookup(code);
     if (cache.size > 5000) cache.clear();

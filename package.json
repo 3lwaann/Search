@@ -8,14 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "node scripts/copy-ocr.mjs",
+    "predev": "node scripts/copy-ocr.mjs && npm run pack",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-ocr.mjs && node scripts/get-catalog.mjs",
+    "prebuild": "node scripts/copy-ocr.mjs && node scripts/get-catalog.mjs && npm run pack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
+    "pack": "tsx scripts/pack.ts",
     "crawl": "tsx scripts/crawl.ts",
     "onefile": "node scripts/copy-ocr.mjs && node scripts/onefile/build.mjs"
   },

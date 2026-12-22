@@ -44,5 +44,8 @@ next-env.d.ts
 # crawler working file
 /data/*.tmp
 
+# made from the catalogue before a build
+/data/index/
+
 # copied from node_modules at build time
 /public/ocr/

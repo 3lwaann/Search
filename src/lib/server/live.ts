@@ -17,13 +17,13 @@ export function toRead(ix: Index, r: SearchResult): number[] {
   const perStore = new Map<string, number>();
   const out: number[] = [];
   for (const h of [...r.unpriced, ...r.hits.slice(0, 30)]) {
-    const row = ix.rows[Number(h.id)];
-    if (STORE.get(row.s)?.access !== "pages") continue;
+    if (STORE.get(h.store)?.access !== "pages") continue;
+    const row = ix.row(h.i);
     if (row.at && minute - row.at < FRESH_MINUTES) continue;
     const n = perStore.get(row.s) ?? 0;
     if (n >= PER_STORE) continue;
     perStore.set(row.s, n + 1);
-    out.push(Number(h.id));
+    out.push(h.i);
     if (out.length >= MAX_ITEMS) break;
   }
   return out;
@@ -44,12 +44,12 @@ async function readRow(row: Row) {
 /** Sends each item as soon as its store answers. Two pages at a time per store. */
 export async function readLive(ix: Index, ids: number[], send: (h: Hit) => void): Promise<void> {
   const byStore = new Map<string, number[]>();
-  for (const id of ids) byStore.set(ix.rows[id].s, [...(byStore.get(ix.rows[id].s) ?? []), id]);
+  for (const id of ids) byStore.set(ix.store(id), [...(byStore.get(ix.store(id)) ?? []), id]);
   await Promise.all(
     [...byStore.values()].flatMap((queue) => {
       const worker = async () => {
         for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-          const row = ix.rows[id];
+          const row = ix.row(id);
           let job = running.get(row.u);
           if (!job) {
             job = readRow(row).finally(() => running.delete(row.u));
@@ -57,6 +57,7 @@ export async function readLive(ix: Index, ids: number[], send: (h: Hit) => void)
           }
           try {
             await job;
+            ix.changed(id, row);
             send(toHit(row, id));
           } catch {
             // The store did not answer. The item stays on the page without a new price.

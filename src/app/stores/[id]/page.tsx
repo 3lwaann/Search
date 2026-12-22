@@ -3,7 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Tile } from "@/components/HitRow";
-import { getIndex, ofStore, search } from "@/lib/server/catalog";
+import { full, getIndex, ofStore, search } from "@/lib/server/catalog";
 import { getLang } from "@/lib/server/lang";
 import { readQuery } from "@/lib/server/query";
 import { STORE } from "@/lib/stores";
@@ -44,7 +44,7 @@ export default async function StorePage({ params, searchParams }: Props) {
       {all.length > 0 ? (
         <>
           <p className="store-count">{t("products", { n: all.length.toLocaleString("en-US") })}</p>
-          <div className="tiles">{all.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((h) => (<Tile key={h.id} hit={h} shop={false} />))}</div>
+          <div className="tiles">{all.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((h) => (<Tile key={h.i} hit={full(ix, h)} shop={false} />))}</div>
         </>
       ) : (
         <p className="store-count">{q ? t("notInStore", { q }) : t("nothingHere")}</p>
