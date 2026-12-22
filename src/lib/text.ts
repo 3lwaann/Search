@@ -1,10 +1,15 @@
 // Turns product titles and searches into the same simple word list, in English and Arabic.
 
 const ARABIC: [RegExp, string][] = [
+  // "للبلايستيشن" is "for the PlayStation", so it is something else that goes with one.
+  [/(^|[^\u0600-\u06ff])لل(?=[\u0600-\u06ff]{4})/g, "$1 for "],
+  [/(?:جهاز |مشغل )?تحكم عن بعد|ريموت/g, " remote "],
   [/بروتين/g, " protein "],
   [/يد تحكم|يد التحكم|وحده تحكم|وحدة تحكم/g, " controller "],
   [/عجله قياده|عجلة قيادة/g, " wheel "],
   [/واقي شاشه|واقي شاشة|حمايه شاشه|حماية شاشة|لصقه|لصقة/g, " protector "],
+  [/حمايه|حماية/g, " protector "],
+  [/بطاريه|بطارية/g, " battery "],
   [/جراب|غطاء|كفر(?!ات)/g, " cover "],
   [/كفرات|اطارات|إطارات|تواير/g, " tyres "],
   [/شاحن/g, " charger "],
@@ -143,7 +148,10 @@ export function words(input: string): string[] {
 export function queryWords(q: string): string[] {
   const all = [...new Set(words(q))].slice(0, 12);
   const kept = all.filter((w) => !STOP.has(w));
-  return kept.length ? kept : all;
+  const list = kept.length ? kept : all;
+  // "Samsung TV 55" means 55 inches.
+  const sized = list.some((w) => w === "tv" || w === "screen" || w === "monitor") && !list.some((w) => w.endsWith("inch"));
+  return sized ? list.map((w) => (/^(2\d|[3-9]\d|1[01]\d)$/.test(w) ? `${w}inch` : w)) : list;
 }
 
 /** True when a and b differ by one typing mistake: a wrong, missing, extra or swapped letter. */

@@ -119,6 +119,8 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
     for (const v of ix.vocab) {
       if (Math.abs(v.length - w.length) > 1 || !oneTypo(w, v)) continue;
       const n = ix.posts.get(v)!.length;
+      // People rarely miss the first letter, so "ophone" may become the very common "iphone", but "drone" must not become "prone".
+      if (v[0] !== w[0] && n < ix.rows.length / 500) continue;
       if (n > count) [best, count] = [v, n];
     }
     if (best) return { words: [best], fixed: best };

@@ -53,7 +53,7 @@ export interface Hit {
   checkedAt: string | null;
   tier: Tier;
   /** Why an item was moved out of the main list */
-  reason?: "accessory" | "other-model" | "low-price" | "department";
+  reason?: "accessory" | "other-model" | "other-brand" | "low-price" | "department";
   /** Other colours of the same product at the same store and price */
   more?: number;
 }

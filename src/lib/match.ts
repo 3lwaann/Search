@@ -19,6 +19,14 @@ const CONSOLE_EXTRA = new Set("monitor monitors display ssd nvme capture vr proj
 const CONSOLE = /^(ps[1-6]|playstation|xbox|nintendo|switch|console)$/;
 const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch)$/;
 
+/**
+ * In "bike water bottle", "dress watch" and "luggage scale" the last word is the product.
+ * Only words that are products on their own, and never a description, belong here.
+ */
+const HEAD = new Set(
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth".split(" "),
+);
+
 /** Words that turn a model into a different model. */
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
 
@@ -35,7 +43,7 @@ const SIZE = /^\d+(\.\d+)?(gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz|w|g|l|k)$/
 
 export interface Verdict {
   tier: Tier;
-  reason?: "accessory" | "other-model" | "department";
+  reason?: "accessory" | "other-model" | "other-brand" | "department";
 }
 
 export function judge(query: string[], title: string[]): Verdict {
@@ -53,7 +61,27 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
   // ordinary things an extra only counts near the name.
   const near = forDevice || forShoes ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
-  if (!computer && !query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w) || SHOE_EXTRA.has(w)) && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+  const wantsExtra = query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w) || SHOE_EXTRA.has(w));
+  // "Remote player for PlayStation 5" names the console only after "for".
+  const goesWith = title.indexOf("for");
+  if (!wantsExtra && goesWith > 0) {
+    // A cable for iPhone names the brand first, so for devices only the device word counts.
+    const device = query.filter((w) => DEVICE.test(w) || w === "airpods");
+    if ((device.length ? device : query).every((w) => title.indexOf(w) > goesWith)) return { tier: "related", reason: "accessory" };
+  }
+  // "شاشة ايباد" is a spare screen for an iPad.
+  if (forDevice && !wantsExtra && !wanted.has("tv") && !wanted.has("screen") && /^(screen|battery|protector)$/.test(title[0])) return { tier: "related", reason: "accessory" };
+  // Many shops call any small earbuds "AirPods". Apple's say Apple, or start with the model name.
+  if (!wantsExtra && wanted.has("airpods") && !title.includes("apple") && !(title[0] === "airpods" && /^(pro|max|\d.*)$/.test(title[1] ?? ""))) return { tier: "related", reason: "other-brand" };
+  if (!computer && !wantsExtra && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+
+  // The next two words after the search words, for searches like "bike" or "dress".
+  const last = Math.max(...query.map((w) => title.indexOf(w)));
+  if (!forDevice && !query.some((w) => HEAD.has(w)) && last >= 0) {
+    const next = title.slice(last + 1, last + 3);
+    const stop = next.findIndex((w) => /^(with|and|for|in|set|by|plus|\d.*)$/.test(w));
+    if ((stop < 0 ? next : next.slice(0, stop)).some((w) => HEAD.has(w))) return { tier: "related", reason: "accessory" };
+  }
 
   // Monitors that can run TV apps mention "TV" too.
   if (wanted.has("tv") && !wanted.has("monitor") && title.includes("monitor")) return { tier: "related", reason: "department" };
@@ -107,6 +135,7 @@ export const SYNONYMS: Record<string, string[]> = {
   perfume: ["edp", "edt", "parfum", "cologne"],
   headphones: ["headset", "headphone"],
   earbuds: ["airpods", "earphones", "tws"],
+  drone: ["quadcopter", "dji"],
   bike: ["bicycle"],
   bicycle: ["bike"],
   phone: ["smartphone", "iphone"],

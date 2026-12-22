@@ -103,12 +103,36 @@ describe("things that only mention the product", () => {
   it("keeps monitors and wheels out of a console search", () => {
     expect(tier("ps5", 'Gameon 22" 120Hz Gaming Monitor, PS5 Support')).toBe("related");
     expect(tier("ps5", "هوري عجلة قيادة لجهاز بلايستيشن 5")).toBe("related");
+    expect(tier("ipad", "شاشة ايباد 8 لاجهزة ايباد الجيل الثامن")).toBe("related");
     expect(tier("ps5", "Sony PlayStation 5 Slim Disc Edition 1TB Console")).toBe("match");
   });
 
   it("keeps a laptop that lists its keyboard", () => {
     expect(tier("macbook air", "Apple MacBook Air M5 13.6-inch Laptop, 16GB RAM, Backlit Magic Keyboard")).toBe("match");
     expect(tier("macbook air", "Magic Keyboard for MacBook Air")).toBe("related");
+  });
+
+  it("does not take things made for a product, or copies, for the product", () => {
+    expect(tier("playstation 5", "مشغل تحكم عن بعد للبلاي ستيشن 5 - من سوني")).toBe("related");
+    expect(tier("ps5", "Sony PlayStation 5 Slim Disc Edition")).toBe("match");
+    expect(tier("airpods pro", "بيلك - سماعة ايربودز برو اصدار 4")).toBe("related");
+    expect(tier("airpods", "INKAX AIRPOD T02A-U")).toBe("related");
+    expect(tier("airpods", "AirPods - Wireless Bluetooth Earbuds in White")).toBe("related");
+    expect(tier("airpods pro", "Apple AirPods Pro 2nd generation")).toBe("match");
+    expect(tier("airpods pro", "AirPods Pro 2 USB-C")).toBe("match");
+    expect(tier("iphone 16", "أبل آيفون 16 باللون الأسود")).toBe("match");
+  });
+
+  it("knows that the last word of a name is the product", () => {
+    expect(tier("bike", "Bike Water Bottle Cap")).toBe("related");
+    expect(tier("tent", "2 Guy Ropes and 4 Guy Lines for Tent")).toBe("related");
+    expect(tier("perfume men", "Oud Perfume for Men")).toBe("match");
+    expect(tier("dress", "Casio Womens Analog Dress Watch LTP-V005D")).toBe("related");
+    expect(tier("luggage", "Geepas GLS46510 Portable Luggage Scale")).toBe("related");
+    expect(tier("bike", "Mountain Bike 27.5 inch ST100")).toBe("match");
+    expect(tier("watch", "Casio Dress Watch")).toBe("match");
+    expect(tier("sofa", "Aisha 1 Seater Fabric Sofa with Table")).toBe("match");
+    expect(queryWords("samsung tv 55")).toContain("55inch");
   });
 
   it("counts an extra only when it is close to the name of an ordinary thing", () => {
