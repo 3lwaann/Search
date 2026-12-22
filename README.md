@@ -34,6 +34,10 @@ The crawler gives its own name, follows each store's `robots.txt`, opens two pag
 
 Import the repository on [Vercel](https://vercel.com/new) and press Deploy. No settings are needed. Then start the "Refresh prices" action once from the Actions tab.
 
+## Optional: eBay
+
+Free keys from [developer.ebay.com](https://developer.ebay.com) add live eBay items that are sent to Bahrain, new and used, with the delivery price. Put them in `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`. This part has not been tried with real keys yet.
+
 ## Add a store
 
 Add one entry to `src/lib/stores.ts`. If the store can be read, add it to `FEEDS` or `PAGE_STORES` in `scripts/crawl.ts` as well.

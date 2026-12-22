@@ -65,7 +65,7 @@ export function HitRow({ hit, cheapest, fresh = false }: { hit: Hit; cheapest?: 
           {!hit.inStock && <span className="tag">{t("outOfStock")}</span>}
           {hit.reason && <span className="tag">{t(hit.reason)}</span>}
           {hit.more ? <span>{hit.more === 1 ? t("more1") : t("more", { n: hit.more })}</span> : null}
-          {hit.region !== "bahrain" && <span>{t(hit.region === "gulf" ? "fromGulf" : "fromWorld")}</span>}
+          {hit.delivery != null ? <span>{t("delivery", { amount: `${formatBhd(hit.delivery)} BHD` })}</span> : hit.region !== "bahrain" && <span>{t(hit.region === "gulf" ? "fromGulf" : "fromWorld")}</span>}
           <Before hit={hit} />
           <Checked at={hit.checkedAt} />
         </p>

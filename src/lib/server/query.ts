@@ -3,6 +3,7 @@ import { linkStores } from "../stores";
 import { normalize, queryWords } from "../text";
 import type { Hit, Region } from "../types";
 import { getIndex, search, type Condition, type SearchOptions, type SearchResult } from "./catalog";
+import { ebayOn } from "./ebay";
 import { toRead } from "./live";
 
 export interface Filters {
@@ -38,6 +39,8 @@ export interface Payload {
   /** How many store pages would be read for today's price */
   live: number;
   links: { id: string; url: string }[];
+  /** Sizes or years to narrow the search with */
+  refine: string[];
 }
 
 export const PAGE = 30;
@@ -98,10 +101,33 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     stores: r.stores,
     next: other ? { price: other.price!, store: other.store } : null,
     strand: thin(stocked).map((h) => ({ id: h.id, price: h.price!, store: h.store })),
-    live: toRead(getIndex(), r).length,
+    live: toRead(getIndex(), r).length + (ebayOn() ? 1 : 0),
+    refine: refine(q, r.hits),
     links: links(q, f.condition),
   };
 }
+
+/** Sizes, capacities and model years that split the results, the most common first. */
+function refine(q: string, hits: Hit[]): string[] {
+  if (hits.length < 4) return [];
+  const asked = new Set(normalize(q).split(" "));
+  const kind = (w: string) => /^\d+(\.\d+)?(gb|tb|inch|ml|kg|l|hz)$/.exec(w)?.[2] ?? (/^20[0-3]\d$/.test(w) ? "year" : null);
+  const taken = new Set([...asked].map(kind).filter(Boolean));
+  const count = new Map<string, number>();
+  for (const h of hits.slice(0, 600)) {
+    for (const w of new Set(normalize(h.title).split(" "))) {
+      const k = kind(w);
+      if (k && !taken.has(k) && (k !== "year" || h.used)) count.set(w, (count.get(w) ?? 0) + 1);
+    }
+  }
+  return [...count]
+    .filter(([, n]) => n > 1 && n < hits.length)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([w]) => w)
+    .sort((a, b) => size(a) - size(b));
+}
+const size = (w: string) => parseFloat(w) * (w.endsWith("tb") ? 1000 : 1);
 
 /** At most 90 pearls. The cheapest and dearest always stay. */
 function thin(hits: Hit[]): Hit[] {

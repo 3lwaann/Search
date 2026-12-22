@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useStored } from "@/hooks/useStored";
+import { pretty } from "@/lib/text";
 import { CloseIcon, MicIcon, ScanIcon, SearchIcon } from "./Icons";
 import { useLang } from "./Lang";
 
@@ -161,7 +162,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
       <ul id={`${id}-list`} role="listbox" aria-label={past ? t("recent") : t("navSearch")} className="suggest" hidden={!shown.length}>
         {past && shown.length > 0 && <li role="presentation" className="suggest-head"><span>{t("recent")}</span><button type="button" className="text-btn" onClick={() => setRecent([])}>{t("clearRecent")}</button></li>}
         {shown.map((s, i) => (
-          <li key={s} id={`${id}-${i}`} role="option" aria-selected={i === active} dir="auto" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)}>{s}</li>
+          <li key={s} id={`${id}-${i}`} role="option" aria-selected={i === active} dir="auto" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)}>{past ? s : pretty(s)}</li>
         ))}
       </ul>
     </form>

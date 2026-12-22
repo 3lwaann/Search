@@ -42,6 +42,8 @@ export interface Hit {
   was: number | null;
   /** The store's own price when it is not in BHD */
   original: { amount: number; currency: string } | null;
+  /** Delivery to Bahrain in BHD, when the store tells us */
+  delivery?: number | null;
   region: Region;
   used: boolean;
   inStock: boolean;

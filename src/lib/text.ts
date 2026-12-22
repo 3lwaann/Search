@@ -101,8 +101,7 @@ const PHRASES: [RegExp, string][] = [
 
 const UNITS = "gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz";
 
-export function normalize(input: string): string {
-  let s = input.toLowerCase();
+function plain(s: string): string {
   s = s.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
   s = s.replace(/[\u064b-\u0652\u0640]/g, "");
   if (/[\u0600-\u06ff]/.test(s)) {
@@ -112,13 +111,24 @@ export function normalize(input: string): string {
   }
   s = s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
   s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  return s;
+}
+
+const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
+/** One quick look that rules out most titles before the list of phrases is tried. */
+const PHRASE_HINT = /play|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book/;
+
+export function normalize(input: string): string {
+  let s = input.toLowerCase();
+  // Most titles are plain English, so the slower steps only run when a letter outside ASCII is there.
+  if (/[^\x00-\x7f]/.test(s)) s = plain(s);
   s = s.replace(/(\d)(?:\s*(?:["”″]|''|inches\b|-inch\b)|in\b)/g, "$1inch ");
   s = s.replace(/(\d)[.,](\d)/g, "$1_$2");
   s = s.replace(/&/g, " and ").replace(/[^a-z0-9_\u0600-\u06ff]+/g, " ");
   s = s.replace(/\b([a-z]{3,})(\d+)(?=\b|[a-z])/g, "$1 $2");
-  s = s.replace(new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g"), "$1$2");
+  s = s.replace(UNIT, "$1$2");
   s = s.replace(/_/g, ".").replace(/\s+/g, " ").trim();
-  for (const [re, to] of PHRASES) s = s.replace(re, to);
+  if (PHRASE_HINT.test(s)) for (const [re, to] of PHRASES) s = s.replace(re, to);
   return s;
 }
 
@@ -156,5 +166,5 @@ const CASED: Record<string, string> = { iphone: "iPhone", ipad: "iPad", imac: "i
 /** A search the way a person would write it: "iphone 17 pro 256gb" becomes "iPhone 17 Pro 256GB". */
 export function pretty(q: string): string {
   const s = q.replace(/[a-z][a-z0-9]*/gi, (w) => CASED[w.toLowerCase()] ?? w).replace(/(\d)(gb|tb|mah)\b/gi, (_, d, u) => d + (u.toLowerCase() === "mah" ? "mAh" : u.toUpperCase()));
-  return s.replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
+  return s.replace(/(\d)inch\b/g, "$1 inch").replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
 }

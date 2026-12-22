@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useStored } from "@/hooks/useStored";
@@ -223,6 +224,11 @@ export function Results({ data, base }: { data: Payload; base: Filters["conditio
         </form>
 
         <div className="list-col">
+          {data.refine.length > 1 && (
+            <nav className="refine" aria-label={t("narrow")}>
+              {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{pretty(w)}</Link>))}
+            </nav>
+          )}
           {hits.length > 0 && (
             <ul className="rows" ref={list}>
               {hits.map((h) =>
