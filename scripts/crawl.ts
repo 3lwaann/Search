@@ -25,21 +25,48 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const gaps = new Map([["https://www.jalilaperfumes.com", 1500]]);
 const nextSlot = new Map<string, number>();
 
+/** Thousands of small shops live on Shopify's machines, which count visits to all of them together. So they wait in one line too. */
+const shared = new Set<string>();
+const line = { gap: 230, next: 0, rest: 0, calm: 0 };
+async function sharedTurn() {
+  do {
+    const slot = Math.max(Date.now(), line.next, line.rest);
+    line.next = slot + line.gap;
+    await sleep(slot - Date.now());
+  } while (Date.now() < line.rest);
+}
+/** Too many visits: everyone in the line rests for a minute, and it moves slower afterwards. */
+function slowDown() {
+  if (Date.now() < line.rest) return;
+  line.rest = Date.now() + 60_000;
+  line.gap = Math.min(line.gap * 1.4, 2000);
+  line.calm = 0;
+  console.log(`too many visits: resting a minute, then one visit every ${Math.round(line.gap)} ms`);
+}
+
 /** Opens a page after waiting for this store's turn. */
 async function get(url: string): Promise<Page> {
   const { origin } = new URL(url);
-  const gap = Math.max(gaps.get(origin) ?? 350, (await rulesFor(origin)).delaySeconds * 1000);
-  const slot = Math.max(Date.now(), nextSlot.get(origin) ?? 0);
-  nextSlot.set(origin, slot + gap);
-  await sleep(slot - Date.now());
-  try {
-    return await openAllowed(url);
-  } catch (e) {
-    const status = e instanceof PageError ? e.status : 0;
-    if (status && status < 500 && status !== 429) throw e;
-    // 429 means "too many visits". Thousands of shops share one host, so a longer rest is fair.
-    await sleep(status === 429 ? 45_000 : 3000);
-    return openAllowed(url);
+  const together = shared.has(origin);
+  for (let go = 1; ; go++) {
+    try {
+      if (together) await sharedTurn();
+      const { delaySeconds } = await rulesFor(origin);
+      const gap = Math.max(gaps.get(origin) ?? 350, delaySeconds * 1000);
+      const slot = Math.max(Date.now(), nextSlot.get(origin) ?? 0);
+      nextSlot.set(origin, slot + gap);
+      await sleep(slot - Date.now());
+      if (together) await sharedTurn();
+      const page = await openAllowed(url);
+      if (together && ++line.calm % 400 === 0) line.gap = Math.max(line.gap * 0.93, 200);
+      return page;
+    } catch (e) {
+      const status = e instanceof PageError ? e.status : 0;
+      if (status && status < 500 && status !== 429) throw e;
+      if (go >= (status === 429 ? 5 : 2)) throw e;
+      if (status === 429 && together) slowDown();
+      else await sleep(status === 429 ? 45_000 : 3000);
+    }
   }
 }
 
@@ -48,6 +75,7 @@ async function get(url: string): Promise<Page> {
 /** Reads at most `pages` lists of `per` products. `stocked` leaves out what is sold out, `options` is how many prices one product can have. */
 async function shopify(s: string, origin: string, { brand = "", pages = 60, per = 250, stocked = false, options = 1000 } = {}): Promise<Row[]> {
   const rows: Row[] = [];
+  shared.add(origin);
   // The product list has no currency in it, and some shops change it by country. Their home page says which one it is.
   const cur = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec((await get(origin)).body)?.[1];
   if (!cur) throw new Error("no currency on the home page");
@@ -460,7 +488,7 @@ async function readStore(id: string) {
   }
 }
 
-// Slow stores all run side by side. The many small feeds take turns, thirty-two at a time.
+// Slow stores all run side by side. The many small feeds take turns, thirty-two at a time, and the Shopify ones share one line.
 const HOURS = { bahrain: 0, gulf: 30, world: 60 };
 /** Bahrain shops are read every night. Gulf shops every second night and world shops every third, which is easier on everyone. */
 const due = (id: string) => {
