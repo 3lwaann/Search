@@ -117,6 +117,24 @@ function offersOf(node: Json): Offer[] {
 export const extractPage = (html: string): PageData => JSON.parse(JSON.stringify(readPage(html)));
 
 function readPage(html: string): PageData {
+  // Car ads that write the price in the seller's text: "Price : 5950 BD", "Price : 4600/- BHD".
+  const written = parseAmount(/\bPrice\s*:?\s*(?:<[^>]+>\s*)*(?:BHD|BD)?\s*([\d,]+(?:\.\d+)?)\s*(?:\/-)?\s*(?:BHD|BD)\b/i.exec(html)?.[1]);
+  // Matalan keeps the product in the page's own data, where every quote is escaped. This comes first, because
+  // the data it gives to search engines says "in stock" even when the buy button is off.
+  const own = html.includes("productDetails") ? html.replaceAll("\\", "").split('"productDetails":')[1] ?? "" : "";
+  const money = (name: string) => parseAmount(new RegExp(`"${name}":\\{[^}]*"currency":"BHD","value":([\\d.]+)`).exec(own)?.[1]);
+  const final = money("final_price");
+  if (final !== null) {
+    const was = money("regular_price");
+    return {
+      title: meta(html, "og:title")?.replace(/^Buy\s+/i, "").replace(/\s+Online in Bahrain.*$/i, ""),
+      price: final,
+      was: was && was > final ? was : undefined,
+      currency: "BHD",
+      image: meta(html, "og:image"),
+      inStock: !/"stock_status":"OUT_OF_STOCK"/.test(own),
+    };
+  }
   for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let data: unknown;
     try {
@@ -132,7 +150,8 @@ function readPage(html: string): PageData {
       const best = pool.reduce((a, b) => (b.price < a.price ? b : a));
       return {
         title: typeof node.name === "string" ? decode(node.name) : meta(html, "og:title"),
-        price: best.price,
+        // Some dealers type the mileage into the price box. Then the price in their own text is the right one.
+        price: written && written > 500 && best.price > written * 5 ? written : best.price,
         currency: best.currency,
         image: firstImage(node.image) ?? meta(html, "og:image"),
         inStock: best.inStock,
@@ -142,8 +161,12 @@ function readPage(html: string): PageData {
       };
     }
   }
-  // Car ads that write the price in the seller's text: "Price : 5950 BD".
-  const written = /\bPrice\s*:?\s*(?:<[^>]+>\s*)*(?:BHD|BD)?\s*([\d,]+(?:\.\d+)?)\s*(?:BHD|BD)\b/i.exec(html);
+  // Al Dana Cars
+  const dana = /b-goods-f-price__main[^>]*>\s*([\d,]+)\s*BHD/.exec(html);
+  if (dana) {
+    const name = /<h1[^>]*>([^<]+)<\/h1>/.exec(html);
+    return { title: name ? decode(name[1]) : undefined, price: parseAmount(dana[1]), currency: "BHD", image: /<img class="img-scale" src="([^"]+)"/.exec(html)?.[1], inStock: true };
+  }
   // GCC Auto Trader shows the price in its own block. With a discount there are two, and the lower one counts.
   const block = html.split('class="single-car-prices"')[1]?.slice(0, 700).split("</span>").slice(0, 4).join(" ");
   const shown = [...(block ?? "").matchAll(/BHD\s*([\d,]+)/g)].map((m) => parseAmount(m[1])!).filter(Boolean);
@@ -153,7 +176,7 @@ function readPage(html: string): PageData {
   const inline = /\bprc:\s*"([A-Z$]*)\s?\$?([\d.,]+)"/.exec(html);
   return {
     title,
-    price: metaPrice ?? (inline ? parseAmount(inline[2]) : shown.length ? Math.min(...shown) : written ? parseAmount(written[1]) : null),
+    price: metaPrice ?? (inline ? parseAmount(inline[2]) : shown.length ? Math.min(...shown) : written),
     rental: RENTAL.test(title ?? "") || undefined,
     currency: metaPrice ? meta(html, "product:price:currency") ?? meta(html, "og:price:currency") : inline?.[1].startsWith("$") ? "USD" : undefined,
     image: meta(html, "og:image"),

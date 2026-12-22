@@ -41,6 +41,9 @@ async function get(url: string): Promise<Page> {
 
 async function shopify(s: string, origin: string): Promise<Row[]> {
   const rows: Row[] = [];
+  // The product list has no currency in it, and some shops change it by country. Their home page says which one it is.
+  const cur = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec((await get(origin)).body)?.[1];
+  if (!cur) throw new Error("no currency on the home page");
   for (let page = 1; page <= 60; page++) {
     const { products } = JSON.parse((await get(`${origin}/products.json?limit=250&page=${page}`)).body) as { products: ShopifyProduct[] };
     if (!products.length) break;
@@ -59,6 +62,7 @@ async function shopify(s: string, origin: string): Promise<Row[]> {
           u: `${origin}/products/${p.handle}${byPrice.size > 1 ? `?variant=${v.id}` : ""}`,
           t: decode(p.title) + label,
           p: amount,
+          ...(cur !== "BHD" ? { cur } : {}),
           ...(was && was > amount ? { o: was } : {}),
           ...(p.images[0] ? { i: p.images[0].src } : {}),
           c: [p.vendor, p.product_type].filter(Boolean).join(" "),
@@ -155,6 +159,8 @@ interface PageStore {
   used?: true;
   /** Never open more pages than this in one run. For very large stores with heavy pages. */
   pages?: number;
+  /** Most products to keep. Ones with a price are kept first, then the newest. */
+  keep?: number;
 }
 
 const nested = async (index: string, keep: RegExp) => sitemapLinks((await get(index)).body).filter((u) => keep.test(u));
@@ -214,6 +220,41 @@ const PAGE_STORES: Record<string, PageStore> = {
     row: (u) => ({ t: titleFromSlug(u.split("/").at(-1)!.replace(/-\d+$/, "")), c: "car" }),
     used: true,
   },
+  mumzworld: {
+    sitemaps: () => nested("https://www.mumzworld.com/media/sitemaps/bh-en/sitemap_index.xml", /sitemap_product_/),
+    row: (u) => { const m = /\/bh-en\/([^/]+)$/.exec(u); return m && { t: titleFromSlug(m[1].replace(/(-[a-z]*\d[a-z\d]{4,}|-config)+$/, "")), c: "baby toys" }; },
+    pages: 5000,
+    keep: 12000,
+  },
+  matalan: {
+    links: async () => {
+      // The list names the address without "www", which only redirects.
+      const www = (u: string) => u.replace("//matalanme.com", "//www.matalanme.com");
+      const maps = await nested("https://www.matalanme.com/bh_en/matalan_bh_en_sitemap.xml", /sitemap-product/);
+      const found: string[] = [];
+      for (const map of maps) found.push(...sitemapLinks((await get(www(map))).body).map(www));
+      return found;
+    },
+    row: (u) => { const m = /\/bh_en\/([^/]+)$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "clothes home" }; },
+    pages: 4000,
+    keep: 8000,
+  },
+  sahara: {
+    sitemaps: async () => ["https://www.saharamotorsbh.com/sitemap.xml"],
+    row: (u) => { const m = /\/vehicles\/details\/([^/]+)$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
+    used: true,
+  },
+  aldana: {
+    links: async () => {
+      const found = new Set<string>();
+      for (const list of ["https://aldanacars.com/", "https://aldanacars.com/Cars/all_cars_grid"]) {
+        for (const m of (await get(list)).body.matchAll(/https:\/\/aldanacars\.com\/Cars\/car_details\/\d+/g)) found.add(m[0]);
+      }
+      return [...found];
+    },
+    row: () => ({ t: "", c: "car" }),
+    used: true,
+  },
   gccauto: {
     sitemaps: () => nested("https://gccautotrader.com/sitemap_index.xml", /listings-sitemap/),
     row: (u) => { const m = /\/listings\/([^/]+)\/$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
@@ -236,7 +277,12 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
       else rows.push({ s, u, ...first, p: null, ...(store.used ? { x: 1 as const } : {}) });
     }
   }
-  const unique = [...new Map(rows.map((r) => [r.u, r])).values()];
+  let unique = [...new Map(rows.map((r) => [r.u, r])).values()];
+  if (store.keep && unique.length > store.keep) {
+    const read = unique.filter((r) => r.at);
+    const fresh = unique.filter((r) => !r.at);
+    unique = [...fresh.slice(-Math.max(0, store.keep - read.length)), ...read];
+  }
   if (!unique.length) throw new Error("empty product list");
   catalog.set(s, unique);
 
@@ -271,9 +317,11 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
 }
 
 function apply(r: Row, page: ReturnType<typeof extractPage>) {
-  if (page.title) r.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
-  r.p = page.price;
+  if (page.title) r.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ in Bahrain \| Mumzworld$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  r.p = page.price && Math.round(page.price * 1000) / 1000;
   if (page.currency && page.currency !== "BHD") r.cur = page.currency;
+  if (page.was) r.o = page.was;
+  else delete r.o;
   if (page.image) r.i = page.image;
   if (page.used) r.x = 1;
   if (page.gtin) r.g = page.gtin;
@@ -295,6 +343,8 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
   kewalram: () => shopify("kewalram", "https://kewalrams.com"),
   decathlon: () => shopify("decathlon", "https://decathlon.bh"),
   asgharali: () => shopify("asgharali", "https://bh.asgharali.com"),
+  ajmal: () => shopify("ajmal", "https://en-bh.ajmal.com"),
+  shopkees: () => shopify("shopkees", "https://shopkees.com/en-bh"),
   ishop: () => woo("ishop", "https://ishopbahrain.com"),
   myg: () => woo("myg", "https://myginternational.com"),
   computia: () => woo("computia", "https://computia.me"),
