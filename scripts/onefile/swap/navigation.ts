@@ -39,6 +39,8 @@ export const redirect = (to: string) => {
   throw new Error("redirect");
 };
 
+export const notFound = () => redirect("/stores");
+
 const router = { push: (to: string, o?: { scroll?: boolean }) => go(to, o?.scroll === false ? "same" : "link"), refresh: () => nav.refresh() };
 export const useRouter = () => router;
 export const usePathname = () => useSyncExternalStore(listen, () => here().split("?")[0]);

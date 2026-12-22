@@ -14,6 +14,7 @@ const SWAPS = {
   "node:fs": swap("node.ts"),
   "node:path": swap("node.ts"),
   "node:zlib": swap("node.ts"),
+  "next/form": swap("form.tsx"),
   "next/link": swap("link.tsx"),
   "next/navigation": swap("navigation.ts"),
   "tesseract.js": swap("tesseract.ts"),

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSaved } from "@/hooks/useStored";
 import { formatBhd } from "@/lib/money";
@@ -91,18 +92,19 @@ export function Before({ hit }: { hit: Hit }) {
   return <span className={down ? "drop" : undefined}>{t(down ? "down" : "up", { price: formatBhd(hit.before.price), day })}</span>;
 }
 
-export function Tile({ hit, heading, href }: { hit: Hit; heading?: string; href?: string }) {
+export function Tile({ hit, heading, href, shop = true }: { hit: Hit; heading?: string; href?: string; shop?: boolean }) {
   const { t } = useLang();
-  const external = !href;
-  return (
-    <a className="tile" href={href ?? hit.url} {...(external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}>
+  const inside = (
+    <>
       <Photo src={hit.image} store={hit.store} />
       <span className="tile-title" dir="auto">{heading ?? hit.title}</span>
       <span className="tile-foot">
         {hit.price !== null && <Price value={hit.price} />}
         {hit.was !== null && hit.price !== null && <s dir="ltr">{formatBhd(hit.was)}</s>}
-        <span className="tile-store">{t("at", { store: STORE.get(hit.store)?.name ?? "" })}</span>
+        {shop && <span className="tile-store">{t("at", { store: STORE.get(hit.store)?.name ?? "" })}</span>}
+        {!shop && !hit.inStock && <span className="tile-store">{t("outOfStock")}</span>}
       </span>
-    </a>
+    </>
   );
+  return href ? <Link className="tile" href={href} prefetch={false}>{inside}</Link> : <a className="tile" href={hit.url} target="_blank" rel="noopener noreferrer nofollow">{inside}</a>;
 }

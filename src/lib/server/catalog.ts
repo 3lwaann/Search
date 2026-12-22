@@ -201,6 +201,12 @@ export function toHit(row: Row, id: number): Hit {
   };
 }
 
+/** Everything with a price in one store, in the store's own order. Items that can be bought now come first. */
+export function ofStore(ix: Index, id: string): Hit[] {
+  const hits = ix.rows.flatMap((r, i) => (r.s === id && r.p !== null ? [toHit(r, i)] : []));
+  return collapse(ix, [...hits.filter((h) => h.inStock), ...hits.filter((h) => !h.inStock)]);
+}
+
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
   const empty: SearchResult = { corrected: null, ignored: [], hits: [], related: [], unpriced: [], stores: [] };

@@ -13,6 +13,7 @@ import Home from "@/app/page";
 import SavedPage from "@/app/saved/page";
 import ScanPage from "@/app/scan/page";
 import SearchPage from "@/app/search/page";
+import StorePage from "@/app/stores/[id]/page";
 import StoresPage from "@/app/stores/page";
 import UsedPage from "@/app/used/page";
 import { Header } from "@/components/Header";
@@ -50,7 +51,9 @@ interface View { lang: Lang; page: React.ReactNode }
 async function view(): Promise<View> {
   const [path, params] = here().split("?");
   const { lang } = await getLang();
-  const page = await (PAGES[path] ?? Home)({ searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(params))) });
+  const searchParams = Promise.resolve(Object.fromEntries(new URLSearchParams(params)));
+  const store = /^\/stores\/([a-z]+)$/.exec(path)?.[1];
+  const page = await (store ? StorePage({ params: Promise.resolve({ id: store }), searchParams }) : (PAGES[path] ?? Home)({ searchParams }));
   return { lang, page };
 }
 

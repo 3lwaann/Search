@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Region } from "@/lib/types";
 import { useLang } from "./Lang";
@@ -31,7 +32,7 @@ export function StoreTable({ read, linked }: { read: StoreLine[]; linked: StoreL
 
   const row = (s: StoreLine) => (
     <li key={s.id}>
-      <a href={s.home} target="_blank" rel="noopener noreferrer"><b><bdi>{s.name}</bdi></b></a>
+      {s.products ? <Link href={`/stores/${s.id}`} prefetch={false}><b><bdi>{s.name}</bdi></b></Link> : <a href={s.home} target="_blank" rel="noopener noreferrer"><b><bdi>{s.name}</bdi></b></a>}
       <span className="what">{s.sells}</span>
       <span className="where" data-near={s.region === "bahrain" || undefined}>{t(s.region)}</span>
       {s.products !== undefined && <span className="num">{t("products", { n: s.products.toLocaleString("en-US") })}</span>}
