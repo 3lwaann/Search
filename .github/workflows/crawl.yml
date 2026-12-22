@@ -1,0 +1,52 @@
+# Reads the stores every night and publishes the result on the "catalog" branch. Free on public repositories.
+name: Refresh prices
+
+on:
+  schedule:
+    - cron: "17 22 * * *" # 1:17 at night in Bahrain
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Product pages to read per store
+        default: "9000"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start from the last published catalogue
+        run: |
+          if git fetch --depth=1 origin catalog; then
+            mkdir -p data
+            git show FETCH_HEAD:catalog.jsonl.gz > data/catalog.jsonl.gz
+          fi
+      - name: Read the stores
+        run: timeout 290m npm run crawl || test $? -eq 124
+        env:
+          PAGES: ${{ inputs.pages || '9000' }}
+      - name: Publish
+        run: |
+          size=$(stat -c %s data/catalog.jsonl.gz)
+          test "$size" -gt 500000
+          mkdir out && cp data/catalog.jsonl.gz out/ && cd out
+          git init -q -b catalog
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Prices of $(date -u +%F)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog
+        env:
+          GH_TOKEN: ${{ github.token }}

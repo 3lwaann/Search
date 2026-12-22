@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildIndex, search, suggest } from "../server/catalog";
 import type { Row } from "../types";
+import { judge } from "../match";
+import { normalize, queryWords } from "../text";
 
 const row = (t: string, p: number | null, extra: Partial<Row> = {}): Row => ({ s: "extra", u: `https://www.extra.com/${t}`, t, p, k: 1, ...(p === null ? {} : { at: 1 }), ...extra });
 
@@ -92,5 +94,26 @@ describe("search", () => {
   });
   it("suggests real products while typing", () => {
     expect(suggest(ix, "ipho")[0]).toContain("iphone 17");
+  });
+});
+
+describe("things that only mention the product", () => {
+  const tier = (q: string, title: string) => judge(queryWords(q), normalize(title).split(" ")).tier;
+
+  it("keeps monitors and wheels out of a console search", () => {
+    expect(tier("ps5", 'Gameon 22" 120Hz Gaming Monitor, PS5 Support')).toBe("related");
+    expect(tier("ps5", "هوري عجلة قيادة لجهاز بلايستيشن 5")).toBe("related");
+    expect(tier("ps5", "Sony PlayStation 5 Slim Disc Edition 1TB Console")).toBe("match");
+  });
+
+  it("keeps a laptop that lists its keyboard", () => {
+    expect(tier("macbook air", "Apple MacBook Air M5 13.6-inch Laptop, 16GB RAM, Backlit Magic Keyboard")).toBe("match");
+    expect(tier("macbook air", "Magic Keyboard for MacBook Air")).toBe("related");
+  });
+
+  it("reads Arabic with the definite article", () => {
+    expect(normalize("الثلاجة")).toBe("refrigerator");
+    expect(normalize("بروتين")).toBe("protein");
+    expect(normalize("جالكسي الترا")).toBe("galaxy ultra");
   });
 });

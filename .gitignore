@@ -43,3 +43,6 @@ next-env.d.ts
 
 # crawler working file
 /data/*.tmp
+
+# copied from node_modules at build time
+/public/ocr/

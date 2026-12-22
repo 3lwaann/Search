@@ -22,6 +22,10 @@ export interface Row {
   x?: 1;
   /** When the price was read, in Unix minutes */
   at?: number;
+  /** Barcode number */
+  g?: string;
+  /** Earlier prices: [day the price was last seen, price]. Days are counted from 1970. */
+  h?: [number, number][];
 }
 
 export type Region = "bahrain" | "gulf" | "world";
@@ -41,6 +45,8 @@ export interface Hit {
   region: Region;
   used: boolean;
   inStock: boolean;
+  /** The price before the last change we saw, and the last day we saw it */
+  before: { price: number; day: string } | null;
   /** ISO time of the price check */
   checkedAt: string | null;
   tier: Tier;

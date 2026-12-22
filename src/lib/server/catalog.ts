@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { toBhd } from "../money";
 import { STORE } from "../stores";
 import { normalize, oneTypo, queryWords } from "../text";
-import { isUsed, judge, sameProductKey, SYNONYMS, tooLow } from "../match";
+import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar } from "../match";
 import type { Hit, Region, Row } from "../types";
 
 export interface Index {
@@ -15,12 +15,16 @@ export interface Index {
   /** word -> row numbers, in order */
   posts: Map<string, number[]>;
   vocab: string[];
+  /** barcode -> row number */
+  codes: Map<string, number>;
   builtAt: number;
 }
 
 export function buildIndex(rows: Row[]): Index {
   const posts = new Map<string, number[]>();
+  const codes = new Map<string, number>();
   const titles = rows.map((r, i) => {
+    if (r.g) codes.set(r.g, i);
     const title = normalize(r.t).split(" ");
     const all = r.c ? [...title, ...normalize(r.c).split(" ")] : title;
     for (const w of new Set(all)) {
@@ -31,7 +35,7 @@ export function buildIndex(rows: Row[]): Index {
     }
     return title;
   });
-  return { rows, titles, posts, vocab: [...posts.keys()].sort(), builtAt: Date.now() };
+  return { rows, titles, posts, vocab: [...posts.keys()].sort(), codes, builtAt: Date.now() };
 }
 
 export function parseCatalog(gz: Buffer): Row[] {
@@ -41,43 +45,43 @@ export function parseCatalog(gz: Buffer): Row[] {
     const r = JSON.parse(line) as Row;
     if (!STORE.has(r.s)) continue;
     if (isUsed(r.t)) r.x = 1;
+    r.p = plausible(r);
     rows.push(r);
   }
   return rows;
 }
 
 const REFRESH_MS = 6 * 60 * 60 * 1000;
+const PUBLISHED = "https://raw.githubusercontent.com/3lwaann/Search/catalog/catalog.jsonl.gz";
 let current: Index | null = null;
-let refreshing: Promise<void> | null = null;
-
-function bundled(): Index {
-  const file = join(process.cwd(), "data", "catalog.jsonl.gz");
-  return buildIndex(existsSync(file) ? parseCatalog(readFileSync(file)) : []);
-}
-
-/** The daily crawl publishes a newer catalogue at CATALOG_URL. The bundled copy is used until it arrives. */
-async function refresh(url: string) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`Catalogue answered ${res.status}`);
-  const rows = parseCatalog(Buffer.from(await res.arrayBuffer()));
-  if (rows.length > 1000) current = buildIndex(rows);
-}
+let nextLook = 0;
 
 export function getIndex(): Index {
-  current ??= bundled();
-  const url = process.env.CATALOG_URL;
-  const stale = Date.now() - current.builtAt > REFRESH_MS || (url && !refreshing && current.rows.length === 0);
-  if (url && stale && !refreshing) {
-    refreshing = refresh(url)
-      .catch((e: Error) => {
-        console.error(`Catalogue refresh failed: ${e.message}`);
-        if (current) current.builtAt = Date.now() - REFRESH_MS + 15 * 60 * 1000;
-      })
-      .finally(() => {
-        refreshing = null;
-      });
+  if (!current) {
+    const file = join(process.cwd(), "data", "catalog.jsonl.gz");
+    current = buildIndex(existsSync(file) ? parseCatalog(readFileSync(file)) : []);
   }
   return current;
+}
+
+/**
+ * Picks up the catalogue that the daily crawl publishes. Runs after a page has been sent, so nobody waits for it.
+ * The bundled copy stays in use when this fails.
+ */
+export async function refreshCatalog(): Promise<void> {
+  const url = process.env.CATALOG_URL ?? (process.env.VERCEL ? PUBLISHED : "");
+  if (!url || Date.now() < nextLook) return;
+  nextLook = Date.now() + REFRESH_MS;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
+    if (!res.ok) throw new Error(`it answered ${res.status}`);
+    const rows = parseCatalog(Buffer.from(await res.arrayBuffer()));
+    const newest = (list: Row[]) => list.reduce((n, r) => Math.max(n, r.at ?? 0), 0);
+    if (rows.length > 1000 && newest(rows) > newest(getIndex().rows)) current = buildIndex(rows);
+  } catch (e) {
+    nextLook = Date.now() + 15 * 60_000;
+    console.error(`Catalogue refresh failed: ${(e as Error).message}`);
+  }
 }
 
 // ---------- searching ----------
@@ -167,6 +171,13 @@ export interface SearchResult {
   stores: { id: string; count: number }[];
 }
 
+function earlier(row: Row): Hit["before"] {
+  const last = row.h?.at(-1);
+  if (!last || row.p === null || last[1] === row.p) return null;
+  const price = toBhd(last[1], row.cur);
+  return price === null ? null : { price, day: new Date(last[0] * 86_400_000).toISOString().slice(0, 10) };
+}
+
 export function toHit(row: Row, id: number): Hit {
   const store = STORE.get(row.s)!;
   const bhd = row.p === null ? null : toBhd(row.p, row.cur);
@@ -183,6 +194,7 @@ export function toHit(row: Row, id: number): Hit {
     used: row.x === 1,
     inStock: row.k !== 0,
     checkedAt: row.at ? new Date(row.at * 60_000).toISOString() : null,
+    before: earlier(row),
     tier: "match",
   };
 }
@@ -251,8 +263,10 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
     (!o.stores?.length || o.stores.includes(h.store)) &&
     (!o.inStock || h.inStock) &&
     (h.price === null || ((o.min === undefined || h.price >= o.min) && (o.max === undefined || h.price <= o.max)));
-  const main = hits.filter((h) => h.price! >= floor && wanted(h));
-  const close = [...related, ...hits.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const }))].filter(wanted);
+  const cars = hits.filter((h) => ix.rows[Number(h.id)].c === "car").map((h) => h.price!);
+  const suspect = (h: Hit) => h.price! < floor || (cars.length > 5 && ix.rows[Number(h.id)].c === "car" && tooLowForCar(ix.titles[Number(h.id)], h.price!, cars));
+  const main = hits.filter((h) => !suspect(h) && wanted(h));
+  const close = [...related, ...hits.filter(suspect).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const }))].filter(wanted);
 
   const byScore = (a: Hit, b: Hit) => scores.get(b.id)! - scores.get(a.id)!;
   const byPrice = (a: Hit, b: Hit) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);
@@ -314,3 +328,6 @@ export function suggest(ix: Index, q: string, limit = 7): string[] {
   }
   return [...seen].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
 }
+
+/** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. */
+export const plausible = (r: Pick<Row, "c" | "p">) => (r.c === "car" && r.p !== null && (r.p < 200 || r.p > 400_000) ? null : r.p);

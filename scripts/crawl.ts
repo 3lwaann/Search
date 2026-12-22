@@ -256,8 +256,17 @@ function apply(r: Row, page: ReturnType<typeof extractPage>) {
   if (page.currency && page.currency !== "BHD") r.cur = page.currency;
   if (page.image) r.i = page.image;
   if (page.used) r.x = 1;
+  if (page.gtin) r.g = page.gtin;
   r.k = page.inStock ? 1 : 0;
   r.at = now();
+}
+
+/** Keeps the last ten prices of an item, so the site can show when a price changed. */
+function remember(r: Row, was?: Pick<Row, "p" | "at" | "h">) {
+  if (!was) return;
+  const h = [...(was.h ?? [])];
+  if (was.p !== null && was.at && r.p !== null && r.p !== was.p) h.push([Math.floor(was.at / 1440), was.p]);
+  if (h.length) r.h = h.slice(-10);
 }
 
 // ---------- run ----------
@@ -294,10 +303,14 @@ const ids = [...Object.keys(FEEDS), ...Object.keys(PAGE_STORES)].filter((id) => 
 await Promise.all(
   ids.map(async (id) => {
     const old = catalog.get(id) ?? [];
+    const before = new Map(old.map((r) => [r.u, { p: r.p, at: r.at, h: r.h }]));
     try {
       const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
       if (!rows.length) throw new Error("no items");
-      for (const r of rows) if (isUsed(r.t)) r.x = 1;
+      for (const r of rows) {
+        if (isUsed(r.t)) r.x = 1;
+        remember(r, before.get(r.u));
+      }
       catalog.set(id, rows);
       save();
       console.log(`${id}: ${rows.length} items, ${rows.filter((r) => r.p !== null).length} with a price`);

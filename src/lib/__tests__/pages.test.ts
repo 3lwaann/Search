@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPage, sitemapLinks, titleFromSlug } from "../extract";
+import { extractPage, isBarcode, sitemapLinks, titleFromSlug } from "../extract";
 import { allowed, parseRobots } from "../robots";
 
 const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
@@ -51,5 +51,18 @@ describe("robots", () => {
     expect(allowed(r, "https://x.y/search")).toBe(true);
     expect(allowed(r, "https://x.y/private")).toBe(false);
     expect(r.delaySeconds).toBe(10);
+  });
+});
+
+describe("barcodes", () => {
+  it("accepts only numbers with the right check digit", () => {
+    expect(isBarcode("4013670506150")).toBe(true);
+    expect(isBarcode("4013670506151")).toBe(false);
+    expect(isBarcode("100341379")).toBe(false);
+  });
+
+  it("reads one from a product page", () => {
+    const html = `<script type="application/ld+json">{"@type":"Product","name":"Perfume","gtin13":"4013670506150","offers":{"price":"12.6","priceCurrency":"BHD"}}</script>`;
+    expect(extractPage(html).gtin).toBe("4013670506150");
   });
 });

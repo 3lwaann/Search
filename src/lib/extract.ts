@@ -8,8 +8,27 @@ export interface PageData {
   image?: string;
   inStock: boolean;
   used?: boolean;
+  /** Barcode number, when the page has one */
+  gtin?: string;
   /** The page is an ad for renting, not for buying. */
   rental?: boolean;
+}
+
+/** Checks the last digit of a barcode, which is worked out from the others. */
+export function isBarcode(s: string): boolean {
+  if (!/^(\d{8}|\d{12,14})$/.test(s)) return false;
+  const digits = [...s].reverse().map(Number);
+  const sum = digits.slice(1).reduce((n, d, i) => n + d * (i % 2 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === digits[0];
+}
+
+/** Shops write the barcode under many names. Some use it as their own stock number. */
+function barcode(node: Json): string | undefined {
+  for (const key of ["gtin13", "gtin", "gtin12", "gtin14", "gtin8", "sku"]) {
+    const v = String(node[key] ?? "").trim();
+    if (isBarcode(v) && (key !== "sku" || v.length === 12 || v.length === 13)) return v.replace(/^0+(?=\d{12}$)/, "");
+  }
+  return undefined;
 }
 
 const RENTAL = /\bfor rent\b/i;
@@ -112,6 +131,7 @@ export function extractPage(html: string): PageData {
         image: firstImage(node.image) ?? meta(html, "og:image"),
         inStock: best.inStock,
         used: best.used || undefined,
+        gtin: barcode(node),
         rental: RENTAL.test(meta(html, "og:title") ?? "") || undefined,
       };
     }

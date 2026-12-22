@@ -3,7 +3,7 @@
 import { extractPage } from "../extract";
 import { STORE } from "../stores";
 import type { Hit, Row } from "../types";
-import { toHit, type Index, type SearchResult } from "./catalog";
+import { plausible, toHit, type Index, type SearchResult } from "./catalog";
 import { openAllowed } from "./web";
 
 const FRESH_MINUTES = 12 * 60;
@@ -32,7 +32,9 @@ export function toRead(ix: Index, r: SearchResult): number[] {
 async function readRow(row: Row) {
   const page = extractPage((await openAllowed(row.u, 9000)).body);
   if (page.title) row.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  if (page.gtin) row.g = page.gtin;
   row.p = page.rental ? null : page.price;
+  row.p = plausible(row);
   row.k = page.inStock ? 1 : 0;
   row.at = Math.floor(Date.now() / 60_000);
   if (page.currency && page.currency !== "BHD") row.cur = page.currency;

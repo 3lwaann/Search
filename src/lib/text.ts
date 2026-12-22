@@ -1,6 +1,35 @@
 // Turns product titles and searches into the same simple word list, in English and Arabic.
 
 const ARABIC: [RegExp, string][] = [
+  [/بروتين/g, " protein "],
+  [/يد تحكم|يد التحكم|وحده تحكم|وحدة تحكم/g, " controller "],
+  [/عجله قياده|عجلة قيادة/g, " wheel "],
+  [/واقي شاشه|واقي شاشة|حمايه شاشه|حماية شاشة|لصقه|لصقة/g, " protector "],
+  [/جراب|غطاء|كفر(?!ات)/g, " cover "],
+  [/كفرات|اطارات|إطارات|تواير/g, " tyres "],
+  [/شاحن/g, " charger "],
+  [/كيبل|كابل/g, " cable "],
+  [/باور ?بانك/g, " powerbank "],
+  [/شاشات|شاشه|شاشة/g, " tv "],
+  [/كاميرا/g, " camera "],
+  [/طابعه|طابعة/g, " printer "],
+  [/جوال|هاتف|تلفون|موبايل/g, " phone "],
+  [/قلايه هوائيه|قلاية هوائية|قلايه|قلاية/g, " air fryer "],
+  [/مايكرويف|ميكروويف/g, " microwave "],
+  [/خلاط/g, " blender "],
+  [/قهوه|قهوة/g, " coffee "],
+  [/ماكينه|ماكينة|مكينه|مكينة/g, " machine "],
+  [/فرن/g, " oven "],
+  [/مكواه|مكواة/g, " iron "],
+  [/مرتبه|مرتبة|دوشق/g, " mattress "],
+  [/فيتامين/g, " vitamin "],
+  [/مكياج|ميكب/g, " makeup "],
+  [/نظاره|نظارة|نظارات/g, " glasses "],
+  [/احذيه|أحذية|جزمه|جزمة/g, " shoes "],
+  [/فستان/g, " dress "],
+  [/عبايه|عباية/g, " abaya "],
+  [/سيارات|سياره|سيارة/g, " car "],
+  [/مجدده|مجددة|مجدد/g, " refurbished "],
   [/ايفون|آيفون|أيفون/g, " iphone "],
   [/جالكسي|جالاكسي|غالاكسي|قالاكسي/g, " galaxy "],
   [/سامسونج|سامسونغ/g, " samsung "],
@@ -75,7 +104,11 @@ export function normalize(input: string): string {
   let s = input.toLowerCase();
   s = s.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
   s = s.replace(/[\u064b-\u0652\u0640]/g, "");
-  if (/[\u0600-\u06ff]/.test(s)) for (const [re, to] of ARABIC) s = s.replace(re, to);
+  if (/[\u0600-\u06ff]/.test(s)) {
+    // Drop "the" from the front of words, so "الثلاجة" and "ثلاجة" match.
+    s = s.replace(/(^|[^\u0600-\u06ff])ال(?!ترا)(?=[\u0600-\u06ff]{3})/g, "$1");
+    for (const [re, to] of ARABIC) s = s.replace(re, to);
+  }
   s = s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
   s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   s = s.replace(/(\d)(?:\s*(?:["”″]|''|inches\b|-inch\b)|in\b)/g, "$1inch ");
@@ -115,4 +148,12 @@ export function oneTypo(a: string, b: string): boolean {
     return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
   }
   return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+const CASED: Record<string, string> = { iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy" };
+
+/** A search the way a person would write it: "iphone 17 pro 256gb" becomes "iPhone 17 Pro 256GB". */
+export function pretty(q: string): string {
+  const s = q.replace(/[a-z][a-z0-9]*/gi, (w) => CASED[w.toLowerCase()] ?? w).replace(/(\d)(gb|tb|mah)\b/gi, (_, d, u) => d + (u.toLowerCase() === "mah" ? "mAh" : u.toUpperCase()));
+  return s.replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
 }

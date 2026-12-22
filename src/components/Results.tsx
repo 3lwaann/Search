@@ -1,0 +1,280 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useStored } from "@/hooks/useStored";
+import { judge, tooLow } from "@/lib/match";
+import { formatBhd } from "@/lib/money";
+import type { Filters, Payload } from "@/lib/server/query";
+import { STORE } from "@/lib/stores";
+import { normalize, pretty, queryWords } from "@/lib/text";
+import type { Hit } from "@/lib/types";
+import { Before, Checked, HitRow, SaveButton } from "./HitRow";
+import { FilterIcon } from "./Icons";
+import { useLang } from "./Lang";
+import { Photo } from "./Photo";
+import { Price } from "./Price";
+import { StoreLinks } from "./StoreLinks";
+import { Strand } from "./Strand";
+
+type Mine = Record<string, { store: string; url: string; price: number; at: string }[]>;
+const NONE: Mine = {};
+
+function toParams(q: string, f: Filters, base: Filters["condition"]): string {
+  const p = new URLSearchParams({ q });
+  if (f.condition !== base) p.set("condition", f.condition);
+  if (f.region) p.set("region", f.region);
+  if (f.store) p.set("store", f.store);
+  if (f.min) p.set("min", f.min);
+  if (f.max) p.set("max", f.max);
+  if (f.stock) p.set("stock", "1");
+  if (f.sort !== "price") p.set("sort", f.sort);
+  return p.toString();
+}
+
+export function Results({ data, base }: { data: Payload; base: Filters["condition"] }) {
+  const { t } = useLang();
+  const router = useRouter();
+  const path = usePathname();
+  const [pending, start] = useTransition();
+  const { q, filters: f } = data;
+
+  const [extra, setExtra] = useState<Hit[]>([]);
+  const [live, setLive] = useState<Map<string, Hit>>(new Map());
+  const [reading, setReading] = useState(data.live);
+  const [showFilters, setShowFilters] = useState(false);
+  const [mine, setMine] = useStored<Mine>("sadaf.mine", NONE);
+  const list = useRef<HTMLUListElement>(null);
+  const key = normalize(q);
+
+  // Read today's prices while the page is already usable.
+  useEffect(() => {
+    if (!data.live) return;
+    const stop = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(`/api/live?${toParams(q, f, "new")}&condition=${f.condition}`, { signal: stop.signal });
+        if (!res.ok || !res.body) return;
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        let rest = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const lines = (rest + value).split("\n");
+          rest = lines.pop()!;
+          const hits = lines.filter(Boolean).map((l) => JSON.parse(l) as Hit);
+          if (hits.length) {
+            setLive((m) => new Map([...m, ...hits.map((h) => [h.id, h] as const)]));
+            setReading((n) => Math.max(0, n - hits.length));
+          }
+        }
+      } catch {
+        // The saved prices stay on screen.
+      } finally {
+        if (!stop.signal.aborted) setReading(0);
+      }
+    })();
+    return () => stop.abort();
+    // The component is remounted for every new search, so this runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const { hits, unpriced, related } = useMemo(() => {
+    const words = queryWords(data.corrected ?? q);
+    const now = [...data.hits, ...extra].map((h) => (live.has(h.id) ? { ...live.get(h.id)!, more: h.more } : h));
+    const known = new Set(now.map((h) => h.id));
+    const late = [...live.values()].filter((h) => !known.has(h.id));
+    const close: Hit[] = [...data.related];
+    const add: Hit[] = [];
+    for (const h of late) {
+      if (h.price === null) continue;
+      if ((f.min && h.price < Number(f.min)) || (f.max && h.price > Number(f.max)) || (f.stock && !h.inStock)) continue;
+      const v = judge(words, normalize(h.title).split(" "));
+      if (v.tier === "related") close.push({ ...h, ...v });
+      else add.push(h);
+    }
+    for (const m of mine[key] ?? []) {
+      add.push({ id: `mine-${m.store}`, store: m.store, title: q, url: m.url, image: null, price: m.price, was: null, original: null, before: null, region: STORE.get(m.store)?.region ?? "bahrain", used: f.condition === "used", inStock: true, checkedAt: m.at, tier: "match" });
+    }
+    let all = [...now.filter((h) => h.price !== null), ...add];
+    const floor = tooLow(words, all.filter((h) => h.inStock).map((h) => h.price!));
+    if (floor) {
+      close.push(...all.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const })));
+      all = all.filter((h) => h.price! >= floor);
+    }
+    if (f.sort !== "relevance") {
+      const dir = f.sort === "price" ? 1 : -1;
+      all.sort((a, b) => Number(b.inStock) - Number(a.inStock) || dir * (a.price! - b.price!));
+    }
+    const done = new Set([...live.values()].filter((h) => h.price !== null).map((h) => h.id));
+    return { hits: all, unpriced: data.unpriced.filter((h) => !done.has(h.id)), related: close.sort((a, b) => a.price! - b.price!) };
+  }, [data, extra, live, mine, key, q, f]);
+
+  const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
+  const best = stocked[0];
+  const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
+  const pearls = useMemo(() => {
+    const seen = new Set<string>();
+    return [...stocked.map((h) => ({ id: h.id, price: h.price!, store: h.store })), ...data.strand]
+      .filter((p) => !seen.has(p.id) && seen.add(p.id) && (!live.get(p.id) || live.get(p.id)!.price === p.price))
+      .sort((a, b) => a.price - b.price);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hits, data.strand, live]);
+
+  const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
+  const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
+  const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, { scroll: false }));
+  const active = [f.region, f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
+
+  const loadMore = async () => {
+    const res = await fetch(`/api/search?${toParams(q, f, "new")}&condition=${f.condition}&offset=${data.hits.length + extra.length}`);
+    if (res.ok) {
+      const have = new Set([...data.hits, ...extra].map((h) => h.id));
+      const next = ((await res.json()) as Payload).hits.filter((h) => !have.has(h.id));
+      setExtra((x) => [...x, ...next]);
+    }
+  };
+
+  const pick = (id: string) => {
+    const row = document.getElementById(`hit-${id}`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    row.classList.remove("flash");
+    requestAnimationFrame(() => row.classList.add("flash"));
+  };
+
+  const setMinePrice = (store: string, url: string, price: number) =>
+    setMine({ ...mine, [key]: [...(mine[key] ?? []).filter((m) => m.store !== store), { store, url, price, at: new Date().toISOString() }] });
+  const removeMine = (store: string) => setMine({ ...mine, [key]: (mine[key] ?? []).filter((m) => m.store !== store) });
+
+  return (
+    <div className={pending ? "results wait" : "results"}>
+      {best ? (
+        <section className="best" aria-label={t("cheapest")}>
+          <div className="best-photo"><Photo src={best.image} store={best.store} eager /></div>
+          <div className="best-main">
+            <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
+            <p className="best-price"><Price value={best.price!} /></p>
+            <p className="best-line">
+              <b>{t("atStore", { store: STORE.get(best.store)?.name ?? "" })}</b>{" "}
+              {second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: STORE.get(second.store)?.name ?? "" }) : t("onlyStore")}
+            </p>
+            <p className="best-name" dir="auto">{best.title}</p>
+            <div className="best-act">
+              <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
+              <SaveButton hit={best} label />
+              <Before hit={best} />
+              <Checked at={best.checkedAt} />
+            </div>
+          </div>
+          <Strand pearls={pearls} onPick={pick} />
+        </section>
+      ) : (
+        <section className="none">
+          <h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1>
+          {!reading && <p>{t("noneText")}</p>}
+        </section>
+      )}
+
+      <div className="bar">
+        <p className="bar-count" role="status">
+          {total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount })}
+          {data.corrected && <span>{t("corrected", { q: pretty(data.corrected) })}</span>}
+          {data.ignored.length > 0 && <span>{t("ignored", { words: data.ignored.join(", ") })}</span>}
+          {reading > 0 && <span className="reading">{t("checking", { n: reading })}</span>}
+        </p>
+        <button type="button" className="btn ghost filter-btn" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+          <FilterIcon /> {t("filters")}{active > 0 && <span className="count">{active}</span>}
+        </button>
+      </div>
+
+      <div className="cols">
+        <form
+          className={showFilters ? "filters open" : "filters"}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = new FormData(e.currentTarget);
+            change({ min: String(d.get("min") ?? ""), max: String(d.get("max") ?? "") });
+          }}
+        >
+          <Choice name="condition" label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
+          <Choice name="region" label={t("where")} value={f.region} onChange={(v) => change({ region: v as Filters["region"], store: "" })} options={[["", t("everywhere")], ["bahrain", t("bahrain")], ["gulf", t("gulf")], ["world", t("world")]]} />
+          <label className="field"><span>{t("sort")}</span>
+            <select value={f.sort} onChange={(e) => change({ sort: e.target.value as Filters["sort"] })}>
+              <option value="price">{t("sortPrice")}</option>
+              <option value="price-desc">{t("sortHigh")}</option>
+              <option value="relevance">{t("sortBest")}</option>
+            </select>
+          </label>
+          <label className="field"><span>{t("stores")}</span>
+            <select value={f.store} onChange={(e) => change({ store: e.target.value })}>
+              <option value="">{t("allStores")}</option>
+              {data.stores.map((s) => (<option key={s.id} value={s.id}>{STORE.get(s.id)?.name} ({s.count})</option>))}
+            </select>
+          </label>
+          <div className="field pair">
+            <label><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" /></label>
+            <label><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" /></label>
+            <button type="submit" className="btn ghost small">{t("apply")}</button>
+          </div>
+          <label className="check"><input type="checkbox" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
+          {active > 0 && <button type="button" className="text-btn" onClick={() => start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, { scroll: false }))}>{t("reset")}</button>}
+        </form>
+
+        <div className="list-col">
+          {hits.length > 0 && (
+            <ul className="rows" ref={list}>
+              {hits.map((h) =>
+                h.id.startsWith("mine-") ? (
+                  <li key={h.id} className="row mine" id={`hit-${h.id}`}>
+                    <Photo src={null} store={h.store} />
+                    <div className="row-main">
+                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{STORE.get(h.store)?.name}</a>
+                      <p className="row-meta"><span className="tag">{t("addedByYou")}</span><Checked at={h.checkedAt} /><button type="button" className="text-btn" onClick={() => removeMine(h.store)}>{t("remove")}</button></p>
+                    </div>
+                    <div className="row-price"><Price value={h.price!} />{best && h.price! > best.price! && <span className="diff">{t("than", { amount: formatBhd(h.price! - best.price!) })}</span>}</div>
+                    <span />
+                  </li>
+                ) : (
+                  <HitRow key={h.id} hit={h} cheapest={best?.price ?? undefined} fresh={live.has(h.id)} />
+                ),
+              )}
+            </ul>
+          )}
+          {data.hits.length + extra.length < data.total && <button type="button" className="btn ghost wide" onClick={loadMore}>{t("showMore")}</button>}
+
+          {unpriced.length > 0 && (
+            <details className="fold" open={!hits.length}>
+              <summary>{t("unpricedTitle")} ({unpriced.length})</summary>
+              <ul className="rows">{unpriced.map((h) => (<HitRow key={h.id} hit={live.get(h.id) ?? h} />))}</ul>
+            </details>
+          )}
+          {related.length > 0 && (
+            <details className="fold">
+              <summary>{t("relatedTitle")} ({related.length})</summary>
+              <p className="fold-text">{t("relatedText")}</p>
+              <ul className="rows">{related.map((h) => (<HitRow key={h.id} hit={h} />))}</ul>
+            </details>
+          )}
+        </div>
+      </div>
+
+      <section className="also">
+        <h2>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</h2>
+        <p>{t("alsoText", { q })}</p>
+        <StoreLinks links={data.links} q={q} onAdd={setMinePrice} />
+      </section>
+    </div>
+  );
+}
+
+function Choice({ name, label, value, options, onChange }: { name: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <fieldset className="choice">
+      <legend>{label}</legend>
+      {options.map(([v, text]) => (
+        <label key={v}><input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} /><span>{text}</span></label>
+      ))}
+    </fieldset>
+  );
+}

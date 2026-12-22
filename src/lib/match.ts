@@ -11,6 +11,9 @@ const ACCESSORY = new Set(
 const DEVICE_EXTRA = new Set(
   "bag bags backpack controller controllers dualsense headset headphones game games stand stands grip grips film skin skins band bands remote organizer cleaner cleaning cooler cooling fan keyboard mouse battery stick tray filter filters toy socks insoles laces trolley station faceplate faceplates portal earbuds earphones".split(" "),
 );
+/** Things sold as "for PS5" or "PS5 ready" that are plainly not the console. */
+const CONSOLE_EXTRA = new Set("monitor monitors display ssd nvme capture vr projector triggers headsets wheel pedals racing seat chair support dlc voucher gift".split(" "));
+const CONSOLE = /^(ps[1-6]|playstation|xbox|nintendo|switch|console)$/;
 const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|shoes|shoe|sneakers|smartwatch|watch)$/;
 
 /** Words that turn a model into a different model. */
@@ -37,9 +40,13 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
   const joined = title.findIndex((w) => w === "with" || w === "plus" || w === "includes" || w === "console" || w === "disc" || w === "digital");
   const own = joined > 0 ? title.slice(0, joined) : title;
-  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w));
+  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box");
   const forDevice = query.some((w) => DEVICE.test(w));
-  if (!query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w)) && (own.some((w) => extra(w) && !wanted.has(w)) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+  const forConsole = query.some((w) => CONSOLE.test(w));
+  const forWatch = query.includes("watch");
+  // "Laptop, 16GB, backlit keyboard" lists parts of the laptop.
+  const computer = own.some((w) => w === "laptop" || w === "macbook") && own.some((w) => /^\d+(gb|tb)$/.test(w)) && !own.slice(0, 5).some(extra) && !own.includes("compatible");
+  if (!computer && !query.some((w) => ACCESSORY.has(w) || DEVICE_EXTRA.has(w) || CONSOLE_EXTRA.has(w)) && (own.some((w) => extra(w) && !wanted.has(w)) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
 
   // "iphone 17" should not be answered with an iPhone 17 Pro Max: look just after the model number.
   const model = query.filter((w) => MODEL.test(w) && !SIZE.test(w));
@@ -62,6 +69,13 @@ export function tooLow(query: string[], prices: number[]): number {
   if (prices.length < 4 || !query.some((w) => MODEL.test(w) && !SIZE.test(w))) return 0;
   const sorted = [...prices].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] * 0.25;
+}
+
+/** A 2016 car at a fifth of what the same cars cost is a deposit, a down payment or a joke. Old cars really can be that cheap. */
+export function tooLowForCar(title: string[], price: number, prices: number[]): boolean {
+  if (prices.length < 6 || !title.some((w) => /^20[12]\d$/.test(w))) return false;
+  const sorted = [...prices].sort((a, b) => a - b);
+  return price < sorted[Math.floor(sorted.length / 2)] * 0.22;
 }
 
 const COLOURS = new Set(
