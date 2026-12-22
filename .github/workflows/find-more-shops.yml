@@ -1,15 +1,21 @@
 # Looks for shops that sell to Bahrain among every site Common Crawl has seen, and publishes them
-# as more-shops-found.json.gz on the "catalog" branch. Run it by hand now and then.
+# as gulf-shops-found.json.gz or world-shops-found.json.gz on the "catalog" branch. Run it by hand now and then.
 name: Find more shops
 
 on:
   workflow_dispatch:
+    inputs:
+      where:
+        description: Names from Bahrain and the Gulf, or the best known sites of the world
+        type: choice
+        options: [gulf, world]
+        default: gulf
 
 permissions:
   contents: write
 
 concurrency:
-  group: find-more-shops
+  group: find-more-shops-${{ inputs.where }}
 
 jobs:
   addresses:
@@ -22,8 +28,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: bash scripts/find-addresses.sh /tmp/addresses
-      - run: npx tsx scripts/find-shopify.ts /tmp/addresses/bahrain.txt /tmp/addresses/gulf.txt /tmp/addresses.tsv
+      - if: inputs.where == 'gulf'
+        run: |
+          bash scripts/find-addresses.sh /tmp/addresses
+          npx tsx scripts/find-shopify.ts /tmp/addresses/bahrain.txt /tmp/addresses/gulf.txt /tmp/addresses.tsv
+      - if: inputs.where == 'world'
+        run: bash scripts/find-world.sh /tmp/addresses.tsv 4000000
       - uses: actions/upload-artifact@v4
         with:
           name: addresses
@@ -47,7 +57,12 @@ jobs:
         with:
           name: addresses
           path: /tmp
-      - run: npx tsx scripts/find-shops.ts /tmp/addresses.tsv /tmp/found-${{ matrix.part }}.json ${{ matrix.part }}/8
+      - if: inputs.where == 'gulf'
+        run: npx tsx scripts/find-shops.ts /tmp/addresses.tsv /tmp/found-${{ matrix.part }}.json ${{ matrix.part }}/8
+      - if: inputs.where == 'world'
+        run: |
+          npx tsx scripts/find-shopify.ts /tmp/addresses.tsv ${{ matrix.part }}/8 6000 /tmp/part.tsv
+          npx tsx scripts/find-shops.ts /tmp/part.tsv /tmp/found-${{ matrix.part }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: found-${{ matrix.part }}
@@ -63,7 +78,7 @@ jobs:
           pattern: found-*
           path: /tmp/found
           merge-multiple: true
-      - run: jq -s 'add' /tmp/found/*.json | gzip -9 > /tmp/more-shops-found.json.gz
+      - run: jq -s 'add' /tmp/found/*.json | gzip -9 > /tmp/${{ inputs.where }}-shops-found.json.gz
       - name: Publish
         run: |
           git config user.name "github-actions[bot]"
@@ -71,8 +86,8 @@ jobs:
           for try in 1 2 3; do
             git fetch --depth=1 origin catalog
             git checkout -qf --detach FETCH_HEAD
-            cp /tmp/more-shops-found.json.gz .
-            git add more-shops-found.json.gz && git commit -qm "More shops found $(date -u +%F)"
+            cp /tmp/${{ inputs.where }}-shops-found.json.gz .
+            git add ${{ inputs.where }}-shops-found.json.gz && git commit -qm "Shops found $(date -u +%F)"
             git push -q origin HEAD:catalog && exit 0
           done
           exit 1
