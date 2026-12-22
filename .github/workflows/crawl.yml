@@ -66,7 +66,7 @@ jobs:
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog
           cd ..
           # A small change on main makes Vercel build the site again with the new prices.
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/data/latest.txt?ref=main" --jq .sha || true)
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/data/latest.txt?ref=main" --jq .sha | grep -xE "[0-9a-f]{40}" || true)
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/data/latest.txt" -f branch=main -f message="Prices of $(date -u +%F)" \
             -f content="$(date -u +'%F %H:%M UTC' | base64)" ${sha:+-f sha="$sha"} --silent
         env:
