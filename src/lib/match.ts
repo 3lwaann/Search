@@ -24,7 +24,7 @@ const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-
  * Only words that are products on their own, and never a description, belong here.
  */
 const HEAD = new Set(
-  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer handlebar cushion pad".split(" "),
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad".split(" "),
 );
 
 const CLEANING = /^(clean.*|vacuum|vacuums|steam|robot|washer|mop|dyson|bissell)$/;
@@ -55,7 +55,9 @@ export function judge(query: string[], title: string[]): Verdict {
   // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
   const joined = title.findIndex((w) => w === "with" || w === "plus" || w === "includes" || w === "console" || w === "disc" || w === "digital");
   const own = joined > 0 ? title.slice(0, joined) : title;
-  const extra = (w: string) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w));
+  // "Casio leather strap watch, black dial" is a watch. A strap on its own has no dial.
+  const wholeWatch = query.includes("watch") && title.some((w) => /^(dial|analog|analogue|digital|quartz|chronograph|automatic|smartwatch)$/.test(w));
+  const extra = (w: string) => (ACCESSORY.has(w) && !(wholeWatch && /^(strap|straps|case)$/.test(w))) || (forDevice && DEVICE_EXTRA.has(w) && !(wholeWatch && /^bands?$/.test(w))) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w));
   const forDevice = query.some((w) => DEVICE.test(w));
   const forConsole = query.some((w) => CONSOLE.test(w));
   const forShoes = query.some((w) => SHOES.test(w));
@@ -78,14 +80,14 @@ export function judge(query: string[], title: string[]): Verdict {
   // Many shops call any small earbuds "AirPods". Apple's say Apple, or start with the model name.
   if (!wantsExtra && wanted.has("airpods") && !title.includes("apple") && !(title[0] === "airpods" && /^(pro|max|\d.*)$/.test(title[1] ?? ""))) return { tier: "related", reason: "other-brand" };
   if (wanted.has("controller") && own.some((w) => !wanted.has(w) && /^(charging|charger|dock|station|grip|grips|skin|cover|case)$/.test(w))) return { tier: "related", reason: "accessory" };
-  if (!computer && !wantsExtra && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
+  if (!computer && !wantsExtra && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => !wholeWatch && /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
 
   // The next two words after the search words, for searches like "bike" or "dress".
   const last = Math.max(...query.map((w) => title.indexOf(w)));
-  if (!forDevice && !query.some((w) => HEAD.has(w)) && last >= 0) {
+  if (!forDevice && last >= 0) {
     const next = title.slice(last + 1, last + 3);
     const stop = next.findIndex((w) => /^(with|and|for|in|set|by|plus|\d.*)$/.test(w));
-    if ((stop < 0 ? next : next.slice(0, stop)).some((w) => HEAD.has(w))) return { tier: "related", reason: "accessory" };
+    if ((stop < 0 ? next : next.slice(0, stop)).some((w) => HEAD.has(w) && !wanted.has(w))) return { tier: "related", reason: "accessory" };
   }
 
   // Cleaning products and toy versions of household things.

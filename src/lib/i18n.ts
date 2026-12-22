@@ -352,6 +352,7 @@ export function translator(lang: Lang): T {
   return (key, values) => {
     let s = DICT[lang][key];
     if (values) for (const [k, v] of Object.entries(values)) s = s.replace(`{${k}}`, String(v));
-    return s;
+    // "1 stores" reads wrong. English is the only one of the two that needs this.
+    return lang === "en" ? s.replace(/\b1 (price|store|product|page)s\b/g, (m, w, at, all) => (/[\d.,]/.test(all[at - 1] ?? " ") ? m : `1 ${w}`)).replace("1 more pages", "1 more page") : s;
   };
 }

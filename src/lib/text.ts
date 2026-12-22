@@ -169,7 +169,7 @@ export function oneTypo(a: string, b: string): boolean {
   return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
-const CASED: Record<string, string> = { iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy" };
+const CASED: Record<string, string> = { ikea: "IKEA", iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy" };
 
 /** A search the way a person would write it: "iphone 17 pro 256gb" becomes "iPhone 17 Pro 256GB". */
 export function pretty(q: string): string {

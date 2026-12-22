@@ -130,6 +130,11 @@ describe("things that only mention the product", () => {
     expect(tier("dress", "Casio Womens Analog Dress Watch LTP-V005D")).toBe("related");
     expect(tier("luggage", "Geepas GLS46510 Portable Luggage Scale")).toBe("related");
     expect(tier("bike", "Mountain Bike 27.5 inch ST100")).toBe("match");
+    expect(tier("casio watch", "Casio Mens Black Leather Strap Analog Watch MTP-V004L")).toBe("match");
+    expect(tier("casio watch", "Leather Strap for Casio Watch 18mm")).toBe("related");
+    expect(tier("apple watch", "Apple Watch Sport Band 45mm")).toBe("related");
+    expect(tier("ikea desk", "IKEA SANDLOPARE Desk pad - multicolour")).toBe("related");
+    expect(tier("ikea desk", "IKEA TORALD Desk - white 65x40 cm")).toBe("match");
     expect(tier("watch", "Casio Dress Watch")).toBe("match");
     expect(tier("sofa", "Aisha 1 Seater Fabric Sofa with Table")).toBe("match");
     expect(queryWords("samsung tv 55")).toContain("55inch");
