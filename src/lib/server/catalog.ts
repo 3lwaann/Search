@@ -1,11 +1,10 @@
 // Loads the catalogue once per server process and answers searches from memory.
 
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
 import { STORE } from "../stores";
 import { oneTypo, queryWords } from "../text";
 import { facts } from "./facts";
+import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
 import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
@@ -19,10 +18,9 @@ export function buildIndex(list: Row[]): Index {
   return inMemory(rows, "memory", { ...facts(rows) });
 }
 
-export function parseCatalog(gz: Buffer): Row[] {
+export function parseCatalog(lines: Iterable<string>): Row[] {
   const rows: Row[] = [];
-  for (const line of gunzipSync(gz).toString("utf8").split("\n")) {
-    if (!line) continue;
+  for (const line of lines) {
     const r = JSON.parse(line) as Row;
     if (r.d || !STORE.has(r.s)) continue;
     if (isUsed(r.t)) r.x = 1;
@@ -37,9 +35,8 @@ let current: Index | null = null;
 /** The index made by scripts/pack.ts before a build. Without one, it is built from the catalogue file, which takes a few seconds. */
 export function getIndex(): Index {
   if (!current) {
-    const packed = join(process.cwd(), "data", "index");
-    const file = join(process.cwd(), "data", "catalog.jsonl.gz");
-    current = isPacked(packed) ? openPacked(packed) : buildIndex(existsSync(file) ? parseCatalog(readFileSync(file)) : []);
+    const data = join(process.cwd(), "data");
+    current = isPacked(join(data, "index")) ? openPacked(join(data, "index")) : buildIndex(parseCatalog(readLines(join(data, "catalog.jsonl.gz"))));
   }
   return current;
 }

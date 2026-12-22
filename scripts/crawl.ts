@@ -5,9 +5,8 @@
 //   PAGES=500 npm run crawl            read at most 500 product pages per store (default 400)
 // The crawler obeys robots.txt, opens at most two pages at a time per store, and skips stores that refuse it.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { gunzipSync, gzipSync } from "node:zlib";
 import { decode, extractPage, parseAmount, sitemapLinks, titleFromSlug } from "../src/lib/extract";
+import { readLines, writeLines } from "../src/lib/server/file";
 import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
 import { isUsed } from "../src/lib/match";
 import { tidy } from "../src/lib/tidy";
@@ -392,25 +391,21 @@ async function shop({ id, home, feed, used }: (typeof SHOPS)[number]): Promise<R
 }
 
 const catalog = new Map<string, Row[]>();
-if (existsSync(FILE)) {
-  for (const line of gunzipSync(readFileSync(FILE)).toString("utf8").split("\n")) {
-    if (!line) continue;
-    const r = JSON.parse(line) as Row;
-    const list = catalog.get(r.s);
-    if (list) list.push(r);
-    else catalog.set(r.s, [r]);
-  }
+for (const line of readLines(FILE)) {
+  const r = JSON.parse(line) as Row;
+  const list = catalog.get(r.s);
+  if (list) list.push(r);
+  else catalog.set(r.s, [r]);
 }
 
 let saved = 0;
-/** Packing the file takes seconds, so while stores are still being read it happens once a minute at most. */
+/** Packing the file takes a while, so while stores are still being read it happens every five minutes at most. */
 function save(final = false) {
-  if (!final && Date.now() - saved < 60_000) return;
+  if (!final && Date.now() - saved < 300_000) return;
   saved = Date.now();
-  mkdirSync("data", { recursive: true });
-  const text = [...catalog.values()].flat().filter((r) => r.t || r.d).map((r) => JSON.stringify(r)).join("\n");
-  writeFileSync(`${FILE}.tmp`, gzipSync(text, { level: 9 }));
-  renameSync(`${FILE}.tmp`, FILE);
+  const lines: string[] = [];
+  for (const rows of catalog.values()) for (const r of rows) if (r.t || r.d) lines.push(JSON.stringify(r));
+  writeLines(FILE, lines);
 }
 
 const asked = process.argv.slice(2);

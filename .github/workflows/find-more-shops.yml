@@ -10,15 +10,19 @@ on:
         type: choice
         options: [gulf, world]
         default: gulf
+      run:
+        description: Number of an earlier run, to publish what it found again without looking again
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: find-more-shops-${{ inputs.where }}
 
 jobs:
   addresses:
+    if: "!inputs.run"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -69,7 +73,7 @@ jobs:
           path: /tmp/found-${{ matrix.part }}.json
   publish:
     needs: look
-    if: always() && needs.addresses.result != 'failure'
+    if: always() && (inputs.run || needs.look.result != 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -78,7 +82,16 @@ jobs:
           pattern: found-*
           path: /tmp/found
           merge-multiple: true
-      - run: jq -s 'add' /tmp/found/*.json | gzip -9 > /tmp/${{ inputs.where }}-shops-found.json.gz
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: |
+          node -e '
+            const { readdirSync, readFileSync, writeFileSync } = require("node:fs");
+            const all = readdirSync("/tmp/found").flatMap((f) => JSON.parse(readFileSync(`/tmp/found/${f}`, "utf8")));
+            console.log(`${all.length} addresses`);
+            if (all.length < 1000) process.exit(1);
+            writeFileSync(process.argv[1], require("node:zlib").gzipSync(JSON.stringify(all), { level: 9 }));
+          ' "/tmp/${{ inputs.where }}-shops-found.json.gz"
       - name: Publish
         run: |
           git config user.name "github-actions[bot]"

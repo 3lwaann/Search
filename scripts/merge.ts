@@ -3,8 +3,7 @@
 // A store read from a full list is taken whole from the file that read it last, so items the store removed go away.
 // A store read page by page is joined item by item, and the last checked copy of each item wins.
 
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { readLines, writeLines } from "../src/lib/server/file";
 import { STORE } from "../src/lib/stores";
 import { tidy } from "../src/lib/tidy";
 import type { Row } from "../src/lib/types";
@@ -12,8 +11,7 @@ import type { Row } from "../src/lib/types";
 const files = process.argv.slice(2);
 const stores = new Map<string, Map<string, Row>[]>();
 files.forEach((file, n) => {
-  for (const line of gunzipSync(readFileSync(file)).toString("utf8").split("\n")) {
-    if (!line) continue;
+  for (const line of readLines(file)) {
     const row = JSON.parse(line) as Row;
     if (!STORE.has(row.s)) continue;
     const copies = stores.get(row.s) ?? files.map(() => new Map<string, Row>());
@@ -38,6 +36,5 @@ for (const id of [...stores.keys()].sort()) {
   }
   rows.push(...joined.values());
 }
-writeFileSync(`${files[0]}.tmp`, gzipSync(rows.map((r) => JSON.stringify(r)).join("\n"), { level: 9 }));
-renameSync(`${files[0]}.tmp`, files[0]);
+writeLines(files[0], rows.map((r) => JSON.stringify(r)));
 console.log(`${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);

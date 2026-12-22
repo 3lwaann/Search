@@ -35,6 +35,8 @@ const [nth, parts] = (part ?? "1/1").split("/").map(Number);
 const queue = readFileSync(list, "utf8").split("\n").filter((l, i) => l && i % parts === nth - 1).map((l) => l.split("\t"));
 const found: Found[] = [];
 const reason = (e: unknown) => String((e as Error).message).replace(/https?:\/\/\S+/g, "").trim().slice(0, 60);
+/** Cuts a text without leaving half an emoji at the end. */
+const cut = (s: string, n: number) => s.slice(0, n).replace(/[\ud800-\udbff]$/, "");
 const spread = <T,>(all: T[], n: number) => all.filter((_, i) => i % Math.max(1, Math.floor(all.length / n)) === 0).slice(0, n);
 const top = (words: string[]) => {
   const n = new Map<string, number>();
@@ -49,14 +51,14 @@ async function shopify(host: string, group: string): Promise<Found> {
     const page = await openAllowed(`https://${host}/meta.json`, 25_000);
     const origin = (f.origin = new URL(page.url).origin);
     const m = JSON.parse(page.body) as { name: string; description?: string; country: string; currency: string; published_products_count: number; ships_to_countries: string[] };
-    Object.assign(f, { name: decode(m.name).slice(0, 60), title: decode(m.description ?? "").slice(0, 160), country: m.country, currency: m.currency, n: m.published_products_count });
+    Object.assign(f, { name: cut(decode(m.name), 60), title: cut(decode(m.description ?? ""), 160), country: m.country, currency: m.currency, n: m.published_products_count });
     f.ships = m.ships_to_countries.some((c) => c === "BH" || c === "*");
     if (!f.ships) return { ...f, why: "does not deliver to Bahrain" };
     if (f.n! < 5) return { ...f, why: "fewer than 5 products" };
     type P = { title: string; product_type: string; variants: { price: string }[] };
     const { products } = JSON.parse((await openAllowed(`${origin}/products.json?limit=60`, 40_000)).body) as { products: P[] };
     const cost = products.filter((p) => Number(p.variants[0]?.price) > 0);
-    return { ...f, feed: "shopify", priced: cost.length, types: top(products.map((p) => p.product_type)), sample: spread(cost, 7).map((p) => `${decode(p.title).slice(0, 44)} = ${p.variants[0].price}`) };
+    return { ...f, feed: "shopify", priced: cost.length, types: top(products.map((p) => p.product_type)), sample: spread(cost, 7).map((p) => `${cut(decode(p.title), 44)} = ${p.variants[0].price}`) };
   } catch (e) {
     return { ...f, why: reason(e) };
   }
@@ -69,8 +71,8 @@ async function look(host: string, group: string): Promise<Found> {
     const page = await openAllowed(origin, 25_000);
     origin = f.origin = new URL(page.url).origin;
     const meta = (name: string) => new RegExp(`<meta[^>]+property=["']${name}["'][^>]+content=["']([^"']+)`, "i").exec(page.body)?.[1];
-    f.name = decode(meta("og:site_name") ?? "").trim().slice(0, 60);
-    f.title = decode(/<title[^>]*>([^<]*)/i.exec(page.body)?.[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 90);
+    f.name = cut(decode(meta("og:site_name") ?? "").trim(), 60);
+    f.title = cut(decode(/<title[^>]*>([^<]*)/i.exec(page.body)?.[1] ?? "").replace(/\s+/g, " ").trim(), 90);
     f.currency = /Shopify\.currency\s*=\s*\{"active":"([A-Z]{3})"/.exec(page.body)?.[1];
     f.country = /Shopify\.country\s*=\s*"([A-Z]{2})"/.exec(page.body)?.[1];
   } catch (e) {
@@ -86,7 +88,7 @@ async function look(host: string, group: string): Promise<Found> {
         if (products.length < 250) break;
       }
       const cost = all.filter((p) => Number(p.variants[0]?.price) > 0);
-      return { ...f, feed: "shopify", n: all.length, priced: cost.length, types: top(all.map((p) => p.product_type)), sample: spread(cost, 7).map((p) => `${decode(p.title).slice(0, 44)} = ${p.variants[0].price}`) };
+      return { ...f, feed: "shopify", n: all.length, priced: cost.length, types: top(all.map((p) => p.product_type)), sample: spread(cost, 7).map((p) => `${cut(decode(p.title), 44)} = ${p.variants[0].price}`) };
     } catch (e) {
       return { ...f, why: reason(e) };
     }
@@ -100,7 +102,7 @@ async function look(host: string, group: string): Promise<Found> {
     return {
       ...f, feed: "woo", currency: all[0]?.prices.currency_code, n: Number(headers["x-wp-total"] ?? all.length), priced: cost.length,
       types: top(all.flatMap((p) => (p.categories ?? []).map((c) => c.name))),
-      sample: spread(cost, 7).map((p) => `${decode(p.name).slice(0, 44)} = ${Number(p.prices.price) / 10 ** p.prices.currency_minor_unit}`),
+      sample: spread(cost, 7).map((p) => `${cut(decode(p.name), 44)} = ${Number(p.prices.price) / 10 ** p.prices.currency_minor_unit}`),
     };
   } catch (e) {
     return { ...f, why: reason(e) };

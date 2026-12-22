@@ -21,6 +21,7 @@ const SWAPS = {
   "@/lib/server/lang": swap("lang.ts"),
   "@/lib/server/limit": swap("limit.ts"),
   "@/lib/server/live": swap("live.ts"),
+  "./file": swap("node.ts"),
   "./live": swap("live.ts"),
   "./ebay": swap("live.ts"),
 };
