@@ -1,0 +1,50 @@
+// Cleans what shops publish: broken letters, shop names glued to titles, and entries that are not things to buy.
+
+import { decode } from "./extract";
+import type { Row } from "./types";
+
+const CP1252 = new TextDecoder("windows-1252");
+const BYTE = new Map(Array.from({ length: 256 }, (_, i) => [CP1252.decode(Uint8Array.of(i)), i]));
+
+/** "Bathâ€“Towel" was saved with the wrong alphabet. Reading it back the right way gives "Bath–Towel". */
+function unscramble(s: string): string {
+  if (!/[ÂÃâ][\u0080-\u00bf\u2010-\u203a\u20ac\u2122\u0152-\u017e\u02c6\u02dc]/.test(s)) return s;
+  return s.replace(/[ÂÃâ][^\x00-\x7f]{1,2}/g, (bad) => {
+    for (let n = bad.length; n > 1; n--) {
+      const bytes = [...bad.slice(0, n)].map((c) => BYTE.get(c) ?? 0);
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bytes)) + bad.slice(n);
+      } catch {
+        // Not this many letters.
+      }
+    }
+    return bad;
+  }).replace(/Â(?=\s|$)/g, "");
+}
+
+export function tidyTitle(title: string): string {
+  return unscramble(decode(title))
+    .replace(/\s*[|–-]\s*(?:Games? ?r?s? Points?(?: Bahrain)?|GPC|Bahrain|Nermeen Jewelry)(?=,|$)/gi, "")
+    .replace(/^Product Name:\s*/i, "")
+    .replace(/\s*\(Copy\)|^Copy of (?=[A-Z])/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Tests, payments, delivery, rentals and fakes that some shops keep between their products. */
+const NOT_FOR_SALE = [
+  /^test(?:ing)?(?: (?:products?|items?|payments?|orders?|vendor|mobile application|do not buy))*(?: ?\d+)?$/i,
+  /^(?:dummy|sample|temp) (?:temp )?(?:product|item)|^product \d+$|^test - inventory|^تجربة(?: الالوان| الألوان| منتج)?$/i,
+  /^(?:fast|apple|google|benefit) ?pay$|^invoice\b.*(?:\d{3}|payment)|\bpayment(?: link)?$|^(?:custom|remaining|extra) (?:amount|payment)|^رسوم /i,
+  /^(?:express |home |same day )?(?:delivery|shipping)(?: (?:fee|charge|protection|cost)s?)?$|\bdelivery (?:fee|charge)s?$|^توصيل(?:,|$)/i,
+  /\((?:daily|weekly|monthly)\)$|\brental\b|للإيجار|للايجار/i,
+  /\bm[a@]ster[- ]copy\b|\bfirst copy\b|\bcopy (?:airpods|apple|samsung)\b|(?:^|[\s|(])كوبي(?:$|[\s|)0-9])/i,
+];
+
+/** The row with a clean title, or null when it is not something people can buy. */
+export function tidy(row: Row): Row | null {
+  if (row.d) return row;
+  const t = tidyTitle(row.t);
+  if (!t || NOT_FOR_SALE.some((re) => re.test(t))) return null;
+  return t === row.t ? row : { ...row, t };
+}

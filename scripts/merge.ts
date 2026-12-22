@@ -6,6 +6,7 @@
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { STORE } from "../src/lib/stores";
+import { tidy } from "../src/lib/tidy";
 import type { Row } from "../src/lib/types";
 
 const files = process.argv.slice(2);
@@ -17,7 +18,8 @@ files.forEach((file, n) => {
     if (!STORE.has(row.s)) continue;
     const copies = stores.get(row.s) ?? files.map(() => new Map<string, Row>());
     stores.set(row.s, copies);
-    copies[n].set(row.u, row);
+    const clean = tidy(row);
+    if (clean) copies[n].set(row.u, clean);
   }
 });
 

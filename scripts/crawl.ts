@@ -10,6 +10,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { decode, extractPage, parseAmount, sitemapLinks, titleFromSlug } from "../src/lib/extract";
 import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
 import { isUsed } from "../src/lib/match";
+import { tidy } from "../src/lib/tidy";
 import { SHOPS } from "../src/lib/shops";
 import type { Row } from "../src/lib/types";
 
@@ -422,7 +423,7 @@ async function readStore(id: string) {
   const old = catalog.get(id) ?? [];
   const before = new Map(old.map((r) => [r.u, { p: r.p, at: r.at, h: r.h }]));
   try {
-    const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
+    const rows = (FEEDS[id] ? await FEEDS[id]() : await pages(id, old)).flatMap((r) => tidy(r) ?? []);
     if (!rows.length) throw new Error("no items");
     for (const r of rows) {
       if (r.d) continue;

@@ -263,7 +263,6 @@ const LIST: Line[] = [
   ["greenbarbakery", "Green Bar Bakery", "greenbarbakery.com", "woo", "sweets"],
   ["greypc", "Grey PC", "greypc.net", "woo", "computers"],
   ["gulfproshop", "Gulf Pro Shop", "gulfproshop.com", "shopify", "tools"],
-  ["gulfsmartzone", "Gulf Smart Zone", "gulfsmartzone.com", "shopify", "electronics"],
   ["gvven", "Gvven", "gvven.com", "shopify", "clothes"],
   ["halaperfumesbh", "Hala Perfumes", "halaperfumesbh.com", "shopify", "perfume"],
   ["hamdanperfume", "Hamdan Perfumes", "hamdanperfume.com", "woo", "perfume"],

@@ -9,7 +9,7 @@ const ACCESSORY = new Set(
 
 /** Words that only mean "accessory" when the search is for a device or for shoes. */
 const DEVICE_EXTRA = new Set(
-  "bag bags backpack controller controllers dualsense headset headphones game games stand stands grip grips film skin skins band bands remote organizer cleaner cleaning cooler cooling fan keyboard mouse battery stick tray filter filters toy socks insoles laces trolley station faceplate faceplates portal earbuds earphones".split(" "),
+  "bag bags backpack controller controllers dualsense headset headphones game games stand stands grip grips film skin skins band bands remote organizer cleaner cleaning cooler cooling fan keyboard mouse battery stick tray filter filters toy socks insoles laces trolley station faceplate faceplates portal earbuds earphones earphone headphone wrap wraps toploader briefcase satchel messenger cord repair services support tote".split(" "),
 );
 const SHOES = /^(shoe|shoes|sneakers|trainers)$/;
 const SHOE_EXTRA = new Set("bag bags socks insoles insole laces lace cleaner cleaning rack cabinet box spikes".split(" "));
@@ -24,12 +24,46 @@ const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-
  * Only words that are products on their own, and never a description, belong here.
  */
 const HEAD = new Set(
-  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad".split(" "),
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad bit bits wipes cookbook chuck extension sticker stickers".split(" "),
 );
 
 const CLEANING = /^(clean.*|vacuum|vacuums|steam|robot|washer|mop|dyson|bissell)$/;
 const TOY = /^(toy|toys|playset|pretend|doll|dolls|dollhouse|collectable)$/;
 const HOUSEHOLD = /^(refrigerator|washing|oven|microwave|kitchen|sofa|bed|wardrobe|laptop|phone|car|cars|vacuum|iron|blender|coffee|freezer|dishwasher)$/;
+
+/** Someone who types only "PS5" wants the console. Games and controllers for it come after. */
+const CONSOLE_ONLY = new Set("ps5 ps4 ps3 playstation sony xbox series x s one microsoft nintendo switch 2 lite oled pro slim digital disc standard edition version console jailbreak and light neon joy con middle east 7inch game".split(" "));
+function isConsole(title: string[]): boolean {
+  const at = title.findIndex((w) => CONSOLE.test(w) && w !== "console");
+  if (at > 4) return false;
+  if (title.includes("console") || title[at - 1] === "جهاز") return true;
+  if (title.every((w) => CONSOLE_ONLY.has(w) || COLOURS.has(w) || SIZE.test(w))) return true;
+  return at <= 2 && title.slice(at + 1, at + 5).some((w) => /^(slim|digital|disc|standard|oled|lite|bundle|\d+(gb|tb))$/.test(w));
+}
+
+const COMPUTER = /^(\d+(gb|tb)|laptop|intel|amd|ryzen|core|celeron|pentium|ultrabook|gaming|windows|macbook|chromebook|hp|dell|lenovo|asus|acer|msi|huawei|samsung|microsoft|ssd|ram|ddr\d?|sodimm)$/;
+const SCENT = /^(edp|edt|parfum|cologne|extrait|set|gift)$/;
+const NOT_SCENT = /^(cream|lotion|shampoo|conditioner|gel|soap|wash|candle|candles|freshener|diffuser|deodorant|sticker|balm|kit|powder|atomizer|beads)$/;
+const FOOD = /^(coffee|tea|milk|honey|chocolate|sugar|rice|dates|vanilla|saffron)$/;
+const NOT_FOOD = /^(mask|serum|lotion|shampoo|conditioner|soap|scrub|candle|candles|perfume|edp|edt|cleanser|toner|sunscreen|lipstick|sticker|stickers|skin|face|facial|hand|foot|hair|nail|body|toothpaste|tooth|book|pin|toy|dress|shirt|tshirt)$/;
+const FURNITURE = /^(bed|beds|sofa|mattress|chair|blanket)$/;
+const PET = /^(cat|cats|dog|dogs|puppy|kitten|kittens|pet|pets|hamster|rabbit|bird)$/;
+const NOT_JEWELLERY = /^(hair|swim|key|curtain|napkin|gym|teething|phone|light|binder|sealing|rubber|piston)$/;
+
+/** Words from another part of the shop: coffee face masks for "coffee", paper notebooks for "laptop". */
+function otherShelf(query: string[], title: string[]): boolean {
+  const wants = (re: RegExp) => query.some((w) => re.test(w));
+  const has = (re: RegExp) => title.some((w) => re.test(w));
+  if (query.includes("laptop") && title.includes("notebook") && !has(COMPUTER)) return true;
+  if (query.includes("perfume") && has(NOT_SCENT) && !wants(NOT_SCENT) && !has(SCENT)) return true;
+  if (query.includes("iphone") && !query.includes("airpods") && title.includes("airpods")) return true;
+  if (wants(DEVICE) && !query.includes("repair") && title.includes("repair")) return true;
+  if (query.includes("laptop") && !query.includes("ram") && title.includes("ram") && title.indexOf("ram") < title.indexOf("laptop") && !has(/^(intel|core|ryzen|amd|celeron|inch|\d+(\.\d+)?inch|i[3579])$/)) return true;
+  if (query.includes("printer") && has(/^(toner|cartridge|cartridges|ribbon)$/) && !wants(/^(toner|cartridge|cartridges|ribbon)$/) && !has(/^(wireless|wifi|duplex|scan|scanner|copy)$/)) return true;
+  if (query.every((w) => FOOD.test(w)) && has(NOT_FOOD)) return true;
+  if (wants(FURNITURE) && !wants(PET) && has(PET)) return true;
+  return wants(/^rings?$/) && !wants(NOT_JEWELLERY) && has(NOT_JEWELLERY);
+}
 
 /** Words that turn a model into a different model. */
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
@@ -90,6 +124,11 @@ export function judge(query: string[], title: string[]): Verdict {
     if ((stop < 0 ? next : next.slice(0, stop)).some((w) => HEAD.has(w) && !wanted.has(w))) return { tier: "related", reason: "accessory" };
   }
 
+  // Arabic names start with the thing itself: "paper for the air fryer", "wipes for the abaya".
+  if (!wanted.has(title[0]) && /^(paper|wipes|sticker|book)$/.test(title[0]) && title.some((w) => /[\u0600-\u06ff]/.test(w))) return { tier: "related", reason: "accessory" };
+  if (otherShelf(query, title)) return { tier: "related", reason: "department" };
+  if (forConsole && query.every((w) => CONSOLE_ONLY.has(w) || COLOURS.has(w) || SIZE.test(w)) && !isConsole(title)) return { tier: "related", reason: "accessory" };
+
   // Cleaning products and toy versions of household things.
   if (!query.some((w) => CLEANING.test(w)) && title.some((w) => w === "cleaner" || w === "refresher") && !title.some((w) => CLEANING.test(w) && w !== "cleaner")) return { tier: "related", reason: "accessory" };
   if (query.some((w) => HOUSEHOLD.test(w)) && !query.some((w) => TOY.test(w)) && title.some((w) => TOY.test(w))) return { tier: "related", reason: "department" };
@@ -114,10 +153,11 @@ export function judge(query: string[], title: string[]): Verdict {
 
 /**
  * The price below which an exact match looks wrong. A phone at a tenth of the usual price is
- * nearly always a case, a deposit or a typing mistake. Needs a model search and enough prices to compare.
+ * nearly always a case, a deposit or a typing mistake. Needs a model or a brand that is never cheap, and enough prices to compare.
  */
 export function tooLow(query: string[], prices: number[]): number {
-  if (prices.length < 4 || !query.some((w) => MODEL.test(w) && !SIZE.test(w))) return 0;
+  const known = query.some((w) => (MODEL.test(w) && !SIZE.test(w)) || /^(iphone|ipad|macbook|airpods|dyson)$/.test(w)) || (query.includes("apple") && query.includes("watch"));
+  if (prices.length < 4 || !known) return 0;
   const sorted = [...prices].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] * 0.25;
 }

@@ -156,6 +156,35 @@ describe("things that only mention the product", () => {
     expect(tier("running shoes", "Run Active Grip Men's Running Shoes")).toBe("match");
   });
 
+  it("answers a console search with consoles, then the games", () => {
+    expect(tier("ps5", "Spider-Man 2 PS5")).toBe("related");
+    expect(tier("playstation 5", "EA SPORTS FC 26 Standard Edition PS5")).toBe("related");
+    expect(tier("ps5 games", "Spider-Man 2 PS5 Game")).toBe("match");
+    expect(tier("spiderman ps5", "Spiderman Remastered PS5")).toBe("match");
+    expect(tier("ps5", "PlayStation | PS5 Digital Edition bahrain")).toBe("match");
+    expect(tier("ps5 slim", "Sony, PS5, Digital Edition Slim")).toBe("match");
+    expect(tier("nintendo switch 2", "Nintendo Switch 2, Light Blue and Light Red")).toBe("match");
+    expect(tier("nintendo switch 2", "Nintendo Switch™ 2 Camera")).toBe("related");
+    expect(tier("nintendo switch 2", "Mario Kart World-Nintendo SWITCH-2")).toBe("related");
+    expect(tier("nintendo switch", "Nintendo Switch – OLED Model")).toBe("match");
+  });
+
+  it("keeps things from other shelves out", () => {
+    expect(tier("laptop", "Maxi Spiral Polypropylene 1 Subject Notebook")).toBe("related");
+    expect(tier("laptop", "Lenovo Notebook 14 Ryzen 5")).toBe("match");
+    expect(tier("perfume", "SADOER Perfume Luxury Moist Hand Cream")).toBe("related");
+    expect(tier("perfume", "Oud Perfume Gift Set with Shower Gel")).toBe("match");
+    expect(tier("قهوة", "SADOER Bubble Milk Tea Coffee & Vanilla Hand Cream")).toBe("related");
+    expect(tier("coffee", "Brazilian Coffee Beans 1/2 KG")).toBe("match");
+    expect(tier("mattress", "Puppy Cat Mattress Leoni")).toBe("related");
+    expect(tier("gold ring", "Gold Hair Rings Set")).toBe("related");
+    expect(tier("air fryer", "ورق قلاية هوائية دائري 16 سم – 50 حبة")).toBe("related");
+    expect(tier("abaya", "مناديل تنظيف العباية Abaya Cleaning Wipes")).toBe("related");
+    expect(tier("drill", "HSS drill bit 3.0mm diameter")).toBe("related");
+    expect(tier("ps5", "أغطية سيليكون لعصا التحكم PS5")).toBe("related");
+    expect(normalize("تعليقة سيارة معطرة")).not.toContain("perfume");
+  });
+
   it("reads Arabic with the definite article", () => {
     expect(normalize("الثلاجة")).toBe("refrigerator");
     expect(normalize("بروتين")).toBe("protein");

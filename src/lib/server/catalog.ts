@@ -341,4 +341,10 @@ export function suggest(ix: Index, q: string, limit = 7): string[] {
 }
 
 /** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. A product for 0.010 is a prize coupon. */
-export const plausible = (r: Pick<Row, "c" | "p">) => (r.p !== null && (r.p < 0.05 || (r.c === "car" && (r.p < 200 || r.p > 400_000))) ? null : r.p);
+export function plausible(r: Pick<Row, "t" | "c" | "p">): number | null {
+  if (r.p === null || r.p < 0.05) return null;
+  if (r.c === "car" && (r.p < 200 || r.p > 400_000)) return null;
+  // Solid gold at the price of a sandwich is a typing mistake.
+  if (r.p < 8 && /\b(?:18|21|22|24) ?k(?:t|arat)?\b/i.test(r.t) && /\bgold\b/i.test(r.t) && !/plat|fill|tone|dip|vermeil|colou?r|leaf|flake|cream|mask|serum|oil|ml\b/i.test(r.t)) return null;
+  return r.p;
+}
