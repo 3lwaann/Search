@@ -16,7 +16,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "crawl": "tsx scripts/crawl.ts"
+    "crawl": "tsx scripts/crawl.ts",
+    "onefile": "node scripts/copy-ocr.mjs && node scripts/onefile/build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/readex-pro": "^5.3.1",
@@ -34,6 +35,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.1",
     "tsx": "^4.23.16",

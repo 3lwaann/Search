@@ -1,0 +1,135 @@
+import "@fontsource-variable/readex-pro";
+import "@/app/globals.css";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import * as barcode from "@/app/api/barcode/route";
+import * as check from "@/app/api/check/route";
+import * as read from "@/app/api/read/route";
+import * as searchApi from "@/app/api/search/route";
+import * as suggest from "@/app/api/suggest/route";
+import ListPage from "@/app/list/page";
+import Home from "@/app/page";
+import SavedPage from "@/app/saved/page";
+import ScanPage from "@/app/scan/page";
+import SearchPage from "@/app/search/page";
+import StoresPage from "@/app/stores/page";
+import UsedPage from "@/app/used/page";
+import { Header } from "@/components/Header";
+import { LangProvider } from "@/components/Lang";
+import { translator, type Lang } from "@/lib/i18n";
+import { getIndex } from "@/lib/server/catalog";
+import { home } from "@/lib/server/home";
+import { unpacked } from "./packed";
+import { getLang } from "./swap/lang";
+import { here, listen, nav } from "./swap/navigation";
+import { setCatalogText } from "./swap/node";
+
+type Page = (p: { searchParams: Promise<Record<string, string>> }) => Promise<React.ReactNode>;
+const PAGES: Record<string, Page> = { "/": Home, "/search": SearchPage, "/used": UsedPage, "/list": ListPage, "/saved": SavedPage, "/scan": ScanPage, "/stores": StoresPage };
+
+// The site's own API answers inside the page.
+const API: Record<string, (req: Request) => Response | Promise<Response>> = {
+  "/api/search": searchApi.GET,
+  "/api/suggest": suggest.GET,
+  "/api/barcode": barcode.GET,
+  "/api/read": read.POST,
+  "/api/check": check.POST,
+};
+const web = window.fetch.bind(window);
+window.fetch = async (to, init) => {
+  if (typeof to !== "string" || !to.startsWith("/api/")) return web(to, init);
+  const { signal, ...rest } = init ?? {};
+  const res = await API[to.split("?")[0]](new Request(`https://in.this.page${to}`, rest));
+  signal?.throwIfAborted();
+  return res;
+};
+
+interface View { lang: Lang; page: React.ReactNode }
+
+async function view(): Promise<View> {
+  const [path, params] = here().split("?");
+  const { lang } = await getLang();
+  const page = await (PAGES[path] ?? Home)({ searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(params))) });
+  return { lang, page };
+}
+
+const places = new Map<string, number>();
+
+function App({ first }: { first: View }) {
+  const [now, setNow] = useState(first);
+  useEffect(() => {
+    let at = here();
+    const show = async () => {
+      const to = here();
+      const by = nav.by;
+      try {
+        const next = await view();
+        if (to !== here()) return;
+        flushSync(() => setNow(next));
+        at = to;
+        if (by !== "same") window.scrollTo(0, by === "back" ? (places.get(to) ?? 0) : 0);
+      } catch (e) {
+        if ((e as Error).message !== "redirect") throw e;
+      }
+    };
+    const remember = () => places.set(at, window.scrollY);
+    nav.refresh = () => {
+      nav.by = "same";
+      void show();
+    };
+    const stop = listen(() => void show());
+    window.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      stop();
+      window.removeEventListener("scroll", remember);
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = now.lang;
+    document.documentElement.dir = now.lang === "ar" ? "rtl" : "ltr";
+  }, [now.lang]);
+  const t = translator(now.lang);
+  return (
+    <LangProvider lang={now.lang}>
+      <a className="skip" href="#main">{t("skip")}</a>
+      <Header />
+      <main id="main">{now.page}</main>
+      <footer className="foot"><div className="wrap"><p>{t("footer")}</p></div></footer>
+    </LangProvider>
+  );
+}
+
+// Previews in a locked frame refuse to send forms, even forms that a script handles. So the page tells the script itself.
+const send = (e: Event, form: HTMLFormElement | null | undefined) => {
+  if (!form) return;
+  e.preventDefault();
+  form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+};
+document.addEventListener("click", (e) => {
+  const button = (e.target as Element).closest<HTMLButtonElement>("button[type=submit]");
+  if (button && !button.disabled) send(e, button.form);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing && e.target instanceof HTMLInputElement) send(e, e.target.form);
+});
+
+async function open() {
+  try {
+    history.scrollRestoration = "manual";
+  } catch {
+    // Not allowed in some previews.
+  }
+  setCatalogText(await unpacked("prices"));
+  // Let the opening screen show before the heavy work.
+  await new Promise((r) => setTimeout(r, 30));
+  getIndex();
+  setCatalogText("");
+  home();
+  const first = await view().catch(() => view());
+  createRoot(document.getElementById("app")!).render(<App first={first} />);
+}
+
+open().catch((e: Error) => {
+  document.getElementById("opening")!.textContent = `This browser could not open the prices (${e.message}). Try the newest Chrome, Edge, Safari or Firefox.`;
+});

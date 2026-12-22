@@ -10,6 +10,8 @@ export interface Page {
   status: number;
   body: string;
   headers: http.IncomingHttpHeaders;
+  /** The address that answered, after any redirects */
+  url: string;
 }
 
 export class PageError extends Error {
@@ -46,7 +48,7 @@ function once(url: string, timeoutMs: number): Promise<Page> {
             else if (encoding === "gzip") buf = gunzipSync(buf);
             else if (encoding === "deflate") buf = inflateSync(buf);
             if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
-            resolve({ status: res.statusCode ?? 0, body: buf.toString("utf8"), headers: res.headers });
+            resolve({ status: res.statusCode ?? 0, body: buf.toString("utf8"), headers: res.headers, url });
           } catch (e) {
             reject(e);
           }
