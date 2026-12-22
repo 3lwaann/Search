@@ -1,3 +1,4 @@
+import { SHOPS } from "./shops";
 import type { Region } from "./types";
 
 export type Access = "feed" | "pages" | "link";
@@ -53,6 +54,7 @@ export const STORES: Store[] = [
   { id: "gccauto", name: "GCC Auto Trader", home: "https://gccautotrader.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "sahara", name: "Sahara Motors", home: "https://www.saharamotorsbh.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "aldana", name: "Al Dana Cars", home: "https://aldanacars.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
+  ...SHOPS.map((x): Store => ({ id: x.id, name: x.name, home: x.home, region: "bahrain", kind: x.used ? "used" : "new", access: "feed", sells: x.sells, sellsAr: x.sellsAr })),
 
   // Not readable: these stores block or refuse bots, so we link to their search
   { id: "sharaf", name: "Sharaf DG", home: "https://bahrain.sharafdg.com", region: "bahrain", kind: "new", access: "link", sells: "Phones, computers, appliances", sellsAr: "هواتف وكمبيوتر وأجهزة", topics: ["phones", "computers", "home"], search: (q) => `https://bahrain.sharafdg.com/?q=${enc(q)}&post_type=product` },

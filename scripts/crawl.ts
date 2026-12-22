@@ -1,6 +1,7 @@
 // Builds data/catalog.jsonl.gz from the stores that allow it.
 //   npm run crawl                      refresh every store
 //   npm run crawl -- extra kewalram    refresh only these
+//   npm run crawl -- shops             refresh only the small shops in src/lib/shops.ts
 //   PAGES=500 npm run crawl            read at most 500 product pages per store (default 400)
 // The crawler obeys robots.txt, opens at most two pages at a time per store, and skips stores that refuse it.
 
@@ -9,6 +10,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { decode, extractPage, parseAmount, sitemapLinks, titleFromSlug } from "../src/lib/extract";
 import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
 import { isUsed } from "../src/lib/match";
+import { SHOPS } from "../src/lib/shops";
 import type { Row } from "../src/lib/types";
 
 const FILE = process.env.CATALOG_FILE ?? "data/catalog.jsonl.gz";
@@ -93,7 +95,7 @@ interface WooItem {
 async function woo(s: string, origin: string): Promise<Row[]> {
   const list = async (query: string) => {
     const all: WooItem[] = [];
-    for (let page = 1; page <= 60; page++) {
+    for (let page = 1; page <= 200; page++) {
       const { body, headers } = await get(`${origin}/wp-json/wc/store/v1/products?per_page=100&page=${page}${query}`);
       all.push(...(JSON.parse(body) as WooItem[]));
       if (page >= Number(headers["x-wp-totalpages"] ?? 1)) break;
@@ -374,7 +376,19 @@ const FEEDS: Record<string, () => Promise<Row[]>> = {
   ishop: () => woo("ishop", "https://ishopbahrain.com"),
   myg: () => woo("myg", "https://myginternational.com"),
   computia: () => woo("computia", "https://computia.me"),
+  ...Object.fromEntries(SHOPS.map((x) => [x.id, () => shop(x)])),
 };
+
+async function shop({ id, home, feed, used }: (typeof SHOPS)[number]): Promise<Row[]> {
+  const rows = await (feed === "woo" ? woo : shopify)(id, home);
+  // These shops were picked because they sell in dinars. If that changes, their prices need a new look.
+  if (rows.some((r) => r.cur)) throw new Error(`prices are now in ${rows.find((r) => r.cur)!.cur}`);
+  for (const r of rows) {
+    if (used || /(used|pre-?owned|pre-?loved|refurbished)|مستعمل/i.test(r.c ?? "")) r.x = 1;
+    if (id === "shams") r.c = "car";
+  }
+  return rows;
+}
 
 const catalog = new Map<string, Row[]>();
 if (existsSync(FILE)) {
@@ -387,7 +401,11 @@ if (existsSync(FILE)) {
   }
 }
 
-function save() {
+let saved = 0;
+/** Packing the file takes seconds, so while stores are still being read it happens once a minute at most. */
+function save(final = false) {
+  if (!final && Date.now() - saved < 60_000) return;
+  saved = Date.now();
   mkdirSync("data", { recursive: true });
   const text = [...catalog.values()].flat().filter((r) => r.t || r.d).map((r) => JSON.stringify(r)).join("\n");
   writeFileSync(`${FILE}.tmp`, gzipSync(text, { level: 9 }));
@@ -395,26 +413,37 @@ function save() {
 }
 
 const asked = process.argv.slice(2);
-const ids = [...Object.keys(FEEDS), ...Object.keys(PAGE_STORES)].filter((id) => !asked.length || asked.includes(id));
-await Promise.all(
-  ids.map(async (id) => {
-    const old = catalog.get(id) ?? [];
-    const before = new Map(old.map((r) => [r.u, { p: r.p, at: r.at, h: r.h }]));
-    try {
-      const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
-      if (!rows.length) throw new Error("no items");
-      for (const r of rows) {
-        if (r.d) continue;
-        if (isUsed(r.t)) r.x = 1;
-        remember(r, before.get(r.u));
-      }
-      catalog.set(id, rows);
-      save();
-      console.log(`${id}: ${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
-    } catch (e) {
-      // Keep yesterday's items when a store is down.
-      console.log(`${id}: FAILED, kept ${old.length} old items. ${(e as Error).message}`);
+const wanted = (id: string) => !asked.length || asked.includes(id) || (asked.includes("shops") && SHOPS.some((x) => x.id === id));
+
+// One broken connection must not end a run that takes hours.
+process.on("uncaughtException", (e) => console.log(`lost a connection: ${e.message}`));
+
+async function readStore(id: string) {
+  const old = catalog.get(id) ?? [];
+  const before = new Map(old.map((r) => [r.u, { p: r.p, at: r.at, h: r.h }]));
+  try {
+    const rows = FEEDS[id] ? await FEEDS[id]() : await pages(id, old);
+    if (!rows.length) throw new Error("no items");
+    for (const r of rows) {
+      if (r.d) continue;
+      if (isUsed(r.t)) r.x = 1;
+      remember(r, before.get(r.u));
     }
+    catalog.set(id, rows);
+    save();
+    console.log(`${id}: ${rows.filter((r) => !r.d).length} items, ${rows.filter((r) => r.p !== null).length} with a price`);
+  } catch (e) {
+    // Keep yesterday's items when a store is down.
+    console.log(`${id}: FAILED, kept ${old.length} old items. ${(e as Error).message}`);
+  }
+}
+
+// Slow stores all run side by side. The many small feeds take turns, sixteen at a time.
+const feeds = Object.keys(FEEDS).filter(wanted);
+await Promise.all([
+  ...Object.keys(PAGE_STORES).filter(wanted).map(readStore),
+  ...Array.from({ length: 16 }, async () => {
+    for (let id = feeds.shift(); id; id = feeds.shift()) await readStore(id);
   }),
-);
-save();
+]);
+save(true);

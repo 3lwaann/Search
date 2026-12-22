@@ -9,12 +9,15 @@ on:
       pages:
         description: Product pages to read per store
         default: "9000"
+      stores:
+        description: Store ids to read, with spaces between them. "shops" means all small shops. Empty means every store.
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: crawl
+  group: crawl${{ inputs.stores && '-some' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -35,11 +38,17 @@ jobs:
             npx tsx scripts/merge.ts data/catalog.jsonl.gz /tmp/published.jsonl.gz
           fi
       - name: Read the stores
-        run: timeout 290m npm run crawl || test $? -eq 124
+        run: timeout 290m npm run crawl -- $STORES || test $? -eq 124
         env:
+          STORES: ${{ inputs.stores }}
           PAGES: ${{ inputs.pages || '9000' }}
       - name: Publish
         run: |
+          # Another run may have published in the meantime. For each item the last checked copy wins.
+          if git fetch --depth=1 origin catalog; then
+            git show FETCH_HEAD:catalog.jsonl.gz > /tmp/latest.jsonl.gz
+            npx tsx scripts/merge.ts data/catalog.jsonl.gz /tmp/latest.jsonl.gz
+          fi
           size=$(stat -c %s data/catalog.jsonl.gz)
           test "$size" -gt 500000
           mkdir out && cp data/catalog.jsonl.gz out/ && cd out
