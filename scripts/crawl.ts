@@ -161,6 +161,8 @@ interface PageStore {
   pages?: number;
   /** Most products to keep. Ones with a price are kept first, then the newest. */
   keep?: number;
+  /** Put in front of names, for shops that sell one brand and leave it out. */
+  brand?: string;
 }
 
 const nested = async (index: string, keep: RegExp) => sitemapLinks((await get(index)).body).filter((u) => keep.test(u));
@@ -220,6 +222,12 @@ const PAGE_STORES: Record<string, PageStore> = {
     row: (u) => ({ t: titleFromSlug(u.split("/").at(-1)!.replace(/-\d+$/, "")), c: "car" }),
     used: true,
   },
+  ikea: {
+    sitemaps: () => nested("https://www.ikea.com/sitemaps/sitemap.xml", /prod-en-BH_/),
+    row: (u) => { const m = /\/bh\/en\/p\/(.+)-s?\d{8}\/$/.exec(u); return m && { t: `IKEA ${titleFromSlug(m[1])}`, c: "home furniture" }; },
+    brand: "IKEA",
+    pages: 6000,
+  },
   mumzworld: {
     sitemaps: () => nested("https://www.mumzworld.com/media/sitemaps/bh-en/sitemap_index.xml", /sitemap_product_/),
     row: (u) => { const m = /\/bh-en\/([^/]+)$/.exec(u); return m && { t: titleFromSlug(m[1].replace(/(-[a-z]*\d[a-z\d]{4,}|-config)+$/, "")), c: "baby toys" }; },
@@ -277,6 +285,12 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
       else rows.push({ s, u, ...first, p: null, ...(store.used ? { x: 1 as const } : {}) });
     }
   }
+  // Now and then a store hands out only part of its list. Then the items we know stay.
+  const listed = new Set(rows.map((r) => r.u));
+  if (listed.size < old.length * 0.7) {
+    console.log(`  ${s}: short list, ${listed.size} items, kept the ${old.length} known ones`);
+    rows.push(...old.filter((r) => !listed.has(r.u)));
+  }
   let unique = [...new Map(rows.map((r) => [r.u, r])).values()];
   if (store.keep && unique.length > store.keep) {
     const read = unique.filter((r) => r.at);
@@ -299,7 +313,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
         const page = extractPage((await get(r.u)).body);
         failures = 0;
         if (page.rental) gone.add(r.u);
-        else apply(r, page);
+        else apply(r, page, store.brand);
       } catch (e) {
         const status = e instanceof PageError ? e.status : 0;
         if (status === 404 || status === 410) gone.add(r.u);
@@ -316,8 +330,9 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   return unique.filter((r) => !gone.has(r.u) && r.t);
 }
 
-function apply(r: Row, page: ReturnType<typeof extractPage>) {
+function apply(r: Row, page: ReturnType<typeof extractPage>, brand?: string) {
   if (page.title) r.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ in Bahrain \| Mumzworld$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  if (page.title && brand && !r.t.startsWith(brand)) r.t = `${brand} ${r.t}`;
   r.p = page.price && Math.round(page.price * 1000) / 1000;
   if (page.currency && page.currency !== "BHD") r.cur = page.currency;
   if (page.was) r.o = page.was;
