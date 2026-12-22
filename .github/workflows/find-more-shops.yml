@@ -1,0 +1,78 @@
+# Looks for shops that sell to Bahrain among every site Common Crawl has seen, and publishes them
+# as more-shops-found.json.gz on the "catalog" branch. Run it by hand now and then.
+name: Find more shops
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: find-more-shops
+
+jobs:
+  addresses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/find-addresses.sh /tmp/addresses
+      - run: npx tsx scripts/find-shopify.ts /tmp/addresses/bahrain.txt /tmp/addresses/gulf.txt /tmp/addresses.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: addresses
+          path: /tmp/addresses.tsv
+  look:
+    needs: addresses
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: addresses
+          path: /tmp
+      - run: npx tsx scripts/find-shops.ts /tmp/addresses.tsv /tmp/found-${{ matrix.part }}.json ${{ matrix.part }}/8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: found-${{ matrix.part }}
+          path: /tmp/found-${{ matrix.part }}.json
+  publish:
+    needs: look
+    if: always() && needs.addresses.result != 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: found-*
+          path: /tmp/found
+          merge-multiple: true
+      - run: jq -s 'add' /tmp/found/*.json | gzip -9 > /tmp/more-shops-found.json.gz
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3; do
+            git fetch --depth=1 origin catalog
+            git checkout -qf --detach FETCH_HEAD
+            cp /tmp/more-shops-found.json.gz .
+            git add more-shops-found.json.gz && git commit -qm "More shops found $(date -u +%F)"
+            git push -q origin HEAD:catalog && exit 0
+          done
+          exit 1
