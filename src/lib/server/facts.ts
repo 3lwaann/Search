@@ -28,6 +28,9 @@ const BRANDS = ["Toyota", "Nissan", "Lexus", "Honda", "Mercedes", "BMW", "Ford",
 /** Names most people know. A price cut on one of these says something. */
 const KNOWN = /\b(apple|iphone|ipad|macbook|airpods|samsung|galaxy|sony|playstation|xbox|nintendo|bose|jbl|dyson|philips|lg|hp|dell|lenovo|asus|acer|canon|nikon|gopro|dji|garmin|fitbit|huawei|xiaomi|anker|logitech|razer|nike|adidas|puma|new balance|skechers|crocs|casio|seiko|citizen|fossil|swarovski|tefal|kenwood|delonghi|nespresso|braun|moulinex|kitchenaid|ninja|lego|barbie|samsonite|american tourister|ray-?ban|oakley|marshall|harman|nutribullet)\b/i;
 
+/** Parts and extras of known things. A charger for a ThinkPad is not a deal on a ThinkPad. */
+const EXTRA = /\b(?:adapt[eo]rs?|chargers?|cables?|cases?|covers?|batter(?:y|ies)|straps?|protectors?|replacement|spare|compatible|genuine|refill|toner|ink)\b/i;
+
 /** Takes one item from each store in turn, so the first screen shows a bit of everything. */
 function turns(list: Hit[]): Hit[] {
   const round = new Map<string, number>();
@@ -77,11 +80,15 @@ export function facts(rows: Row[]): Facts {
     if (r.x === 1) {
       usedCount++;
       if (r.c === "car") for (const b of brandWords) if (b.re.test(r.t)) brands.set(b.name, (brands.get(b.name) ?? 0) + 1);
-      if (r.p !== null && r.i && r.k !== 0) (r.c === "car" ? cars : used).push(toHit(r, i));
+      if (r.p !== null && r.i && r.k !== 0) {
+        if (r.c === "car") cars.push(toHit(r, i));
+        // Things to pick up here, from names people know.
+        else if (STORE.get(r.s)?.region === "bahrain" && r.p >= 15 && r.p <= 1500 && KNOWN.test(r.t) && !EXTRA.test(r.t)) used.push(toHit(r, i));
+      }
     } else if (r.o && r.p !== null && r.i && r.k !== 0 && r.at && STORE.get(r.s)?.region === "bahrain") {
       const off = 1 - r.p / r.o;
       // A cut over 70% is usually an old price typed wrong. Prices most people would pay are the ones worth showing.
-      if (off >= 0.25 && off <= 0.7 && r.p >= 10 && r.p <= 400 && KNOWN.test(r.t)) cuts.push(toHit(r, i));
+      if (off >= 0.25 && off <= 0.7 && r.p >= 10 && r.p <= 400 && KNOWN.test(r.t) && !EXTRA.test(r.t)) cuts.push(toHit(r, i));
     }
   });
 

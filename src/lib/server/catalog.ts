@@ -348,6 +348,16 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     hits.splice(0, hits.length, ...stay);
   }
 
+  // Fifteen millilitres out of a big bottle are a try, not the perfume.
+  if (!kept.some((w) => TRY.test(w))) {
+    const ml = (h: Found) => ix.words(h.i).reduce((n, w) => Math.max(n, Number(/^(\d+(?:\.\d+)?)ml$/.exec(w)?.[1] ?? 0)), 0);
+    const tries = new Set(hits.filter((h) => { const n = ml(h); return n > 0 && n <= 15 && !ix.words(h.i).some((w) => SMALL_BY_NATURE.test(w)); }));
+    if (tries.size && hits.filter((h) => ml(h) >= 40).length >= 3) {
+      for (const h of tries) related.push({ ...h, tier: "related", reason: "part" });
+      hits.splice(0, hits.length, ...hits.filter((h) => !tries.has(h)));
+    }
+  }
+
   // What a thing costs in Bahrain says best which prices are too low to be true. Ten thousand case shops abroad do not.
   const stocked = hits.filter((h) => h.inStock);
   const local = stocked.filter((h) => near(h.store) === "bahrain");
@@ -407,6 +417,11 @@ function collapse(ix: Index, hits: Found[]): Found[] {
   }
   return out;
 }
+
+/** Someone who asks for a size, or for a small one, gets it. */
+const TRY = /^(\d+ml|decants?|samples?|mini|travel|vials?|testers?|oils?|roll|rollon|attar)$/;
+/** Sold in a few millilitres everywhere */
+const SMALL_BY_NATURE = /^(oils?|attar|roll|rollon|cpo|serum|mascara|eyeliner|liner|polish|lip|lipstick|gloss|tint|drops?|glue|nail|concealer|primer|lash|brow|eye|set|pack|pieces|\d+x|x)$/;
 
 /** Higher when the searched words come early and fill more of the title. */
 function score(query: string[], title: string[]): number {

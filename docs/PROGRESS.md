@@ -11,6 +11,9 @@
 - New look: white, photo first, one accent, moving pages. See DESIGN.md
 - Everyday searches ("fridge", "tv", "كنب") show the thing itself first. Lowest believable prices and look-alike names are in `src/lib/kinds.ts`
 - Scanner reads names and barcodes by itself while the camera is on, with light and zoom where the phone has them
+- Common searches are prepared with a photo and a price (`src/lib/popular.ts` and names taken from Bahrain shops). Arabic and English open with the same thing
+- Typing mistakes are read by sound and by keyboard distance (`src/lib/text.ts`)
+- Shops with their own system are read from the page lists they name in robots.txt (`OWN_SHOPS`). The "Find shops" action finds them: Jarir, Boutiqaat, Mamas & Papas, GCC Gamers and others
 - Quick size filters, voice search, recent searches, optional eBay results
 
 ## Next
@@ -23,7 +26,8 @@
 - FridayMarket and Labeb refuse crawlers in robots.txt, so they are links only
 - Shopkees sells to Bahrain in UAE dirhams, so the crawler reads the currency from each Shopify home page
 - Matalan tells search engines "in stock" for sold out items, so its own stock value is used
-- Boutiqaat and Ansar Gallery load prices by script, and adidas, Muji, BOLO, REDTAG, bfab and Bahrain Tyres refuse bots, so they are links only
+- Ansar Gallery and Bahrain Electronics load prices by script. adidas, Muji, BOLO, REDTAG, bfab, Bahrain Tyres, RimRubber, Petzone, Hassan's and Virgin Megastore refuse bots, so they are links only or left out
+- Boutiqaat pages without a price are sold out, so they are skipped for three weeks
 - Bahrain adds 10% VAT to imports
 - The index is 169 MB and the whole server function 180 MB. Free hosting allows 250 MB
 - `out/sadaf.html` holds only Bahrain and hand-picked stores, or a phone could not open it

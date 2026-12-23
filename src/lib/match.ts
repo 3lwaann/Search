@@ -185,6 +185,8 @@ export function judge(query: string[], title: string[]): Verdict {
   return { tier: "match" };
 }
 
+const FAMOUS = /^(chanel|dior|creed|ford|gucci|armani|versace|ysl|laurent|hermes|prada|burberry|cartier|rolex|omega|tissot|givenchy|lancome|valentino|montblanc|kurkdjian|baccarat|sauvage|aventus|amouage|jordan|ray|ban|oakley)$/;
+
 /**
  * The price below which an exact match looks wrong. A phone at a tenth of the usual price is
  * nearly always a case, a deposit or a typing mistake. Needs a model or a brand that is never cheap, and enough prices to compare.
@@ -192,8 +194,11 @@ export function judge(query: string[], title: string[]): Verdict {
 export function tooLow(query: string[], prices: number[], used = false): number {
   const model = query.some((w) => MODEL.test(w) && !SIZE.test(w));
   const known = model || query.some((w) => /^(iphone|ipad|macbook|airpods|dyson)$/.test(w)) || (query.includes("apple") && query.includes("watch"));
-  if (prices.length < 4 || !known) return 0;
+  if (prices.length < 4) return 0;
   const sorted = [...prices].sort((a, b) => a - b);
+  const at = (part: number) => sorted[Math.floor(sorted.length * part)];
+  // When shops agree on the price of a famous name, one at a tenth of it is not the same thing. A desk can cost anything.
+  if (!known) return !used && prices.length >= 8 && query.length > 1 && query.some((w) => FAMOUS.test(w)) && at(0.75) < at(0.25) * 2.5 ? at(0.5) * 0.1 : 0;
   // "Used iPhone" is anything from a ten-year-old one to this year's.
   return sorted[Math.floor(sorted.length / 2)] * (used && !model ? 0.1 : 0.25);
 }

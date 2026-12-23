@@ -96,3 +96,14 @@ describe("in a full search", () => {
     ["keyboard", "Logitech MK220 Keyboard with Mouse"],
   ])("answers %s with %s", (q, title) => expect(isNamesake(queryWords(q), normalize(title).split(" "))).toBe(false));
 });
+
+describe("small tries of perfume", () => {
+  const row = (t: string, p: number, i: number): Row => ({ s: "jalila", u: `https://x.bh/${i}`, t, p, k: 1 });
+  const shop = buildIndex([row("Lattafa Khamrah, 3ml", 1.1, 1), row("Lattafa Khamrah EDP 100ml", 9, 2), row("Lattafa Khamrah Qahwa 100 ml", 10, 3), row("Khamrah by Lattafa 100ML", 11, 4)]);
+  it("come after the bottle", () => {
+    expect(search(shop, "lattafa khamrah").hits[0].price).toBe(9);
+  });
+  it("come first for someone who asks for them", () => {
+    expect(search(shop, "lattafa khamrah 3ml").hits[0].price).toBe(1.1);
+  });
+});
