@@ -36,3 +36,7 @@ describe("oneTypo", () => {
     expect(oneTypo("nike", "nike")).toBe(false);
   });
 });
+
+describe("letters written in Arabic", () => {
+  it.each([["سامسونج اس 25", "samsung s25"], ["جالكسي اس 25 الترا", "galaxy s25 ultra"], ["سامسونج ايه 56", "samsung a56"], ["ماك بوك اير ام 4", "macbook air m4"], ["بي ام دبليو اكس 5", "bmw x5"], ["galaxy s 25", "galaxy s25"], ["كور اي 5", "core i5"]])("%s is %s", (from, to) => expect(normalize(from)).toBe(to));
+});

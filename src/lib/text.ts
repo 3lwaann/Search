@@ -3,6 +3,9 @@
 import { PHRASES_AR } from "./popular";
 
 const ARABIC: [RegExp, string][] = [
+  [/كور [اإأ]ي ?(?=[3579](?!\d))/g, "core i"],
+  // Letters are written by their names: "اس 25" is S25, "ام 4" is M4 and "اكس 5" is X5.
+  [/(?<![\u0600-\u06ff])[اإأ]س ?(?=\d)/g, " s"], [/(?<![\u0600-\u06ff])[اإأ]يه ?(?=\d)/g, " a"], [/(?<![\u0600-\u06ff])[اإأ]م ?(?=\d)/g, " m"], [/(?<![\u0600-\u06ff])[اإأ]كس ?(?=\d)/g, " x"], [/(?<![\u0600-\u06ff])كيو ?(?=\d)/g, " q"],
   // "للبلايستيشن" is "for the PlayStation", so it is something else that goes with one.
   [/(^|[^\u0600-\u06ff])لل(?=[\u0600-\u06ff]{4})/g, "$1 for "],
   [/(?:جهاز |مشغل )?تحكم عن بعد|ريموت/g, " remote "],
@@ -254,6 +257,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bnote ?books?\b/g, "notebook"],
   [/\bnew balance\b/g, "newbalance"],
   [/\bgraphic cards?\b/g, "graphics card"],
+  [/\b(galaxy|samsung) ([asm]) (\d\d)\b/g, "$1 $2$3"],
 ];
 
 const UNITS = "gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz";
@@ -279,7 +283,7 @@ function plain(s: string): string {
 
 const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
 /** One quick look that rules out most titles before the list of phrases is tried. */
-const PHRASE_HINT = /play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
+const PHRASE_HINT = /(?:galaxy|samsung) [asm] \d|play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
 
 export function normalize(input: string): string {
   let s = input.toLowerCase();
@@ -302,6 +306,11 @@ export function words(input: string): string[] {
   return n ? n.split(" ") : [];
 }
 
+/** Samsung's phones */
+const GALAXY = /^(s[12]\d|a[0-7]\d|m\d\d|note\d*|fold\d?|flip\d?)$/;
+/** Things sold by how much they can store */
+const HAS_MEMORY = /^(iphone|ipad|macbook|galaxy|samsung|pixel|phone|smartphone|mobile|laptop|tablet|xiaomi|redmi|poco|honor|huawei|oppo|vivo|realme|oneplus|infinix|tecno|nothing|motorola|ssd|usb|memory|microsd|surface|ps\d|xbox|switch)$/;
+
 /** Words that matter in a search. Falls back to every word if all of them are filler. */
 export function queryWords(q: string): string[] {
   const all = [...new Set(words(q))].slice(0, 12);
@@ -315,6 +324,16 @@ export function queryWords(q: string): string[] {
   // "Split AC 1.5 ton" is an air conditioner. An "AC adapter" is not.
   const ac = list.indexOf("ac");
   if (ac >= 0 && !list.some((w) => /^(adapters?|adaptors?|chargers?|dc|power|motor|car|cable|plug|dryer|wifi|router)$/.test(w))) list.splice(ac, 1, ...["air", "conditioner"].filter((w) => !list.includes(w)));
+  // "Samsung S24" and "S24 Ultra" are Galaxy phones, and "17 Pro Max" is an iPhone.
+  if (list.some((w) => GALAXY.test(w)) && !list.includes("tv")) {
+    const maker = list.indexOf("samsung");
+    if (list.includes("galaxy")) list.splice(maker, maker < 0 ? 0 : 1);
+    else if (maker >= 0) list[maker] = "galaxy";
+    else if (/^s2\d$/.test(list[0]) && list.some((w) => /^(ultra|plus|fe|\d+gb)$/.test(w))) list.unshift("galaxy");
+  }
+  if (/^1[1-9]$/.test(list[0]) && list[1] === "pro" && (list.length === 2 || list[2] === "max" || /^\d+(gb|tb)?$/.test(list[2]))) list.unshift("iphone");
+  // "iPhone 17 256" means 256GB. A size that is written out stays as it is.
+  if (list.some((w) => HAS_MEMORY.test(w)) && !list.some((w) => /^\d+(gb|tb)$/.test(w))) list.splice(0, list.length, ...list.map((w) => (/^(64|128|256|512)$/.test(w) ? `${w}gb` : w)));
   // "Samsung TV 55" means 55 inches.
   const sized = list.some((w) => w === "tv" || w === "screen" || w === "monitor") && !list.some((w) => w.endsWith("inch"));
   return sized ? list.map((w) => (/^(2\d|[3-9]\d|1[01]\d)$/.test(w) ? `${w}inch` : w)) : list;

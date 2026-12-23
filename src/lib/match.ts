@@ -132,7 +132,9 @@ export function judge(query: string[], title: string[]): Verdict {
   if (!wantsExtra && goesWith > 0) {
     // A cable for iPhone names the brand first, so for devices only the device word counts.
     const device = query.filter((w) => DEVICE.test(w) || w === "airpods");
-    if ((device.length ? device : query).every((w) => title.indexOf(w) > goesWith)) return { tier: "related", reason: "accessory" };
+    // Without the word Galaxy, "for Samsung Z Fold" is still for a Galaxy.
+    const at = (w: string) => title.indexOf(w === "galaxy" && !title.includes(w) ? "samsung" : w);
+    if ((device.length ? device : query).every((w) => at(w) > goesWith)) return { tier: "related", reason: "accessory" };
   }
   // "شاشة ايباد" is a spare screen for an iPad.
   if (forDevice && !wantsExtra && !wanted.has("tv") && !wanted.has("screen") && /^(screen|battery|protector)$/.test(title[0])) return { tier: "related", reason: "accessory" };
@@ -210,6 +212,9 @@ export const tooLowForCar = (title: string[], price: number, usual: number) => p
 export function usualPrice(prices: number[]): number {
   return prices.length < 6 ? 0 : [...prices].sort((a, b) => a - b)[Math.floor(prices.length / 2)];
 }
+
+/** Something a product can come in: a size, or a colour */
+export const isChoice = (w: string) => SIZE.test(w) || COLOURS.has(w);
 
 const COLOURS = new Set(
   "black white silver gold blue green red pink purple orange yellow grey gray graphite titanium natural desert midnight starlight cosmic deep sage lavender mist brown beige navy violet burgundy cream ivory teal turquoise jet icy silverblue bronze copper rose light dark sky space whitesilver".split(" "),

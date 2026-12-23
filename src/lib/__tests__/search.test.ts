@@ -227,3 +227,35 @@ describe("things that only mention the product", () => {
     expect(normalize("جالكسي الترا")).toBe("galaxy ultra");
   });
 });
+
+describe("words that do not fit together", () => {
+  const row = (t: string, i: number): Row => ({ s: "extra", u: `https://a.example/${i}`, t, p: 400 + i, k: 1, at: 1 });
+  const shop = buildIndex([
+    ...["12", "14", "15"].map((n, i) => row(`iPhone ${n} Pro Max, 256, Silver`, i)),
+    row("iPhone 14 Pro Max 128GB Purple", 5),
+    row("Apple iPhone 17 Pro Max 256GB Silver", 6),
+    row("Apple iPhone 17 Pro Max 512GB Blue", 7),
+  ]);
+  const first = (q: string) => full(shop, find(shop, q).hits[0]).title;
+  it("reads 256 as a size next to a phone", () => {
+    expect(first("iphone 17 pro max 256")).toBe("Apple iPhone 17 Pro Max 256GB Silver");
+    expect(first("iphone 15 pro max 256gb")).toBe("iPhone 15 Pro Max, 256, Silver");
+    expect(queryWords("windsor newton 256 brush")).toContain("256");
+  });
+  it("gives up the colour before the model", () => {
+    expect(first("iphone 17 pro max purple")).toContain("iPhone 17 Pro Max");
+    expect(find(shop, "iphone 17 pro max purple").ignored).toEqual(["purple"]);
+  });
+  it("shows the model when nobody has that size", () => {
+    const r = find(shop, "iphone 17 pro max 2tb");
+    expect(full(shop, r.hits[0]).title).toContain("iPhone 17 Pro Max");
+    expect(r.ignored).toEqual(["2tb"]);
+  });
+  it.each([["samsung s24 ultra", "galaxy s24 ultra"], ["s25 ultra 512", "galaxy s25 ultra 512gb"], ["17 pro max", "iphone 17 pro max"], ["17 pro 256gb", "iphone 17 pro 256gb"], ["samsung tv", "samsung tv"], ["samsung galaxy a56", "galaxy a56"], ["17 pro tools", "17 pro tools"]])("%s is %s", (q, all) => expect(queryWords(q).join(" ")).toBe(all));
+});
+
+describe("Samsung phones", () => {
+  const row = (t: string, i: number, p: number): Row => ({ s: "extra", u: `https://a.example/${i}`, t, p, k: 1, at: 1 });
+  const shop = buildIndex([row("Samsung Galaxy S24, 5G, 128GB", 1, 229), row("Samsung S24 256GB", 2, 240), row("Samsung Galaxy S24, Vegan Leather Case, Black", 3, 10), row("Green Lion Samsung S24 Crystal Clear Case", 4, 3), row("Smartix Magnetic Bundle for Samsung S24", 5, 9)]);
+  it.each(["samsung galaxy s24", "samsung s24", "galaxy s24"])("%s is the phone, not a case", (q) => expect(find(shop, q).hits.map((h) => h.price)).toEqual([229, 240]));
+});

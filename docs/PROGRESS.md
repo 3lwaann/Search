@@ -12,6 +12,8 @@
 - Everyday searches ("fridge", "tv", "كنب") show the thing itself first. Lowest believable prices and look-alike names are in `src/lib/kinds.ts`
 - Scanner reads names and barcodes by itself while the camera is on, with light and zoom where the phone has them
 - Common searches are prepared with a photo and a price (`src/lib/popular.ts` and names taken from Bahrain shops). Arabic and English open with the same thing
+- "iPhone 17 256", "Samsung S24", "17 Pro Max" and "اس 25" are read the way people mean them. When words do not fit together the size or the colour is given up first, never the model
+- A whole search typed into the box is answered in the list with its price
 - Typing mistakes are read by sound and by keyboard distance (`src/lib/text.ts`)
 - Shops with their own system are read from the page lists they name in robots.txt (`OWN_SHOPS`). The "Find shops" action finds them: Jarir, Boutiqaat, Mamas & Papas, GCC Gamers and others
 - Quick size filters, voice search, recent searches, optional eBay results

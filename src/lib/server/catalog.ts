@@ -7,11 +7,11 @@ import { STORE } from "../stores";
 import { arabicTypo, normalize, queryWords, slip, sound, twoTypos } from "../text";
 import { setRates, type Rates } from "../money";
 import { facts, type Facts } from "./facts";
-import { complete, type Phrase } from "./phrases";
+import { complete, LOOSE, type Phrase } from "./phrases";
 import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
-import { MAKER, changesModel, isUsed, judge, onlyLooksUsed, sameProductKey, SHOE_MODELS, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
+import { MAKER, changesModel, isChoice, isUsed, judge, onlyLooksUsed, sameProductKey, SHOE_MODELS, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row, Tier } from "../types";
 
 export { toHit } from "./hit";
@@ -80,6 +80,9 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
   if (one && ix.count(one)) out.add(one);
   if (ix.count(`${w}s`) && !/\d/.test(w)) out.add(`${w}s`);
   for (const other of SYNONYMS[w] ?? []) if (ix.count(other)) out.add(other);
+  // Some shops write only "256".
+  const bare = /^(64|128|256|512)gb$/.exec(w)?.[1];
+  if (bare && ix.count(bare)) out.add(bare);
   // Unfinished words, while typing: "samsu" finds samsung. Numbers must be exact.
   if (loose && !/\d/.test(w) && w.length >= 2) for (const p of prefixed(ix, w)) out.add(p);
   if (!out.size && !/\d/.test(w) && w.length >= 3) {
@@ -239,7 +242,16 @@ function respell(ix: Index, asked: string[], found: SearchResult, o: SearchOptio
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
   const all = respell(ix, asked, searchWords(ix, asked, o), o);
-  if (all.hits.length || all.unpriced.length || asked.length < 4 || asked.length > 8) return all;
+  if (all.hits.length || all.unpriced.length || asked.length > 8) return all;
+  // The model is here, but not in this size or colour.
+  const choices = asked.filter(isChoice);
+  if (choices.length && choices.length < asked.length && !o.stores?.length && o.min === undefined && o.max === undefined) {
+    for (const drop of [...choices.map((w) => [w]), choices]) {
+      const r = searchWords(ix, asked.filter((w) => !drop.includes(w)), o);
+      if (r.hits.length) return { ...r, ignored: [...r.ignored, ...drop] };
+    }
+  }
+  if (asked.length < 4) return all;
   // Too many words for any one title. Leave out the one word that brings back the most, but never a model number or a "Pro".
   let best = all;
   let left = "";
@@ -266,13 +278,17 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   terms.forEach((w, n) => {
     const { words, fixed } = expand(ix, w, n === terms.length - 1 && terms.length > 1 && !ix.count(w));
     if (maker && /^(shoes?|sneakers?|trainers)$/.test(w)) words.push(...maker.filter((m) => ix.count(m) && !terms.includes(m)));
+    // "Samsung S24 Ultra" without the word Galaxy is one as well.
+    if (w === "galaxy" && terms.length > 1 && !terms.includes("samsung") && ix.count("samsung")) words.push("samsung");
     if (!words.length) return ignored.push(w);
     finalWords.push(fixed ?? w);
     sets.push({ word: fixed ?? w, ids: union(ix, words), any: new Set(words) });
   });
   if (!sets.length) return { ...empty, ignored };
 
-  sets.sort((a, b) => a.ids.length - b.ids.length);
+  // When not all words fit together, the size or the colour goes first, then the model number, and the name goes last.
+  const rank = (w: string) => (isChoice(w) ? 2 : /\d/.test(w) ? 1 : 0);
+  sets.sort((a, b) => rank(a.word) - rank(b.word) || a.ids.length - b.ids.length);
   let ids = sets[0].ids;
   for (const s of sets.slice(1)) {
     const next = intersect(ids, s.ids);
@@ -313,7 +329,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
 
   // A shop may write "bicycle" for "bike". The checks on a name then read it the way it was searched.
   const same = new Map<string, string>();
-  for (const x of live) if (ix.count(x.word) && !KEEP_WORDS.has(x.word) && !/\d/.test(x.word)) for (const w of x.any) if (w !== x.word) same.set(w, x.word);
+  for (const x of live) if (ix.count(x.word) && !KEEP_WORDS.has(x.word) && !/\d/.test(x.word)) for (const w of x.any) if (w !== x.word && w !== "samsung") same.set(w, x.word);
 
   for (const i of allowed) {
     const own = ix.words(i);
@@ -467,18 +483,32 @@ export function suggest(ix: Index, q: string, limit = 7): Phrase[] {
   const english = ARABIC.test(q) ? normalize(q) : "";
   if (list.length < 3 && english && !ARABIC.test(english)) for (const p of fits(english)) if (list.length < limit && !list.includes(p)) list.push(p);
   if (list.length > 1 || q.trim().length < 4) return list;
-  const words = queryWords(q);
-  const seen = new Map<string, number>();
-  for (const h of search(ix, q, { condition: "all", region: "home", sort: "relevance" }).hits.slice(0, 160)) {
+  // Nothing prepared fits, so the search itself answers: what was typed, spelled right, and what the titles add to it.
+  const found = search(ix, q, { condition: usualCondition(ix, q), region: "home", sort: "relevance" });
+  const words = queryWords(found.corrected ?? q);
+  const seen = new Map<string, { n: number; low?: Found }>();
+  const lower = (a: Found | undefined, b: Found) => (b.inStock && (!a || b.price! < a.price!) ? b : a);
+  let lowest: Found | undefined;
+  for (const h of found.hits) lowest = lower(lowest, h);
+  for (const h of found.hits.slice(0, 160)) {
     const title = ix.words(h.i);
     const first = words.map((w) => title.findIndex((x) => x.startsWith(w)));
     // The words have to be near the front, or the first four say nothing about what was typed.
     if (first.some((at) => at < 0 || at > 5)) continue;
-    const t = title.slice(0, Math.max(words.length + 2, 4, Math.max(...first) + 1)).join(" ");
+    const named = title.slice(0, Math.max(words.length + 2, 4, Math.max(...first) + 1));
+    while (named.length > words.length && (named.at(-1)!.length < 2 || (LOOSE.has(named.at(-1)!) && !words.includes(named.at(-1)!)))) named.pop();
+    // "Apple iPhone 17" adds nothing to "iPhone 17".
+    if (named.every((w) => words.includes(w) || MAKER.test(w))) continue;
+    const t = named.join(" ");
     if (ARABIC.test(t) && !ARABIC.test(q)) continue;
-    seen.set(t, (seen.get(t) ?? 0) + 1);
+    const s = seen.get(t) ?? { n: 0 };
+    seen.set(t, { n: s.n + 1, low: lower(s.low, h) });
   }
-  return [...list, ...[...seen].sort((a, b) => b[1] - a[1]).map(([t]): Phrase => [t, 0])].slice(0, limit);
+  const phrase = (text: string, n: number, h?: Found): Phrase => (h ? [text, n, h.price!, full(ix, h).image] : [text, n]);
+  const typed = found.corrected ?? q.trim();
+  // Half a word is not offered back.
+  const first = lowest && !list.length && queryWords(typed).every((w) => ix.count(w)) ? [phrase(typed, found.hits.length, lowest)] : [];
+  return [...list, ...first, ...[...seen].sort((a, b) => b[1].n - a[1].n).map(([t, s]) => phrase(t, s.n, s.low))].slice(0, limit);
 }
 
 /** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. A product for 0.010 is a prize coupon. */

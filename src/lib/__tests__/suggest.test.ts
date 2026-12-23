@@ -37,7 +37,11 @@ describe("suggestions", () => {
   });
   it("falls back to the names of products", () => {
     const ix = buildIndex([row("Zyxel Nebula Router AX1800", 0, { s: "extra" })]);
-    expect(suggest(ix, "zyxe")[0][0]).toContain("zyxel nebula router");
+    expect(suggest(ix, "zyxe").map(([t]) => t).join()).toContain("zyxel nebula router");
+  });
+  it("answers a whole search, spelled right and with its price", () => {
+    const ix = buildIndex([...Array.from({ length: 40 }, (_, i) => row(`Apple iPhone 1${i % 5} Case ${i}`, i, { p: 3 })), row("Apple iPhone 17 Pro Max 256GB Silver", 50, { p: 460 }), row("Apple iPhone 17 Pro Max 256GB", 51, { p: 450 })]);
+    expect(suggest(ix, "ophone 17 pro max 256 gb")[0].slice(0, 3)).toEqual(["iphone 17 pro max 256gb", 2, 450]);
   });
   it("shows the lowest price", () => {
     const ix = buildIndex([row("Zyxel Nebula Router", 0, { s: "extra", p: 40 }), row("Zyxel Nebula Router", 1, { s: "extra", p: 30 })]);

@@ -11,7 +11,7 @@ export type Phrase = [text: string, weight: number, price?: number | null, image
 
 const ARABIC = /[\u0600-\u06ff]/;
 /** A name does not end with these. */
-const LOOSE = new Set("with for and in of the a an to by from on at or no new pack set pcs pieces piece size color colour black white blue red green grey gray pink gold silver brown beige purple orange yellow navy cream multicolor assorted original genuine small medium large big s m l xl x mini kids men women mens womens unisex 1 2 3 4 5 6 one two free best high low top super extra plus".split(" "));
+export const LOOSE = new Set("with for and in of the a an to by from on at or no new pack set pcs pieces piece size color colour black white blue red green grey gray pink gold silver brown beige purple orange yellow navy cream multicolor assorted original genuine small medium large big s m l xl x mini kids men women mens womens unisex 1 2 3 4 5 6 one two free best high low top super extra plus".split(" "));
 
 /** Names that at least three shops in Bahrain start their titles with. */
 export function phrases(rows: Row[], limit = 1100): Phrase[] {
