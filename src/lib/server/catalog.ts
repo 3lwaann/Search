@@ -1,6 +1,8 @@
 // Loads the catalogue once per server process and answers searches from memory.
 
 import { join } from "node:path";
+import { GOODS } from "../goods";
+import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_THINGS } from "../kinds";
 import { STORE } from "../stores";
 import { oneTypo, queryWords } from "../text";
 import { setRates, type Rates } from "../money";
@@ -173,6 +175,9 @@ export function ofStore(ix: Index, id: string): Found[] {
   return collapse(ix, [...now, ...out]);
 }
 
+/** For these the other word says more than the searched one: a MacBook is a laptop, but not every laptop is one. */
+const KEEP_WORDS = new Set("laptop phone mobile smartphone screen earbuds perfume drone conditioner sandals".split(" "));
+
 /** Very wide searches look closely at this many products, the cheapest first. */
 const CLOSE_LOOK = 60_000;
 
@@ -232,11 +237,17 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
   const unpriced: Found[] = [];
   const scores = new Map<number, number>();
   const counts = new Map<string, number>();
+  const thing = leastPrice(kept) > 0;
   const toys = live.length === 1 && /^cars?$/.test(live[0].word);
 
+  // A shop may write "bicycle" for "bike". The checks on a name then read it the way it was searched.
+  const same = new Map<string, string>();
+  for (const x of live) if (ix.count(x.word) && !KEEP_WORDS.has(x.word) && !/\d/.test(x.word)) for (const w of x.any) if (w !== x.word) same.set(w, x.word);
+
   for (const i of allowed) {
-    const title = ix.words(i);
-    const verdict = (toys && !ix.car(i)) || (strict && !inTitle(i, title)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, title);
+    const own = ix.words(i);
+    const title = same.size ? own.map((w) => same.get(w) ?? w) : own;
+    const verdict = (toys && !ix.car(i)) || (strict && !inTitle(i, title)) || (thing && isScaleModel(title)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, title);
     const hit: Found = { i, store: ix.store(i), price: ix.price(i), inStock: ix.inStock(i), ...verdict };
     if (hit.tier === "match") counts.set(hit.store, (counts.get(hit.store) ?? 0) + 1);
     scores.set(i, score(kept, title));
@@ -246,7 +257,20 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
     } else (hit.tier === "match" ? hits : related).push(hit);
   }
 
-  const floor = tooLow(kept, hits.filter((h) => h.inStock).map((h) => h.price!));
+  // A few answers from a shop of another kind are about something else with the same name.
+  const side = new Set((thing ? SIDE_SHOPS_FOR_THINGS : SIDE_SHOPS).map((g): string => GOODS[g][0]));
+  const from = new Map<string, number>();
+  for (const h of hits) from.set(STORE.get(h.store)!.sells, (from.get(STORE.get(h.store)!.sells) ?? 0) + 1);
+  for (const sells of from.keys()) if (!side.has(sells) || hits.length < 12 || from.get(sells)! / hits.length > (thing ? 0.3 : 0.2)) side.delete(sells);
+  if (hits.length >= 12 && [...from.keys()].some((x) => side.has(x))) {
+    const stay = hits.filter((h) => !side.has(STORE.get(h.store)!.sells) || ix.used(h.i));
+    for (const h of hits) if (side.has(STORE.get(h.store)!.sells) && !ix.used(h.i)) related.push({ ...h, tier: "related", reason: "department" });
+    hits.splice(0, hits.length, ...stay);
+  }
+
+  const prices = hits.filter((h) => h.inStock).map((h) => h.price!);
+  const floor = tooLow(kept, prices);
+  const least = thing ? partPrice(kept, prices, condition === "used") : 0;
   // The filters come after the price check, so narrowing a search can never let a suspicious price back in.
   const wanted = (h: Found) =>
     (!o.stores?.length || o.stores.includes(h.store)) &&
@@ -254,8 +278,9 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
     (h.price === null || ((o.min === undefined || h.price >= o.min) && (o.max === undefined || h.price <= o.max)));
   const usual = usualPrice(hits.filter((h) => ix.car(h.i)).map((h) => h.price!));
   const suspect = (h: Found) => h.price! < floor || (ix.car(h.i) && tooLowForCar(ix.words(h.i), h.price!, usual));
-  const main = hits.filter((h) => !suspect(h) && wanted(h));
-  const close = [...related, ...hits.filter(suspect).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const }))].filter(wanted);
+  const part = (h: Found) => h.price! < least && !ix.car(h.i);
+  const main = hits.filter((h) => !suspect(h) && !part(h) && wanted(h));
+  const close = [...related, ...hits.filter((h) => suspect(h) || part(h)).map((h) => ({ ...h, tier: "related" as const, reason: suspect(h) ? ("low-price" as const) : ("part" as const) }))].filter(wanted);
 
   const byScore = (a: Found, b: Found) => scores.get(b.i)! - scores.get(a.i)!;
   const byPrice = (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);

@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { isNamesake, isScaleModel, leastPrice, partPrice } from "../kinds";
+import { judge } from "../match";
+import { queryWords, words } from "../text";
+import { buildIndex, full, search } from "../server/catalog";
+import type { Row } from "../types";
+
+const least = (q: string, used = false) => leastPrice(queryWords(q), used);
+const tier = (q: string, t: string) => judge(queryWords(q), words(t)).tier;
+
+describe("lowest believable price", () => {
+  it("knows ordinary things in English and Arabic", () => {
+    expect(least("fridge")).toBeGreaterThan(10);
+    expect(least("ثلاجة")).toBe(least("fridge"));
+    expect(least("كنب")).toBe(least("sofa"));
+    expect(least("samsung washing machine 8kg")).toBeGreaterThan(10);
+    expect(least("غسالة الصحون")).toBe(least("dishwasher"));
+  });
+  it("goes by the last thing named", () => {
+    expect(least("laptop bag")).toBe(0);
+    expect(least("fridge magnet")).toBe(0);
+    expect(least("tv stand")).toBe(0);
+    expect(least("gaming chair")).toBeGreaterThan(least("chair"));
+    expect(least("iphone 17 case")).toBe(0);
+    expect(least("oven mitt")).toBe(0);
+    expect(least("lipstick")).toBe(0);
+  });
+  it("is lower for small and used things", () => {
+    expect(least("mini fridge")).toBeLessThan(least("fridge"));
+    expect(least("fridge", true)).toBeLessThan(least("fridge"));
+  });
+  it("gives way when shops have hardly anything above it", () => {
+    expect(partPrice(["refrigerator"], [2, 3, 4])).toBe(0);
+    expect(partPrice(["refrigerator"], [2, 90, 100, 110])).toBeGreaterThan(0);
+  });
+});
+
+describe("other things with the same name", () => {
+  it("tells them apart", () => {
+    expect(tier("freezer", "Arctic Liquid Freezer III 240 AIO")).toBe("related");
+    expect(tier("freezer", "Zenet Chest Freezer 140L")).toBe("match");
+    expect(tier("tv", "Supreme TV Unit with 2 Doors up to 65 inches")).toBe("related");
+    expect(tier("tv", "Samsung 43 Inch Smart Crystal LED TV 4K")).toBe("match");
+    expect(tier("air conditioner", "Solenoid Air Control Valve, AC 120V")).toBe("related");
+    expect(tier("split ac", "Kelon Split AC 1.5 Ton")).toBe("match");
+    expect(tier("tablet", "Hair Growth Supplement, 60 Tablets")).toBe("related");
+    expect(tier("bed", "Raised Garden Bed Kit")).toBe("related");
+    expect(tier("sofa", "Fabric Sofa with Table")).toBe("match");
+    expect(tier("bed frame", "Metal Bed Frame 120x200")).toBe("match");
+    expect(tier("wax heater", "Pro Wax Heater 200")).toBe("match");
+    expect(tier("phone", "Spigen iPhone 14 Plus Crystal Hybrid Case")).toBe("related");
+    expect(isNamesake(["mouse"], words("Catnip Cat Toy Mouse"))).toBe(true);
+    expect(isScaleModel(words("Sofa 1:50"))).toBe(true);
+  });
+  it("reads a chip name as a chip name", () => {
+    expect(tier("macbook pro", "Apple MacBook Neo, A18 Pro, 256GB")).toBe("related");
+    expect(tier("macbook pro", "Apple MacBook Pro 14 inch, M4 Pro")).toBe("match");
+  });
+});
+
+describe("in a full search", () => {
+  const row = (t: string, p: number, s = "extra"): Row => ({ s, u: `https://x.com/${t}`, t, p, k: 1, at: 1 });
+  const ix = buildIndex([row("Fridge Thermometer Digital", 2), row("Refrigerator Water Bottle Shelf", 3), row("LG Refrigerator 300L", 180), row("Hisense Refrigerator 90L", 59), row("Midea Refrigerator 120L", 69), row("Refrigerator Model B", 1)]);
+  it("lists the thing itself and keeps parts below it", () => {
+    const r = search(ix, "fridge");
+    expect(r.hits.map((h) => h.price)).toEqual([59, 69, 180]);
+    expect(r.related.map((h) => full(ix, h).reason)).toContain("part");
+  });
+  it("reads bicycle as bike", () => {
+    const shop = buildIndex([row("Children's Bicycle Helmet", 14), row("City Bicycle 26 inch", 90)]);
+    expect(search(shop, "bike").hits.map((h) => h.price)).toEqual([90]);
+  });
+});

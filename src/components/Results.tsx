@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ViewTransition, useEffect, useMemo, useState, useTransition } from "react";
 import { useStored } from "@/hooks/useStored";
+import { partPrice } from "@/lib/kinds";
 import { judge, tooLow } from "@/lib/match";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
 import { itemName, normalize, pretty, queryWords } from "@/lib/text";
@@ -96,9 +97,12 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       add.push({ id: `mine-${m.store}`, store: m.store, shop: m.name ?? data.links.find((s) => s.id === m.store)?.name ?? "", title: q, url: m.url, image: null, price: m.price, was: null, original: null, before: null, region: data.links.find((s) => s.id === m.store)?.region ?? "bahrain", used: f.condition === "used", inStock: true, checkedAt: m.at, tier: "match" });
     }
     let all = [...now.filter((h) => h.price !== null), ...add];
-    const floor = tooLow(words, all.filter((h) => h.inStock).map((h) => h.price!));
+    const prices = all.filter((h) => h.inStock).map((h) => h.price!);
+    const least = partPrice(words, prices, f.condition === "used");
+    const low = tooLow(words, prices);
+    const floor = Math.max(low, least);
     if (floor) {
-      close.push(...all.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: "low-price" as const })));
+      close.push(...all.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: h.price! < low ? ("low-price" as const) : ("part" as const) })));
       all = all.filter((h) => h.price! >= floor);
     }
     if (f.sort !== "relevance") {

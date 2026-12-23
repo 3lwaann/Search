@@ -1,5 +1,6 @@
 // Decides whether an item is what the person searched for, or only something close to it.
 
+import { isNamesake } from "./kinds";
 import type { Tier } from "./types";
 
 /** Words that mean the item goes with a product and is not the product itself. */
@@ -22,14 +23,14 @@ const SHOE_EXTRA = new Set("bag bags socks insoles insole laces lace cleaner cle
 /** Things sold as "for PS5" or "PS5 ready" that are plainly not the console. */
 const CONSOLE_EXTRA = new Set("monitor monitors display ssd nvme capture vr projector triggers headsets wheel pedals racing seat chair support dlc voucher gift".split(" "));
 const CONSOLE = /^(ps[1-6]|playstation|xbox|nintendo|switch|console)$/;
-const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch)$/;
+const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch|tablet)$/;
 
 /**
  * In "bike water bottle", "dress watch" and "luggage scale" the last word is the product.
  * Only words that are products on their own, and never a description, belong here.
  */
 const HEAD = new Set(
-  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad bit bits wipes cookbook chuck extension sticker stickers".split(" "),
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad bit bits wipes cookbook chuck extension sticker stickers clock easel hinge strainer underlay".split(" "),
 );
 
 const CLEANING = /^(clean.*|vacuum|vacuums|steam|robot|washer|mop|dyson|bissell)$/;
@@ -52,7 +53,7 @@ const NOT_SCENT = /^(cream|lotion|shampoo|conditioner|gel|soap|wash|candle|candl
 const FOOD = /^(coffee|tea|milk|honey|chocolate|sugar|rice|dates|vanilla|saffron)$/;
 const NOT_FOOD = /^(mask|serum|lotion|shampoo|conditioner|soap|scrub|candle|candles|perfume|edp|edt|cleanser|toner|sunscreen|lipstick|sticker|stickers|skin|face|facial|hand|foot|hair|nail|body|toothpaste|tooth|book|pin|toy|dress|shirt|tshirt)$/;
 const BEAUTY = /^(beauty|makeup|sponge|sponges|foundation|brush|brushes|pastel|charcoal|concealer|powder|pencil|puff|eyeshadow|pod|cosmetic)$/;
-const FURNITURE = /^(bed|beds|sofa|mattress|chair|blanket)$/;
+const NOT_FOR_PETS = /^(beds?|sofa|mattress|chair|blanket|diapers?|nappies|carpet|stroller|pram|tent|shampoo|toys?|brush|bowls?|fountain|carrier)$/;
 const PET = /^(cat|cats|dog|dogs|puppy|kitten|kittens|pet|pets|hamster|rabbit|bird)$/;
 const NOT_JEWELLERY = /^(hair|swim|key|curtain|napkin|gym|teething|phone|light|binder|sealing|rubber|piston)$/;
 
@@ -68,7 +69,10 @@ function otherShelf(query: string[], title: string[]): boolean {
   if (query.includes("printer") && has(/^(toner|cartridge|cartridges|ribbon)$/) && !wants(/^(toner|cartridge|cartridges|ribbon)$/) && !has(/^(wireless|wifi|duplex|scan|scanner|copy)$/)) return true;
   if (query.every((w) => FOOD.test(w)) && has(NOT_FOOD)) return true;
   if (query.includes("blender") && !wants(BEAUTY) && has(BEAUTY)) return true;
-  if (wants(FURNITURE) && !wants(PET) && has(PET)) return true;
+  if (isNamesake(query, title)) return true;
+  if (wants(NOT_FOR_PETS) && !wants(PET) && has(PET)) return true;
+  // "Xbox Series X console magnetic wraps"
+  if (wants(CONSOLE) && title.some((w, i) => w === "console" && title.slice(i + 1, i + 5).some((x) => /^(wrap|wraps|skin|skins|cover|covers|case|stand|sticker|stickers|bag|faceplate)$/.test(x)))) return true;
   return wants(/^rings?$/) && !wants(NOT_JEWELLERY) && has(NOT_JEWELLERY);
 }
 
@@ -94,7 +98,7 @@ export interface Verdict {
 export function judge(query: string[], title: string[]): Verdict {
   const wanted = new Set(query);
   // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
-  const joined = title.findIndex((w) => w === "with" || w === "plus" || w === "includes" || w === "console" || w === "disc" || w === "digital");
+  const joined = title.findIndex((w, i) => w === "with" || (w === "plus" && !/\d/.test(title[i - 1] ?? "0")) || w === "includes" || w === "console" || w === "disc" || w === "digital");
   const own = joined > 0 ? title.slice(0, joined) : title;
   // "Casio leather strap watch, black dial" is a watch. A strap on its own has no dial.
   const wholeWatch = query.includes("watch") && title.some((w) => /^(dial|analog|analogue|digital|quartz|chronograph|automatic|smartwatch)$/.test(w));
@@ -122,7 +126,7 @@ export function judge(query: string[], title: string[]): Verdict {
   if (forDevice && !wantsExtra && !wanted.has("tv") && !wanted.has("screen") && /^(screen|battery|protector)$/.test(title[0])) return { tier: "related", reason: "accessory" };
   // Many shops call any small earbuds "AirPods". Apple's say Apple, or start with the model name.
   if (!wantsExtra && wanted.has("airpods") && !title.includes("apple") && !(title[0] === "airpods" && /^(pro|max|\d.*)$/.test(title[1] ?? ""))) return { tier: "related", reason: "other-brand" };
-  if (wanted.has("controller") && own.some((w) => !wanted.has(w) && /^(charging|charger|dock|station|grip|grips|skin|cover|case)$/.test(w))) return { tier: "related", reason: "accessory" };
+  if (wanted.has("controller") && own.some((w) => !wanted.has(w) && /^(charging|charger|dock|station|grip|grips|skin|cover|case|battery|batteries|pack|replacement|thumbstick|thumbsticks|joystick|stick|sticks|stand)$/.test(w))) return { tier: "related", reason: "accessory" };
   if (!computer && !wantsExtra && (own.slice(0, near).some((w, i) => extra(w) && !wanted.has(w) && !(w === "mount" && /^(top|bottom)$/.test(own[i - 1]))) || title.some((w) => !wholeWatch && /^(case|cases|cover|covers|protector|protectors)$/.test(w) && title.indexOf(w) < joined + 3))) return { tier: "related", reason: "accessory" };
 
   // The next two words after the search words, for searches like "bike" or "dress".
@@ -155,6 +159,12 @@ export function judge(query: string[], title: string[]): Verdict {
     for (let i = at + 1; i <= at + 3 && i < title.length; i++) {
       if (changesModel(title[i], title) && !wanted.has(title[i])) return { tier: "related", reason: "other-model" };
       if (SIZE.test(title[i])) break;
+    }
+  }
+  // "MacBook Neo, A18 Pro": the word belongs to the chip, not to the computer.
+  if (wanted.has("macbook") || wanted.has("ipad") || wanted.has("iphone")) {
+    for (const v of ["pro", "max"]) {
+      if (wanted.has(v) && title.includes(v) && !title.some((w, i) => w === v && !/^[am]\d+$/.test(title[i - 1] ?? "") && !(v === "max" && title[i - 1] === "pro" && /^[am]\d+$/.test(title[i - 2] ?? "")))) return { tier: "related", reason: "other-model" };
     }
   }
   return { tier: "match" };
@@ -204,7 +214,23 @@ export const SYNONYMS: Record<string, string[]> = {
   smartphone: ["iphone", "phone"],
   sneakers: ["sneaker", "trainers"],
   conditioner: ["ac"],
-  monitor: ["display"],
+  tyres: ["tyre", "tires", "tire"],
+  tyre: ["tyres", "tires", "tire"],
+  tires: ["tyres", "tyre"],
+  tire: ["tyres", "tyre"],
+  diapers: ["nappies", "nappy", "diaper"],
+  nappies: ["diapers", "diaper", "nappy"],
+  carpet: ["rug", "rugs"],
+  rug: ["carpet", "carpets"],
+  stroller: ["pram", "pushchair", "buggy"],
+  pram: ["stroller", "pushchair"],
+  cot: ["crib", "cribs"],
+  crib: ["cot", "cots"],
+  wardrobe: ["closet"],
+  closet: ["wardrobe", "wardrobes"],
+  trousers: ["pants"],
+  sandals: ["slippers", "slides"],
+  hoover: ["vacuum"],
   screen: ["tv", "monitor"],
   ssd: ["nvme"],
 };

@@ -94,7 +94,7 @@ function App({ first }: { first: View }) {
       window.removeEventListener("scroll", remember);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = now.lang;
     document.documentElement.dir = now.lang === "ar" ? "rtl" : "ltr";
   }, [now.lang]);

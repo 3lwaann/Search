@@ -4,6 +4,22 @@ const ARABIC: [RegExp, string][] = [
   // "للبلايستيشن" is "for the PlayStation", so it is something else that goes with one.
   [/(^|[^\u0600-\u06ff])لل(?=[\u0600-\u06ff]{4})/g, "$1 for "],
   [/(?:جهاز |مشغل )?تحكم عن بعد|ريموت/g, " remote "],
+  // Two words that mean one thing come before the single words in them.
+  [/غسال[هة] (?:ال)?(?:صحون|اطباق|أطباق)|جلاي[هة] صحون/g, " dishwasher "],
+  [/(?:طقم |مفرش |غطاء )(?:سرير|سراير)|شرشف|شراشف|مفرش|مفارش/g, " bedding "],
+  [/كرس[يى] (?:ال)?سيار[هة](?: ل?ل?[أا]طفال)?/g, " car seat "],
+  [/كرس[يى] (?:ال)?(?:مكتب(?:ي)?)(?![\u0600-\u06ff])/g, " office chair "],
+  [/كرس[يى] (?:ال)?(?:جيمنج|قيمنق|جيمنق|ألعاب|العاب)/g, " gaming chair "],
+  [/عرب(?:ة|ه|ية|يه|انة|انه) (?:ال)?[أا]طفال/g, " stroller "],
+  [/مجفف (?:ال)?شعر|سشوار|[أا]ستشوار/g, " hair dryer "],
+  [/سخان (?:ال)?(?:ماء|مي|مياه)/g, " water heater "],
+  [/منقي (?:ال)?هواء|جهاز تنقي[هة] (?:ال)?هواء/g, " air purifier "],
+  [/جهاز (?:ال)?(?:مشي|جري)|سير كهربا[ئي]ي/g, " treadmill "],
+  [/واقي (?:ال)?شمس/g, " sunscreen "],
+  [/شاشه كمبيوتر|شاشة كمبيوتر/g, " monitor "],
+  [/سجاد[هة] (?:ال)?صلا[هة]/g, " prayer mat "],
+  [/سبل[يى]ت/g, " split "],
+  [/كرت (?:ال)?شاش[هة]/g, " graphics card "],
   [/بروتين/g, " protein "],
   [/يد تحكم|يد التحكم|وحده تحكم|وحدة تحكم|عصا التحكم|عصا تحكم|[أا]يادي/g, " controller "],
   [/عجله قياده|عجلة قيادة/g, " wheel "],
@@ -89,6 +105,113 @@ const ARABIC: [RegExp, string][] = [
   [/تيرابايت|تيرا/g, "tb "],
 ];
 
+/** Whole words, in the plain spelling that comes out of the steps before. */
+const ARABIC_WORDS = new Map(
+  (
+    [
+      ["sofa", "كنب كنبات كنبايه كنبه اريكه ارائك"],
+      ["table", "طاولات ميز"],
+      ["chair", "كراسي"],
+      ["desk", "مكتب مكاتب"],
+      ["refrigerator", "ثلاجات براد"],
+      ["freezer", "فريزر مجمد فريزرات"],
+      ["washing machine", "غسالات"],
+      ["wardrobe", "خزانه خزائن كبت كبتات دولاب دواليب"],
+      ["carpet", "سجاد سجاده سجادات زوليه زوالي موكيت"],
+      ["curtain", "ستاره ستائر ستاير"],
+      ["mirror", "مرايا مرايه"],
+      ["lamp", "مصباح مصابيح لمبه لمبات ابجوره ثريا"],
+      ["pillow", "مخده مخدات وساده وسائد"],
+      ["blanket", "بطانيه بطانيات لحاف"],
+      ["towel", "منشفه مناشف فوطه فوط"],
+      ["shelf", "رف رفوف ارفف"],
+      ["mattress", "مراتب فرشه دواشق"],
+      ["bed", "اسره"],
+      ["tent", "خيمه خيام خيم"],
+      ["stroller", "عربيه عربانه"],
+      ["diapers", "حفاضات حفاض حفايظ بامبرز"],
+      ["fan", "مروحه مراوح"],
+      ["heater", "دفايه دفايات مدفاه صوبه"],
+      ["kettle", "غلايه غلايات"],
+      ["toaster", "محمصه توستر"],
+      ["juicer", "عصاره عصارات"],
+      ["grill", "شوايه شوايات"],
+      ["pot", "قدر قدور طنجره"],
+      ["pan", "مقلاه مقلايه"],
+      ["knife", "سكين سكاكين"],
+      ["plate", "صحن صحون اطباق"],
+      ["cup", "كوب اكواب"],
+      ["bottle", "قنينه مطاره"],
+      ["ring", "خاتم خواتم"],
+      ["gold", "ذهب ذهبي"],
+      ["silver", "فضه فضي"],
+      ["necklace", "قلاده قلائد سلسال سلسله"],
+      ["bracelet", "سوار اساور اسواره"],
+      ["earrings", "اقراط حلق تراجي"],
+      ["shirt", "قميص قمصان"],
+      ["tshirt", "تيشيرت تيشرت"],
+      ["trousers", "بنطلون بناطيل بنطال"],
+      ["jeans", "جينز"],
+      ["jacket", "جاكيت جاكيتات"],
+      ["dress", "فساتين"],
+      ["abaya", "عبايات عبي"],
+      ["sandals", "نعال صندل صنادل شبشب"],
+      ["bag", "شنط حقائب شناط"],
+      ["wallet", "محفظه بوك محافظ"],
+      ["belt", "حزام احزمه"],
+      ["toy", "لعبه العاب عاب"],
+      ["kids", "اطفال طفل"],
+      ["baby", "رضيع رضع"],
+      ["men", "رجالي"],
+      ["women", "نسائي"],
+      ["cat", "قطط قطه"],
+      ["dog", "كلاب كلب"],
+      ["bike", "دراجات"],
+      ["scooter", "سكوتر سكوترات"],
+      ["keyboard", "كيبورد"],
+      ["mouse", "ماوس"],
+      ["router", "راوتر"],
+      ["projector", "بروجكتر بروجيكتر"],
+      ["drone", "درون"],
+      ["speaker", "سبيكر مكبر"],
+      ["microphone", "ميكروفون مايك"],
+      ["tablet", "تابلت تابليت"],
+      ["computer", "كمبيوتر حاسوب"],
+      ["bluetooth", "بلوتوث"],
+      ["wireless", "لاسلكي لاسلكيه"],
+      ["charging", "شحن"],
+      ["replacement", "بديل بديله"],
+      ["electric", "كهربائي كهربائيه"],
+      ["generator", "مولد"],
+      ["drill", "دريل"],
+      ["saw", "منشار"],
+      ["ladder", "سلم"],
+      ["shampoo", "شامبو"],
+      ["soap", "صابون"],
+      ["cream", "كريم"],
+      ["serum", "سيروم"],
+      ["moisturizer", "مرطب"],
+      ["lipstick", "روج"],
+      ["honey", "عسل"],
+      ["dates", "تمر تمور"],
+      ["tea", "شاي"],
+      ["chocolate", "شوكولاته شوكولا شوكولاه"],
+      ["rice", "ارز رز"],
+      ["oil", "زيت"],
+      ["milk", "حليب"],
+      ["ink", "حبر"],
+      ["black", "اسود سوداء"],
+      ["white", "ابيض بيضاء"],
+      ["red", "احمر حمراء"],
+      ["blue", "ازرق زرقاء"],
+      ["green", "اخضر"],
+      ["pink", "وردي"],
+      ["inch", "بوصه انش"],
+      ["kg", "كيلو كغ كجم"],
+    ] as const
+  ).flatMap(([en, ar]) => ar.split(" ").map((w) => [w, en] as const)),
+);
+
 const PHRASES: [RegExp, string][] = [
   [/\bplay ?station\b/g, "playstation"],
   [/\bplaystation ([1-6])\b/g, "ps$1"],
@@ -121,6 +244,11 @@ function plain(s: string): string {
     for (const [re, to] of ARABIC) s = s.replace(re, to);
   }
   s = s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  if (/[\u0600-\u06ff]/.test(s)) {
+    // What is left of a plural after its first part became English.
+    s = s.replace(/(?<=[a-z] )(?:ات|ت|يه|ه)(?![\u0600-\u06ff])/g, " ");
+    s = s.replace(/[\u0600-\u06ff]+/g, (w) => ARABIC_WORDS.get(w) ?? (w.length > 4 && w.startsWith("ال") ? ARABIC_WORDS.get(w.slice(2)) : undefined) ?? w);
+  }
   s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   return s;
 }
@@ -155,6 +283,11 @@ export function queryWords(q: string): string[] {
   const all = [...new Set(words(q))].slice(0, 12);
   const kept = all.filter((w) => !STOP.has(w));
   const list = kept.length ? kept : all;
+  // Shops say cot.
+  if (list.includes("baby") && list.includes("bed")) list.splice(0, list.length, ...list.filter((w) => w !== "baby" && w !== "bed"), "cot");
+  // "Split AC 1.5 ton" is an air conditioner. An "AC adapter" is not.
+  const ac = list.indexOf("ac");
+  if (ac >= 0 && !list.some((w) => /^(adapters?|adaptors?|chargers?|dc|power|motor|car|cable|plug|dryer|wifi|router)$/.test(w))) list.splice(ac, 1, ...["air", "conditioner"].filter((w) => !list.includes(w)));
   // "Samsung TV 55" means 55 inches.
   const sized = list.some((w) => w === "tv" || w === "screen" || w === "monitor") && !list.some((w) => w.endsWith("inch"));
   return sized ? list.map((w) => (/^(2\d|[3-9]\d|1[01]\d)$/.test(w) ? `${w}inch` : w)) : list;
