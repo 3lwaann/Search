@@ -31,7 +31,7 @@ export default async function UsedPage({ searchParams }: { searchParams: Promise
     <div className="wrap">
       <section className="hero small">
         <h1>{t("usedTitle")}</h1>
-        <SearchBox to="/used" used big hints={["Land Cruiser 2019", "iPhone 13", "PS5", "MacBook", "BMW X5"]} />
+        <SearchBox to="/used" used big hints={lang === "ar" ? ["لاندكروزر 2019", "ايفون 13", "بلايستيشن 5", "ماك بوك", "كامري"] : ["Land Cruiser 2019", "iPhone 13", "PS5", "MacBook", "BMW X5"]} />
       </section>
       <nav aria-label={t("kinds")}>
         <ul className="cards four">

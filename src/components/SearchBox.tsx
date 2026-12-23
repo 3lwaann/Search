@@ -120,6 +120,12 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
     l.start();
   };
 
+  /** On a phone the keyboard covers half the page, so the box goes to the top and leaves room for the list. */
+  const makeRoom = (box: HTMLFormElement | null) => {
+    if (!box || !matchMedia("(max-width: 899px)").matches || box.getBoundingClientRect().top < 90) return;
+    box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
   const past = open && !text.trim();
   const shown: Suggestion[] = !open ? [] : past ? recent.map((q) => ({ q, image: null, price: null })) : text.trim().length >= 2 ? list : [];
 
@@ -157,7 +163,10 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
         aria-expanded={shown.length > 0}
         aria-controls={`${id}-list`}
         aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-        onFocus={() => setOpen(true)}
+        onFocus={(e) => {
+          setOpen(true);
+          makeRoom(e.currentTarget.form);
+        }}
         onChange={(e) => {
           setText(e.target.value);
           setOpen(true);
@@ -190,7 +199,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
         {shown.map((s, i) => (
           <li key={s.q} id={`${id}-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => go(s.q)}>
             {past ? <SearchIcon /> : <Photo src={s.image} width={120} />}
-            <bdi>{past ? s.q : pretty(s.q)}</bdi>
+            <bdi>{past ? s.q : <Ending of={pretty(s.q)} typed={text} />}</bdi>
             {s.price !== null && <Price value={s.price} />}
           </li>
         ))}
@@ -198,4 +207,12 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
     </form>
     </ViewTransition>
   );
+}
+
+/** What was typed stays light and the rest stands out, so the eye goes to the difference. */
+function Ending({ of, typed }: { of: string; typed: string }) {
+  const start = typed.trimStart();
+  // Arabic letters join, so a word is never cut in two.
+  if (of.length === start.length || !of.toLowerCase().startsWith(start.toLowerCase()) || /^\p{Script=Arabic}/u.test(of.slice(start.length))) return of;
+  return <><span>{of.slice(0, start.length)}</span>{of.slice(start.length)}</>;
 }
