@@ -1,14 +1,14 @@
 {
  "models": [
   {
-   "name": "iPhone 17 Pro Max",
-   "q": "iPhone 17 Pro Max",
-   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/e76813cc-41db-4798-befb-290ea8f1c518.webp",
+   "name": "iPhone 18 Pro Max",
+   "q": "iPhone 18 Pro Max",
+   "src": "https://cdn.shopify.com/s/files/1/0323/0593/8570/files/d923ecbfbe5373fb0dc4c0949631f657.png?v=1789112533",
    "box": [
-    0.122,
-    0.018,
-    0.753,
-    0.962
+    0.208,
+    0.143,
+    0.584,
+    0.714
    ]
   },
   {
@@ -36,23 +36,23 @@
   {
    "name": "MacBook Air",
    "q": "MacBook Air",
-   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/upload-1791925452487.jpg?v=1791925454",
+   "src": "https://cdn.ourshopee.com/uploads/products/316501-317000/apple-macbook-air-m5-136-inch-laptop-16gb-ram-512gb-ssd-10-core-cpu-8-core-gpu-wi-fi-7-english-keyboard-sky-blue-mdhh4-international-version.webp",
    "box": [
-    0.005,
-    0.19,
-    0.988,
-    0.605
+    0,
+    0.196,
+    1,
+    0.608
    ]
   },
   {
-   "name": "Galaxy S25 Ultra",
-   "q": "Samsung Galaxy S25 Ultra",
-   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/69a8fc23-0890-4d6e-a236-ea839c654ebe.webp",
+   "name": "Galaxy S26 Ultra",
+   "q": "Samsung Galaxy S26 Ultra",
+   "src": "https://cdn.ourshopee.com/uploads/products/312001-312500/samsung-galaxy-s26-ultra-5g-smartphone-with-200mp-quad-camera-69-inch-amoled-2x-display-12gb-ram-512gb-storage-5000mah-battery-dual-sim-cobalt-violet-uae-version-1-year-warranty.webp",
    "box": [
-    0.095,
-    0.092,
-    0.81,
-    0.813
+    0.062,
+    0.06,
+    0.873,
+    0.883
    ]
   },
   {

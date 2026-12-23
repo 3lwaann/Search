@@ -245,11 +245,13 @@ function nearest(ix: Index, asked: string[], found: SearchResult, o: SearchOptio
   const model = asked.find((w) => /\d/.test(w) && !isChoice(w));
   if (found.hits.length || found.unpriced.length || !model || asked.length < 2) return found;
   const [, before, number] = /^(\D*)(\d+)/.exec(model)!;
-  const same = new RegExp(`^${before}(\\d{1,4})[a-z]?$`);
-  const far = (h: Found) => ix.words(h.i).reduce((n, w) => Math.min(n, Math.abs(Number(same.exec(w)?.[1] ?? Infinity) - Number(number))), Infinity);
+  const same = new RegExp(`^${before}(\\d{1,4})[aest]?$`);
   const name = asked.filter((w) => !/\d/.test(w) && !changesModel(w, []));
+  // The number stands right after the name: "Pixel 9", "GoPro Hero 13", not "8 million pixels".
+  const far = (h: Found) => ix.words(h.i).reduce((n, w, i, all) => (name.includes(all[i - 1]) || name.includes(all[i - 2]) ? Math.min(n, Math.abs(Number(same.exec(w)?.[1] ?? Infinity) - Number(number))) : n), Infinity);
+  const least = leastPrice(asked);
   if (!name.length) return found;
-  const others = [...searchWords(ix, name, { ...o, sort: "price" }).hits, ...found.related.filter((h) => h.reason === "other-model")].filter((h) => h.inStock);
+  const others = [...searchWords(ix, name, { ...o, region: o.region === "home" ? undefined : o.region, sort: "price" }).hits, ...found.related.filter((h) => h.reason === "other-model")].filter((h) => h.inStock && h.price! >= least);
   const by = new Map(others.map((h) => [h.i, { h, d: far(h) }]));
   const close = [...by.values()].filter((x) => x.d <= 5).sort((a, b) => a.d - b.d).slice(0, 12).map(({ h }): Found => ({ ...h, tier: "related", reason: "other-model" }));
   if (!close.length) return found;

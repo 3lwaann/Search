@@ -24,6 +24,7 @@ function unscramble(s: string): string {
 
 export function tidyTitle(title: string): string {
   return unscramble(decode(title))
+    .replace(/<\/?(?:b|strong|i|em|br|span|p|div|font|sup|sub|u)\b[^<>]{0,60}>/gi, " ")
     .replace(/\s*[|–-]\s*(?:Games? ?r?s? Points?(?: Bahrain)?|GPC|Bahrain|Nermeen Jewelry)(?=,|$)/gi, "")
     .replace(/^Product Name:\s*/i, "")
     .replace(/\s*\(Copy\)|^Copy of (?=[A-Z])/g, "")

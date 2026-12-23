@@ -433,12 +433,14 @@ export function arabicTypo(w: string): string | undefined {
   return best;
 }
 
-const CASED: Record<string, string> = { ikea: "IKEA", iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy" };
+const CASED: Record<string, string> = { ikea: "IKEA", iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy", lego: "LEGO", dji: "DJI", asus: "ASUS", msi: "MSI", tcl: "TCL", gopro: "GoPro", pixel: "Pixel", ac: "AC", led: "LED", oled: "OLED", hdmi: "HDMI" };
 
 /** A search the way a person would write it: "iphone 17 pro 256gb" becomes "iPhone 17 Pro 256GB". */
 export function pretty(q: string): string {
   const s = q.replace(/[a-z][a-z0-9]*/gi, (w) => CASED[w.toLowerCase()] ?? w).replace(/(\d)(gb|tb|mah|l)\b/gi, (_, d, u) => d + (u.toLowerCase() === "mah" ? "mAh" : u.toUpperCase()));
-  return s.replace(/(\d)inch\b/g, "$1 inch").replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
+  // "iPhone 17 256" is about 256GB, and models are written "S8" and "V15".
+  const sized = /\b(iphone|ipad|macbook|galaxy|pixel|samsung)\b/i.test(s) && !/\d(GB|TB)\b/.test(s) ? s.replace(/\b(64|128|256|512)$/, "$1GB") : s;
+  return sized.replace(/(?<![\w-])([a-z])(?=\d{1,3}\b)/g, (c) => c.toUpperCase()).replace(/(\d)inch\b/g, "$1 inch").replace(/\b(pro|max|plus|ultra|air|mini)\b/g, (w) => w[0].toUpperCase() + w.slice(1)).replace(/^[a-z](?!Phone|Pad|Mac)/, (c) => c.toUpperCase());
 }
 
 /** The name a photo keeps while it flies from the front page to the answer. */

@@ -290,6 +290,11 @@ describe("what people really type", () => {
     ["pampers size 5", "Pampers Size 3, 5 to 9 kg"], ["galaxy z fold 512gb", "Samsung Galaxy Z Fold 256GB/512GB, 256GB"], ["garden hose", "Garden hose connector"],
     ["tuna", "Adult cat food tuna"], ["guitar", "Guitar T-Shirt black"], ["nuts", "SS nut 316 8mm"],
   ])("%s is not %s", (q, title) => expect(judge(queryWords(q), normalize(title).split(" ")).tier).toBe("related"));
+  it("reads the number that belongs to the name", () => {
+    expect(judge(["iphone", "18"], normalize("Apple iPhone 16 Pro Max 1TB 5G iOS 18").split(" ")).reason).toBe("other-model");
+    expect(judge(["iphone", "15", "case"], normalize("Case for iPhone 17/16/15").split(" ")).tier).toBe("match");
+    expect(judge(["iphone", "16", "pro"], normalize("iPhone 16 Pro 256GB iOS 18").split(" ")).tier).toBe("match");
+  });
   it("finds tyres and batteries for cars", () => {
     expect(titles(search(list(row("Michelin Pilot Sport 4S Car Tyre", 158), row("Scooter tire", 5)), "كفرات سيارة").hits)).toEqual(["Michelin Pilot Sport 4S Car Tyre"]);
   });

@@ -18,7 +18,7 @@ export default async function Home() {
     <div className="wrap">
       <section className="hero">
         <h1>{t("heroTitle")}</h1>
-        <SearchBox big hints={["iPhone 17 Pro Max", ...h.kinds.slice(0, 7).map((k) => (lang === "ar" ? k.ar : k.en))]} />
+        <SearchBox big hints={[h.models[0].name, ...h.kinds.slice(0, 7).map((k) => (lang === "ar" ? k.ar : k.en))]} />
       </section>
 
       <nav className="kinds" aria-label={t("kinds")}>

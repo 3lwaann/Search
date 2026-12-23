@@ -15,6 +15,8 @@ describe("cleaning titles", () => {
   });
 });
 
+it("drops tags inside a title", () => expect(tidyTitle("Inner Sheet <b>Galaxy S26</b><br/>")).toBe("Inner Sheet Galaxy S26"));
+
 describe("things that are not for sale", () => {
   const kept = (t: string) => tidy({ s: "extra", u: "", t, p: 1 }) !== null;
   it.each(["test", "Test Product 4", "Testing Mobile application", "TEST 3", "Payment Link", "Fast pay", "Invoice 94373", "invoice 95521", "Delivery", "توصيل, 1.000", "Shipping Protection", "Gift Card", "E-Gift Card - 50 AED", "Digital Gift Card", "Route Package Protection", "Donation", "Nissan Kicks (Monthly)", "The Blush Garden Dazza – Customizable Rental Package", "17 Pro Max Master Copy", "18 Pro Max - M@ster Copy", "Copy AirPods Pro", "يد تحكم بلايستيشن 4 | كوبي 1", "رسوم شحن مخفض"])("drops %s", (t) => expect(kept(t)).toBe(false));

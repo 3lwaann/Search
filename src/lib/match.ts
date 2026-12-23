@@ -214,6 +214,18 @@ export function judge(query: string[], title: string[]): Verdict {
       if (SIZE.test(title[i])) break;
     }
   }
+  // "iPhone 16 with iOS 18" is not an iPhone 18. "Case for iPhone 16 / 17 / 18" is for all three.
+  for (const m of model) {
+    const before = query[query.indexOf(m) - 1];
+    if (!before || !/^(iphone|pixel|galaxy|ipad|hero|switch|oneplus|note)$/.test(before)) continue;
+    const runs = title.flatMap((w, i) => {
+      if (w !== before) return [];
+      const rest = title.slice(i + 1);
+      const stop = rest.findIndex((x) => !/^[a-z]?\d{1,3}[a-z]?$/.test(x) && !VARIANT.has(x) && x !== "and");
+      return [stop < 0 ? rest : rest.slice(0, stop)];
+    });
+    if (runs.length && runs.every((r) => r.some((x) => /\d/.test(x)) && !r.includes(m))) return { tier: "related", reason: "other-model" };
+  }
   // "MacBook Neo, A18 Pro": the word belongs to the chip, not to the computer.
   if (wanted.has("macbook") || wanted.has("ipad") || wanted.has("iphone")) {
     for (const v of ["pro", "max"]) {

@@ -53,11 +53,24 @@ export interface Home extends Facts {
 
 let memo: { at: number; key: string; home: Home } | null = null;
 
+/** Phones are numbered by year. When several Bahrain stores sell the next one, the front page shows that one, with a store's own photo. */
+export function newest(ix: ReturnType<typeof getIndex>, m: (typeof showcase.models)[number]): Model {
+  const [, before, number] = /(iPhone |Galaxy S)(\d+)/.exec(m.name) ?? [];
+  const now = search(ix, m.q, { region: "home" }).hits.filter((h) => h.inStock);
+  const same: Model = { ...m, price: now[0]?.price ?? null };
+  if (!number) return same;
+  const next = (s: string) => s.replace(before + number, before + (Number(number) + 1));
+  const hits = search(ix, next(m.q), { region: "home" }).hits.filter((h) => h.inStock);
+  if (new Set(hits.map((h) => h.store)).size < 3) return same;
+  const src = hits.map((h) => full(ix, h).image).find((x) => x && /cdn\.(shopify|ourshopee)\.com/.test(x));
+  return src ? { name: next(m.name), q: next(m.q), src, box: [0.1, 0.05, 0.8, 0.9], price: hits[0].price } : same;
+}
+
 export function home(): Home {
   const ix = getIndex();
   if (memo && memo.key === ix.version && Date.now() - memo.at < 10 * 60_000) return memo.home;
   const known = ix.facts as unknown as Facts;
-  const models = showcase.models.map((m) => ({ ...m, price: search(ix, m.q, { region: "home" }).hits.find((h) => h.inStock)?.price ?? null }));
+  const models = showcase.models.map((m) => newest(ix, m));
   const usedKinds = USED_KINDS.flatMap(([en, ar, q]): UsedKind[] => {
     const hits = search(ix, q, { condition: "used", region: "home" }).hits.filter((h) => h.inStock);
     if (hits.length < 4) return [];

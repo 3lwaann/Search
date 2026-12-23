@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalize, oneTypo, queryWords } from "../text";
+import { normalize, oneTypo, pretty, queryWords } from "../text";
 
 describe("normalize", () => {
   it("joins numbers with their unit", () => {
@@ -53,4 +53,11 @@ describe("measures and names", () => {
   it.each([
     ["iphone 17 air", ["iphone", "air"]], ["king size bed", ["king", "bed"]], ["lv bag", ["louis", "vuitton", "bag"]], ["dining table 6 chairs", ["dining", "table", "6", "seater"]],
   ])("%s", (q, w) => expect(queryWords(q)).toEqual(w));
+});
+
+describe("pretty", () => {
+  it.each([
+    ["iphone 17 pro max 256", "iPhone 17 Pro Max 256GB"], ["pixel 10 pro", "Pixel 10 Pro"], ["roborock s8", "Roborock S8"], ["galaxy s25 ultra 512gb", "Galaxy S25 Ultra 512GB"],
+    ["dyson v15", "Dyson V15"], ["a4 paper", "A4 paper"], ["bmw", "BMW"], ["samsung tv 55", "Samsung TV 55"], ["كنب", "كنب"],
+  ])("%s", (q, name) => expect(pretty(q)).toBe(name));
 });

@@ -1,5 +1,8 @@
 /** What people look for most, in English and Arabic, the most common first. The rest of the suggestions come from the shops' own titles. */
 const LIST = `
+iPhone 18 Pro Max|ايفون 18 برو ماكس
+iPhone 18 Pro|ايفون 18 برو
+iPhone 18|ايفون 18
 iPhone 17 Pro Max|ايفون 17 برو ماكس
 iPhone 17|ايفون 17
 iPhone 17 Pro|ايفون 17 برو
@@ -10,6 +13,8 @@ iPhone 15|ايفون 15
 iPhone 13|ايفون 13
 iPhone charger|شاحن ايفون
 iPhone case|كفر ايفون
+Samsung Galaxy S26 Ultra|سامسونج جالكسي S26 الترا
+Samsung Galaxy S26|سامسونج جالكسي S26
 Samsung Galaxy S25 Ultra|سامسونج جالكسي S25 الترا
 Samsung Galaxy S25|سامسونج جالكسي S25
 Samsung Galaxy Z Fold|سامسونج فولد

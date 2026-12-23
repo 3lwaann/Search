@@ -131,9 +131,9 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
   const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
   const best = stocked[0];
-  // "Sofa" does not say which one.
+  // "Sofa" does not say which one, and "BMW" not the year.
   const asked = new Set(words(data.corrected ?? q));
-  const named = !!best && words(best.title).filter((w) => /[a-z\u0600-\u06ff]{3}/.test(w) && !asked.has(w)).length > 0;
+  const named = !!best && words(best.title).filter((w) => (best.used || /[a-z\u0600-\u06ff]{3}/.test(w)) && !asked.has(w)).length > 0;
   const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
@@ -187,7 +187,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
           </div>
         </section>
       ) : (
-        <section className="none"><h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1></section>
+        <section className="none"><h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q: pretty(q) })}</h1></section>
       )}
 
       <div className="bar" hidden={empty && !active}>
@@ -242,13 +242,15 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
           <ul className="cards">{unpriced.map((h) => (<Card key={h.id} hit={live.get(h.id) ?? h} tag={f.condition !== "used"} />))}</ul>
         </details>
       )}
-      {related.length > 0 && (
+      {/* With nothing found, the nearest things stand right under the answer. */}
+      {empty && related.length > 0 && <ul className="cards" aria-label={t("relatedTitle")}>{related.map((h) => (<Card key={h.id} hit={h} tag={f.condition !== "used"} />))}</ul>}
+      {!empty && related.length > 0 && (
         <details className="fold" open={!hits.length}>
           <summary>{t("relatedTitle")}</summary>
           <ul className="cards">{related.map((h) => (<Card key={h.id} hit={h} tag={f.condition !== "used"} />))}</ul>
         </details>
       )}
-      <details className="fold" open={!hits.length}>
+      <details className="fold" open={!hits.length && !related.length}>
         <summary>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</summary>
         <StoreLinks links={data.links} onAdd={setMinePrice} />
       </details>
