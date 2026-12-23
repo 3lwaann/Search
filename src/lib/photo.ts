@@ -40,7 +40,9 @@ export function measure(data: Uint8ClampedArray): Look {
     }
   const [left, top] = [across.findIndex(Boolean), down.findIndex(Boolean)];
   const [right, bottom] = [across.findLastIndex(Boolean), down.findLastIndex(Boolean)];
-  const found = { edge: onWhite ? "" : `rgb(${middle.join(" ")})` };
+  // A pale grey studio wall is lifted to white by the page (--lift), so it blends in as white does.
+  const pale = Math.min(...plain) >= 236 && Math.max(...plain) - Math.min(...plain) < 12;
+  const found = { edge: pale ? "" : `rgb(${middle.join(" ")})` };
   if (left < 1 || top < 1 || right > n - 2 || bottom > n - 2) return found;
   return { ...found, box: [left / n, top / n, (right - left + 1) / n, (bottom - top + 1) / n] };
 }

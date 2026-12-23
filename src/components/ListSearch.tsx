@@ -9,6 +9,7 @@ import type { Hit } from "@/lib/types";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
 import { Price, RollingPrice } from "./Price";
+import { lines } from "@/lib/lines";
 
 interface Line {
   q: string;
@@ -16,7 +17,6 @@ interface Line {
   best?: Hit;
 }
 
-const lines = (text: string) => [...new Set(text.split(/\n/).map((l) => l.replace(/^[\s\-*•\d.)]+(?=[^\d\s])/, "").trim()).filter(Boolean))].slice(0, 25);
 
 export function ListSearch({ initial }: { initial: string }) {
   const { t } = useLang();

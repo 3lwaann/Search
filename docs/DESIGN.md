@@ -16,6 +16,8 @@ The photos do the talking. White page, big product photos, one accent colour and
 - A white photo background melts into the grey tile (`mix-blend-mode: multiply`)
 - A photo on one plain colour gives its colour to the whole tile. A photo that runs to its edges fills the tile
 - `src/lib/photo.ts` measures each photo in the browser and finds the product in it, so every product fills the same share of its tile. A plain coloured background becomes the colour of the tile, and the photo fades into it at its edges. Photos of cars and rooms fill the whole tile. This only works for photo servers that let a page read the pixels (Shopify and IKEA, about nine in ten photos). Others keep their own white space.
+- A nearly white studio wall is lifted to white by a light tone curve (`--lift`), so it melts into the tile on every photo server
+- On the big answer card, a picture with its own background runs to the edge of the card
 - `src/lib/showcase.json` holds the front page photos and where the product sits inside each one, so they all show at the same size. The prices beside them are today's
 
 ## Text
