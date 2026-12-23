@@ -1,5 +1,5 @@
 import { candidateLines } from "@/lib/read";
-import { getIndex, search } from "@/lib/server/catalog";
+import { getIndex, search, usualCondition } from "@/lib/server/catalog";
 import { limited, tooMany } from "@/lib/server/limit";
 import { queryWords } from "@/lib/text";
 
@@ -7,6 +7,18 @@ export interface Found {
   q: string;
   count: number;
   price: number | null;
+}
+
+/** Prices for the things a photo seems to show. */
+export async function GET(req: Request) {
+  if (limited(req, "read", 40)) return tooMany();
+  const ix = getIndex();
+  const asked = (new URL(req.url).searchParams.get("things") ?? "").slice(0, 200).split(",").map((q) => q.trim()).filter(Boolean).slice(0, 4);
+  const found = asked.map((q): Found => {
+    const r = search(ix, q, { condition: usualCondition(ix, q), region: "home" });
+    return { q, count: r.hits.length, price: r.hits.find((h) => h.inStock)?.price ?? null };
+  });
+  return Response.json(found.filter((f) => f.count));
 }
 
 /** Turns text read from a photo into searches that really find something. */
