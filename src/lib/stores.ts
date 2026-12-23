@@ -1,4 +1,4 @@
-import { SHOPS } from "./shops";
+import { OWN_SHOPS, sells, SHOPS } from "./shops";
 import type { Region } from "./types";
 
 export type Access = "feed" | "pages" | "link";
@@ -58,6 +58,7 @@ export const STORES: Store[] = [
   { id: "gccauto", name: "GCC Auto Trader", home: "https://gccautotrader.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "sahara", name: "Sahara Motors", home: "https://www.saharamotorsbh.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
   { id: "aldana", name: "Al Dana Cars", home: "https://aldanacars.com", region: "bahrain", kind: "used", access: "pages", sells: "Cars", sellsAr: "سيارات" },
+  ...OWN_SHOPS.map(([id, name, host, goods]): Store => ({ id, name, home: `https://${host}`, region: "bahrain", country: "BH", kind: "new", access: "pages", ...sells(goods) })),
   ...SHOPS.map((x): Store => ({ id: x.id, name: x.name, home: x.home, region: regionOf(x.country), country: x.country, kind: x.used ? "used" : "new", access: "feed", sells: x.sells, sellsAr: x.sellsAr })),
 
   // Not readable: these stores block or refuse bots, so we link to their search
@@ -81,7 +82,7 @@ export const STORES: Store[] = [
   { id: "geekay", name: "Geekay", home: "https://www.geekay.com/bahrain_en", region: "bahrain", kind: "new", access: "link", sells: "Video games, consoles", sellsAr: "ألعاب فيديو وأجهزة", topics: ["computers", "phones"], search: onSite("geekay.com/bahrain_en") },
   { id: "farq", name: "Farq", home: "https://www.farqbh.com", region: "bahrain", kind: "new", access: "link", sells: "Compares Bahrain phone prices", sellsAr: "مقارنة أسعار الهواتف", topics: ["phones", "computers"], search: onSite("farqbh.com") },
   { id: "labeb", name: "Labeb", home: "https://bh.labeb.com", region: "bahrain", kind: "both", access: "link", sells: "Compares Bahrain prices and offers", sellsAr: "مقارنة أسعار وعروض", topics: ["phones", "computers", "home"], search: onSite("bh.labeb.com") },
-  { id: "boutiqaat", name: "Boutiqaat", home: "https://www.boutiqaat.com/en-bh/women/", region: "bahrain", kind: "new", access: "link", sells: "Makeup, perfume, skin care", sellsAr: "مكياج وعطور وعناية بالبشرة", topics: ["beauty"], search: onSite("boutiqaat.com/en-bh") },
+  { id: "boutiqaat", name: "Boutiqaat", home: "https://www.boutiqaat.com/en-bh/women/", region: "bahrain", kind: "new", access: "pages", sells: "Makeup, perfume, skin care", sellsAr: "مكياج وعطور وعناية بالبشرة" },
   { id: "ansar", name: "Ansar Gallery", home: "https://www.ansargallery.bh", region: "bahrain", kind: "new", access: "link", sells: "Groceries, furniture, electronics", sellsAr: "بقالة وأثاث وإلكترونيات", search: onSite("ansargallery.bh") },
   { id: "bhelectronics", name: "Bahrain Electronics", home: "https://bahrainelectronics.store", region: "bahrain", kind: "new", access: "link", sells: "Computers, drones, cameras", sellsAr: "كمبيوتر ودرون وكاميرات", topics: ["computers", "phones"], search: onSite("bahrainelectronics.store") },
   { id: "toyx", name: "TOYX", home: "https://toyxstore.com/en", region: "bahrain", kind: "new", access: "link", sells: "Toys", sellsAr: "ألعاب", topics: ["toys"], search: (q) => `https://toyxstore.com/en/search?q=${enc(q)}` },

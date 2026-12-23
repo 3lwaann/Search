@@ -574,6 +574,94 @@ const LIST: Line[] = [
   ["zinniabh", "Zinnia", "zinniabh.com", "woo", "flowers"],
   ["zktecobahrain", "ZKTeco", "zktecobahrain.com", "woo", "electronics"],
   ["zoom", "ZoomBH", "www.zoom.bh", "woo", "cameras"],
+  ["falakbhr", "Falak Watches", "account.falakbhr.com", "shopify", "watches"],
+  ["alqallafpest", "Al Qallaf Pest Control", "alqallafpestcontrol.com", "shopify", "cleaning"],
+  ["alwaniashop", "Alwania", "alwania.shop", "shopify", "beauty"],
+  ["amkscos", "AMKS", "amkscos.com", "shopify", "beauty"],
+  ["babysaraybh", "Baby Saray", "babysaraybh.com", "shopify", "baby"],
+  ["dearbed", "Dear Bed", "dearbedofficial.com", "shopify", "home"],
+  ["deliriogroup", "Delirio Group", "deliriogroup.com", "woo", "cleaning"],
+  ["femvisionary", "Femvisionary", "femvisionary.com", "shopify", "art"],
+  ["gohoping", "Gohoping", "gohoping.com", "woo", "perfume"],
+  ["himaya", "Himaya Eyewear", "himayaeyewear.com", "shopify", "glasses"],
+  ["jukhbh", "Jukh Fabrics", "jukh-bh.com", "shopify", "clothes"],
+  ["jumantrading", "Juman Trading", "jumantrading.com", "woo", "jewellery"],
+  ["luxurybrandsbh", "Luxury Brands BH", "luxurybrandsbh.com", "shopify", "watches"],
+  ["lvlbh", "LVL", "lvlbh.com", "shopify", "gifts"],
+  ["mohimbh", "Mohim Perfumes", "mohimbh.com", "woo", "perfume"],
+  ["plushwiyaak", "Plush Wiyaak", "plushwiyaak.com", "shopify", "toys"],
+  ["sadeuofficial", "Sadeu", "sadeuofficial.com", "shopify", "bags"],
+  ["safifoods", "Safi Foods", "safifoods.store", "shopify", "grocery"],
+  ["shopvif", "Vif", "shopvif.com", "shopify", "abayas"],
+  ["skipstylesports", "Skip Style Sports", "skipstylesports.com", "shopify", "sports"],
+  ["sohodiamonds", "Soho Diamonds", "soho-diamonds.com", "shopify", "jewellery"],
+  ["souqekamil", "Souq E Kamil", "souqekamil.com", "woo", "computers"],
+  ["starstruckbh", "Starstruck", "starstruckbh.shop", "shopify", "clothes"],
+  ["thousanddots", "Thousand24dots", "thousand24dots.com", "shopify", "art"],
+  ["twinklebahrain", "Twinkle", "twinklebahrain.com", "shopify", "abayas"],
+  ["ucoengineering", "UCO Tiles and Sanitary Ware", "ucoengineering.com", "shopify", "tools"],
+  ["urhubb", "Urhubb", "urhubb.com", "shopify", "jewellery"],
+  ["uwearweclean", "U Wear We Clean", "uwearweclean.com", "shopify", "shoes"],
+  ["valourapparel", "Valour Apparel", "valourapparel.com", "shopify", "clothes"],
+  ["veeceeglobal", "Veecee", "veeceeglobal.com", "shopify", "tools"],
+  ["veinsofluxury", "Veins of Luxury", "veinsofluxury.com", "shopify", "perfume"],
+  ["velvetpartystore", "Velvet Party Store", "velvetpartystore.com", "shopify", "gifts"],
+  ["wantsonline", "Wants", "wantsonline.com", "shopify", "abayas"],
+  ["wellcaremt", "Wellcare", "wellcaremt.com", "shopify", "medical"],
+  ["wonderworksshop", "Wonderworks", "wonder-works.shop", "shopify", "cards"],
+  ["wrdroastery", "WRD Roastery", "wrdroastery.com", "shopify", "coffee"],
+  ["wujoodshop", "Wujood", "wujoodshop.com", "shopify", "beauty"],
+  ["yalabeh", "Yalabeh", "yalabeh.com", "shopify", "abayas"],
+  ["yasashop", "Yasa Shop", "yasashop.com", "shopify", "gifts"],
+  ["yashmakonline", "Yashmak", "yashmakonline.com", "shopify", "abayas"],
+  ["yasmanet", "Yasma", "yasma.net", "shopify", "abayas"],
+  ["yasmeensstudio", "Yasmeen's Studio", "yasmeensstudio.com", "shopify", "home"],
+  ["zahrabeautyshop", "Zahra Beauty Store", "zahrabeautyshop.com", "shopify", "beauty"],
+  ["zahraline", "Zahra Line", "zahraline.com", "shopify", "clothes"],
+  ["zahyabhr", "Zahya", "zahyabhr.com", "shopify", "clothes"],
+  ["zanayarituals", "Zanaya Rituals", "zanayarituals.com", "shopify", "beauty"],
+  ["zedups", "Zed Supplies", "zedups.com", "shopify", "general"],
+  ["zerogravitybh", "Zero Gravity", "zerogravity-bh.com", "shopify", "cars"],
+  ["zozoforest", "Zozoforest", "zozoforest.com", "shopify", "clothes"],
+  ["zufahome", "Zufa Home", "zufahome.com", "shopify", "furniture"],
+];
+
+/**
+ * Bahrain shops with their own system. The crawler takes the page lists that the shop names in robots.txt and
+ * reads the product pages one by one. Found by scripts/find-shops.ts.
+ * id, name, address, what it sells, which addresses are products, which page lists to read when there are many
+ */
+export const OWN_SHOPS: [string, string, string, Goods, RegExp, RegExp?][] = [
+  ["abdelrahmanpharmacy", "Abdelrahman Pharmacy", "www.abdelrahmanpharmacy.com", "health", /\/product\/[^/]+$/],
+  ["airintake", "Air Intake", "airintake.app", "health", /\/products\/[^/]+$/, /sitemap_products/],
+  ["alaswadtrading", "Al Aswad Trading", "www.alaswadtrading.com", "appliances", /\/product\/\d+$/],
+  ["americanrosebh", "American Rose", "www.americanrosebh.com", "beauty", /\/product\/.+\/\?lang=en$/],
+  ["attentionmodest", "Attention Modest Fashion", "attention-modestfashion.store", "abayas", /\/en\/product\/[^/]+$/],
+  ["bahrainpharmacy", "Bahrain Pharmacy", "www.bahrainpharmacy.com", "health", /\/product\/.+\/\d+$/],
+  ["bellaextension", "Bella Extensions", "bellaextension.com", "beauty", /\/product\/[^/]+\/$/],
+  ["calomarket", "Calo Market", "market.calo.app", "grocery", /\/en-bh\/product\/[^/]+$/],
+  ["dopabrew", "Dopa Beans", "dopabrew.com", "coffee", /\/product\/\d+\/[^/]+$/],
+  ["exposureonline", "Exposure", "exposureonline.net", "gifts", /\/product\/\d+\/[^/]+$/],
+  ["eyewa", "eyewa", "eyewa.com/bh-en", "glasses", /\/bh-en\/[^/]+\.html$/, /_bh_en/],
+  ["gccgamers", "GCC Gamers", "gccgamers.com/bh", "computers", /\/bh\/product\/[^/]+$/, /\/bh\/sitemap\/products/],
+  ["growbikebh", "Grow Bike", "www.growbikebh.com", "sports", /\/shop\/[^/]+-\d+$/],
+  ["hayaatworld", "Hayaat World", "hayaatworld.com", "jewellery", /\/product\/\d+\/[^/]+$/],
+  ["homesquare", "HomeSquare", "homesquare.bh", "furniture", /\/en\/product\/[^/]+$/],
+  ["jarir", "Jarir Bookstore", "www.jarir.com/bh-en", "general", /\/bh-en\/[^/]+-\d+\.html$/, /_bh_en_product/],
+  ["lahmahcuts", "Lahmah", "www.lahmahcuts.com", "grocery", /\/products\/[^/]+$/],
+  ["lajour", "Lajour", "lajour.net", "flowers", /\/product\/\d+\/[^/]+$/],
+  ["laynbh", "Layn", "laynbh.com", "clothes", /\/product\/[^/]+$/],
+  ["mamasandpapas", "Mamas & Papas", "en.mamasandpapas.com.bh", "baby", /\.bh\/(?!box-product)[^/]+-\d{9}\.html$/, /-product-.*_en_BH/],
+  ["misterbrake", "Mister Brake", "www.misterbrake.com", "cars", /\/shop\/[^/]+-\d+$/],
+  ["motolines", "Motolines", "motolines.com", "cars", /\/product\/[^/]+$/],
+  ["mrithupharmacy", "Mrithu Pharmacy", "mrithupharmacy.com", "health", /\/product\/[^/]+$/],
+  ["mumsheaven", "Mums Heaven", "mumsheaven.com", "baby", /\/product\/\d+\/[^/]+$/],
+  ["ninja", "Ninja", "shopwithninja.com", "electronics", /\/p\/\d+$/],
+  ["souqbahrain", "Souq Bahrain", "souqbahrain.store", "general", /\/products\/[^/]+$/, /products_/],
+  ["tavolashop", "Tavola", "www.tavolashop.com/bh-en", "home", /\/bh-en\/[^/]+$/, /bahrain_english/],
+  ["teamhirfa", "Hirfa", "teamhirfa.com", "art", /\/product\/\d+$/],
+  ["teletouch", "Teletouch", "teletouch.net", "appliances", /\/product\/\d+\/[^/]+$/],
+  ["veronabh", "Verona Shoes", "verona-bh.com", "shoes", /\/product\/[^/]+\/$/, /product-sitemap/],
 ];
 
 /** id, name, address, what it sells, country, currency */
@@ -591,7 +679,7 @@ export interface Shop {
   country: string;
 }
 
-const sells = (goods: Goods) => ({ sells: GOODS[goods][0] as string, sellsAr: GOODS[goods][1] as string });
+export const sells = (goods: Goods) => ({ sells: GOODS[goods][0] as string, sellsAr: GOODS[goods][1] as string });
 
 export const SHOPS: Shop[] = [
   ...LIST.map(([id, name, host, feed, goods, used]): Shop => ({ id, name, feed, home: `https://${host}`, used: used === "used", country: "BH", ...sells(goods) })),

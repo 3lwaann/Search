@@ -12,7 +12,7 @@ import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/w
 import { isUsed } from "../src/lib/match";
 import { tidy } from "../src/lib/tidy";
 import { setRates, toBhd, type Rates } from "../src/lib/money";
-import { SHOPS } from "../src/lib/shops";
+import { OWN_SHOPS, SHOPS } from "../src/lib/shops";
 import { STORE } from "../src/lib/stores";
 import type { Row } from "../src/lib/types";
 
@@ -195,6 +195,8 @@ interface PageStore {
   sitemaps?: () => Promise<string[]>;
   /** Product links from the store's own list pages, for stores whose sitemap leaves them out. */
   links?: () => Promise<string[]>;
+  /** Takes the shop's own name out of a title. */
+  title?: (t: string) => string;
   /** Turns a product link into a first title, or null to skip the link. */
   row: (url: string) => { t: string; c?: string } | null;
   used?: true;
@@ -202,6 +204,8 @@ interface PageStore {
   pages?: number;
   /** Most products to keep. Ones with a price are kept first, then the newest. */
   keep?: number;
+  /** Only keep what has a price. Pages without one are looked at again after three weeks. */
+  priced?: true;
   /** Put in front of names, for shops that sell one brand and leave it out. */
   brand?: string;
 }
@@ -288,6 +292,14 @@ const PAGE_STORES: Record<string, PageStore> = {
     pages: 4000,
     keep: 8000,
   },
+  boutiqaat: {
+    sitemaps: async () => ["https://www.boutiqaat.com/en-bh/men/products.xml", "https://www.boutiqaat.com/en-bh/women/products.xml"],
+    // The last words are stock numbers: "ziaja-body-scrub-300ml-sc-00018125".
+    row: (u) => { const m = /\/en-bh\/(?:wo)?men\/([^/]+)\/p\/$/.exec(u); return m && { t: titleFromSlug(m[1].replace(/(-[a-z]{1,4})?-\d{6,}.*$/, "")), c: "beauty" }; },
+    pages: 6000,
+    keep: 15000,
+    priced: true,
+  },
   sahara: {
     sitemaps: async () => ["https://www.saharamotorsbh.com/sitemap.xml"],
     row: (u) => { const m = /\/vehicles\/details\/([^/]+)$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
@@ -310,6 +322,42 @@ const PAGE_STORES: Record<string, PageStore> = {
     used: true,
   },
 };
+
+/** The page lists that a shop names in robots.txt, or in the lists those point to. */
+async function listed(origin: string, keep?: RegExp): Promise<string[]> {
+  const { sitemaps } = await rulesFor(origin);
+  const queue = sitemaps?.length ? [...sitemaps] : [`${origin}/sitemap.xml`];
+  const seen = new Set<string>();
+  const found: string[] = [];
+  for (let map = queue.shift(); map && seen.size < 80; map = queue.shift()) {
+    if (seen.has(map)) continue;
+    seen.add(map);
+    const body = await get(map).then((p) => p.body, () => "");
+    const links = sitemapLinks(body);
+    if (/<sitemapindex/i.test(body)) {
+      const right = links.filter((u) => !keep || keep.test(u));
+      queue.push(...(right.length ? right : links.slice(0, 60)));
+    }
+    else if (!keep || keep.test(map)) for (const u of links) found.push(u);
+  }
+  return found;
+}
+
+/** The last words of an address, when they read like a name. */
+function slugTitle(url: string): string {
+  const slug = new URL(url).pathname.replace(/\/$/, "").split("/").at(-1)!.replace(/\.html$/, "").replace(/-\d{4,}$/, "");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(slug) || !/[a-z]{3}/i.test(slug) ? "" : titleFromSlug(slug);
+}
+
+for (const [id, name, host, , product, lists] of OWN_SHOPS) {
+  const suffix = new RegExp(`\\s*[|–-]\\s*(?:${name.replace(/[^\w\s]/g, ".")}).*$`, "i");
+  PAGE_STORES[id] = {
+    links: () => listed(`https://${host.split("/")[0]}`, lists),
+    row: (u) => (product.test(u) ? { t: slugTitle(u) } : null),
+    title: (t) => t.replace(suffix, ""),
+    priced: true,
+  };
+}
 
 async function pages(s: string, old: Row[]): Promise<Row[]> {
   const store = PAGE_STORES[s];
@@ -357,7 +405,14 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
         const page = extractPage((await get(r.u)).body);
         failures = 0;
         if (page.rental) gone.add(r.u);
-        else apply(r, page, store.brand);
+        else {
+          if (page.title && store.title) page.title = store.title(page.title);
+          apply(r, page, store.brand);
+          if (store.priced && r.p === null) {
+            gone.add(r.u);
+            dead.set(r.u, { s, u: r.u, t: "", p: null, at: now(), d: 1 });
+          }
+        }
       } catch (e) {
         const status = e instanceof PageError ? e.status : 0;
         if (status === 404 || status === 410) {
@@ -374,7 +429,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   };
   await Promise.all([worker(), worker()]);
   if (failures >= 12) console.log(`  ${s}: stopped early, the store kept refusing`);
-  return [...unique.filter((r) => !gone.has(r.u) && r.t), ...dead.values()];
+  return [...unique.filter((r) => !gone.has(r.u) && r.t && (!store.priced || r.p !== null)), ...dead.values()];
 }
 
 function apply(r: Row, page: ReturnType<typeof extractPage>, brand?: string) {
@@ -458,7 +513,7 @@ function save(final = false) {
   if (!final && Date.now() - saved < 300_000) return;
   saved = Date.now();
   const lines = [JSON.stringify({ rates: euro })];
-  for (const rows of catalog.values()) for (const r of rows) if (r.t || r.d) lines.push(JSON.stringify(r));
+  for (const rows of catalog.values()) for (const r of rows) if ((r.t || r.d) && !(PAGE_STORES[r.s]?.priced && r.p === null && !r.d)) lines.push(JSON.stringify(r));
   writeLines(FILE, lines);
 }
 
