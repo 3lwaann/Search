@@ -7,7 +7,7 @@ import type { Goods } from "./goods";
 const KINDS: [RegExp, number, RegExp?][] = [
   [/refrigerator/, 14], [/freezer/, 30], [/washing machine|washer dryer/, 12], [/dishwasher/, 50], [/oven/, 10, /mitt|glove/], [/microwave/, 13],
   [/air conditioner|ac/, 55, /car|remote/], [/air cooler/, 14], [/air fryer|airfryer/, 8], [/vacuum/, 6, /seal|sealer|flask|storage|food|insulated|bag/], [/robot vacuum/, 25],
-  [/coffee machine|espresso machine|coffee maker/, 3.5, /pod|pods|capsule|capsules/], [/water heater/, 15], [/heater/, 3, /wax/], [/iron/, 2.5, /golf|curling|hair|wrought|tablets|vitamin|man|cast|soldering|pan/], [/stove/, 3.9, /toy|camping|cover/], [/rice cooker|pressure cooker/, 5], [/kettle/, 2.5, /bell|bells/],
+  [/sewing machine/, 9, /toy|kids|oil|needle|table|case/], [/coffee machine|espresso machine|coffee maker/, 3.5, /pod|pods|capsule|capsules/], [/water heater/, 15], [/heater/, 3, /wax/], [/iron/, 2.5, /golf|curling|hair|wrought|tablets|vitamin|man|cast|soldering|pan/], [/stove/, 3.9, /toy|camping|cover/], [/rice cooker|pressure cooker/, 5], [/kettle/, 2.5, /bell|bells/],
   [/blender/, 3, /makeup|beauty/], [/generator/, 35, /hair|steam|smoke|bubble|avr/], [/air purifier/, 10], [/dehumidifier/, 10], [/fan/, 2, /art|heater/],
   [/laptop|macbook/, 60], [/computer|desktop/, 40], [/pc/, 60, /\d+|set|piece|pieces/], [/gaming pc|gaming computer|gaming desktop/, 150], [/monitor/, 18, /baby|blood|pressure|heart|glucose|arm|studio/], [/printer/, 14, /3d|ink|paper|toner|photo/], [/projector/, 12, /star|galaxy|night|light/],
   [/tv|screen/, 28, /box|stick|android|protector|guard|phone|iphone|galaxy|ipad|projector|projection|shower|window|touch|lcd|car/], [/tablet|ipad/, 18, /vitamin|drawing|dishwasher/], [/phone|smartphone|mobile/, 5], [/iphone(?: \d+)?|galaxy s\d+|pixel \d+/, 25], [/smartwatch/, 4], [/airpods/, 25],
@@ -71,6 +71,11 @@ export function partPrice(query: string[], prices: number[], used = false): numb
 /** Words that show a different thing with the same name: a PC cooler called "Liquid Freezer", a "TV unit" to put the TV on. */
 const NAMESAKES: [RegExp, RegExp][] = [
   [/^(rolex|cartier|gucci|vuitton|chanel|hermes|prada|dior|goyard)$/, /^(impossible|edition|dummy|essence|style|styled|inspired|replica|dupe|copy|paper|sticker|stickers|poster|print|canvas|3ml|5ml|10ml)$/],
+  [/^(wallet|purse|handbag)$/, /^(envelopes?|envelops\w*|paper|pkt|50pcs|100pcs|sadaf)$/],
+  [/^trainers?$/, /^(thobe|bear|bra|pants?|potty|chopsticks?)$/],
+  [/^(handbag|purse|tote)$/, /^(pencil|vases?|ceramic|roleplay|playset|toys?|dolls?|buddies|pads?|liners?|ready|organi[sz]er|insert|hook|hanger|charms?|candle|sticker|mou?ld|makeup)$/],
+  [/^lego$/, /^(hats?|boxes|party|balloons?|napkins?|plates?|cups?|invitations?|topper|cake|candles?|favou?rs?|giveaways?|shirt|tshirt|socks?|mou?ld|علب)$/],
+  [/^(machine|maker)$/, /^(whole|block|blocks|roast|roasted|arabica|robusta|descaler|descaling)$/],
   [/^aquarium$/, /^(instrumental|vinyl|lp|cd|ep|lid|handle|poster|print|shirt|tshirt)$/],
   [/^(thobe|thawb|thob)$/, /^(pin|دبوس|خشبيات|socks?|trainer|bear|doll|toy|hanger|figure)$/],
   [/^(tuna|salmon|fish)$/, /^(cat|cats|kitten|kittens|dog|dogs|puppy|whiskas|litter|handprint)$/],
@@ -232,7 +237,7 @@ const NAMESAKES: [RegExp, RegExp][] = [
   [/^(torch|flashlight)$/, /^(gas|lighter|butane|welding|blow|flame|creme|cutting|nozzle)$/],
   [/^stove$/, /^(cover|liner|guard|knob|lighter|protector|igniter|stand|cleaner|toy|pot|fuel)$/],
   [/^dress$/, /^(socks?|cookies?|cake|jewel(le)?ry|roleplay|shoes|barbie|hanger|sticker|card|pattern|tape|form)$/],
-  [/^watch$/, /^(dogs|ps\d|xbox)$/],
+  [/^watch$/, /^(dogs|ps\d|xbox|stop|clock|timer|jigsaw|puzzle|figurine)$/],
   [/^toaster$/, /^(pastr(y|ies)|bags?|tongs?|rack|cover)$/],
   [/^clock$/, /^(razor|blade|gillette|movement|kit|spring|book|puzzle|toy)$/],
   [/^candle$/, /^(bag|gift|holder|warmer|mou?ld|snuffer|wick|lighter|stand|lamp|sticker|trimmer|jar)$/],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carName, tidy, tidyTitle } from "../tidy";
+import { carName, pageTitle, tidy, tidyTitle } from "../tidy";
 
 describe("cleaning titles", () => {
   it("repairs letters saved with the wrong alphabet", () => {
@@ -15,6 +15,10 @@ describe("cleaning titles", () => {
   });
 });
 
+it.each([
+  ["Gentle Day Cotton Liner - 2 Pc Set in Bahrain | Mumzworld", "Gentle Day Cotton Liner - 2 Pc Set"], ["Buy Girls Panel Trainer Online in Bahrain from Matalan", "Girls Panel Trainer"],
+  ["Gaming PC in Bahrain", "Gaming PC"], ["RTX 5060 Ti Graphics Card in Bahrain– GDDR7", "RTX 5060 Ti Graphics Card– GDDR7"], ["2019 BMW X5 for Sale in Bahrain, 9,000 BHD", "2019 BMW X5"], ["Made in Bahrain Mug", "Made in Bahrain Mug"],
+])("%s", (title, name) => expect(pageTitle(title)).toBe(name));
 it("drops tags inside a title", () => expect(tidyTitle("Inner Sheet <b>Galaxy S26</b><br/>")).toBe("Inner Sheet Galaxy S26"));
 
 describe("things that are not for sale", () => {

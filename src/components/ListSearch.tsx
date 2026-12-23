@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useStored } from "@/hooks/useStored";
 import type { Payload } from "@/lib/server/query";
+import { pretty } from "@/lib/text";
 import type { Hit } from "@/lib/types";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -75,7 +76,7 @@ export function ListSearch({ initial }: { initial: string }) {
         }}
       >
         <label className="sr" htmlFor="items">{t("listTitle")}</label>
-        <textarea id="items" rows={8} dir="auto" value={text} placeholder={t("listPlaceholder")} onChange={(e) => setDraft(e.target.value)} />
+        <textarea id="items" rows={found.length ? 1 : 8} data-short={found.length > 0 || undefined} dir="auto" value={text} placeholder={t("listPlaceholder")} onChange={(e) => setDraft(e.target.value)} />
         <button className="btn" type="submit" disabled={!lines(text).length}>{t("listButton")}</button>
       </form>
       <div aria-live="polite">
@@ -83,7 +84,7 @@ export function ListSearch({ initial }: { initial: string }) {
           <div className="total">
             <RollingPrice value={total} />
             <p>{t("listStores", { n: storeCount })}</p>
-            {missing.length > 0 && <p>{t("listMissing", { items: missing.join(", ") })}</p>}
+            {missing.length > 0 && <p>{t("listMissing", { items: missing.map(pretty).join(", ") })}</p>}
             <button type="button" className="btn soft share" onClick={share}>{t(copied ? "copied" : "share")}</button>
           </div>
         )}
@@ -92,7 +93,7 @@ export function ListSearch({ initial }: { initial: string }) {
             <li key={f.q} data-wait={f.state === "loading" || undefined}>
               <Link href={`/search?q=${encodeURIComponent(f.q)}`}>
                 <Photo src={f.best?.image ?? null} width={240} />
-                <span className="plan-main"><b dir="auto">{f.q}</b><span>{f.best ? <bdi>{f.best.shop}</bdi> : f.state === "loading" ? "\u00a0" : f.state === "error" ? t("error") : t("noneTitle", { q: f.q })}</span></span>
+                <span className="plan-main"><b dir="auto">{f.best?.title ?? pretty(f.q)}</b><span>{f.best ? <bdi>{f.best.shop}</bdi> : f.state === "loading" ? "\u00a0" : f.state === "error" ? t("error") : t("noneTitle", { q: pretty(f.q) })}</span></span>
                 {f.best && <Price value={f.best.price!} />}
               </Link>
             </li>

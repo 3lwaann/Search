@@ -27,10 +27,15 @@ export function tidyTitle(title: string): string {
     .replace(/<\/?(?:b|strong|i|em|br|span|p|div|font|sup|sub|u)\b[^<>]{0,60}>/gi, " ")
     .replace(/\s*[|–-]\s*(?:Games? ?r?s? Points?(?: Bahrain)?|GPC|Bahrain|Nermeen Jewelry)(?=,|$)/gi, "")
     .replace(/^Product Name:\s*/i, "")
+    .replace(/^Buy (.+?) Online in Bahrain\b.*$/i, "$1")
+    .replace(/\s+(?:for sale )?(?:online )?in Bahrain(?=\s*[|,–-]|$)/gi, "")
     .replace(/\s*\(Copy\)|^Copy of (?=[A-Z])/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** The title of a store page without the name of the store behind it. */
+export const pageTitle = (title: string) => tidyTitle(title.replace(/\s*\|\s*(?:iHerb|Mumzworld)$/, "").replace(/ for Sale in Bahrain.*$/i, "")).slice(0, 220);
 
 const GLUED: [RegExp, string][] = [[/\bRangeRover\b/gi, "Range Rover"], [/\bLandCruiser\b/gi, "Land Cruiser"], [/\bSantaFe\b/gi, "Santa Fe"], [/\bSuperSafari\b/gi, "Super Safari"]];
 

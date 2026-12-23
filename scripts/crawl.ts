@@ -10,7 +10,7 @@ import { decode, extractPage, parseAmount, sitemapLinks, titleFromSlug } from ".
 import { readLines, writeLines } from "../src/lib/server/file";
 import { openAllowed, PageError, rulesFor, type Page } from "../src/lib/server/web";
 import { isUsed } from "../src/lib/match";
-import { tidy } from "../src/lib/tidy";
+import { pageTitle, tidy } from "../src/lib/tidy";
 import { setRates, toBhd, type Rates } from "../src/lib/money";
 import { OWN_SHOPS, SHOPS } from "../src/lib/shops";
 import { STORE } from "../src/lib/stores";
@@ -433,7 +433,7 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
 }
 
 function apply(r: Row, page: ReturnType<typeof extractPage>, brand?: string) {
-  if (page.title) r.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ in Bahrain \| Mumzworld$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  if (page.title) r.t = pageTitle(page.title);
   if (page.title && brand && !r.t.startsWith(brand)) r.t = `${brand} ${r.t}`;
   r.p = page.price && Math.round(page.price * 1000) / 1000;
   if (page.currency && page.currency !== "BHD") r.cur = page.currency;

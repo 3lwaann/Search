@@ -404,6 +404,15 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     hits.splice(0, hits.length, ...stay);
   }
 
+  // Arabic has one word for a watch and a clock. A furniture shop sells clocks.
+  if (kept.includes("watch")) {
+    const clocks = new Set(hits.filter((h) => STORE.get(h.store)!.sells === GOODS.home[0] || STORE.get(h.store)!.sells === GOODS.furniture[0]));
+    if (clocks.size && hits.length - clocks.size >= 3) {
+      for (const h of clocks) related.push({ ...h, tier: "related", reason: "department" });
+      hits.splice(0, hits.length, ...hits.filter((h) => !clocks.has(h)));
+    }
+  }
+
   // Fifteen millilitres out of a big bottle are a try, not the perfume.
   if (!kept.some((w) => TRY.test(w))) {
     const ml = (h: Found) => ix.words(h.i).reduce((n, w) => Math.max(n, Number(/^(\d+(?:\.\d+)?)ml$/.exec(w)?.[1] ?? 0)), 0);

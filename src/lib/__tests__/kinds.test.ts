@@ -79,6 +79,8 @@ describe("in a full search", () => {
 
   it.each([
     ["bike", "Kissing Couple With Bike"],
+    ["handbag", "Gentle Day Purse-Ready Pack Cotton Liner & Pad"],
+    ["handbag", "Small Handbag Ceramic Vases"],
     ["phone", "Belkin Power Bank 30W with Integrated USB-C Cable for phone"],
     ["curtains", "IKEA RACKA Curtain rod - black 70-120 cm"],
     ["engine oil", "ENGINE OIL DRAIN PLUG GASKET 09160-18031"],

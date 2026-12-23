@@ -2,6 +2,7 @@
 
 import { extractPage } from "../extract";
 import { STORE } from "../stores";
+import { pageTitle } from "../tidy";
 import type { Hit, Row } from "../types";
 import { plausible, toHit, type Index, type SearchResult } from "./catalog";
 import { openAllowed } from "./web";
@@ -31,7 +32,7 @@ export function toRead(ix: Index, r: SearchResult): number[] {
 
 async function readRow(row: Row) {
   const page = extractPage((await openAllowed(row.u, 9000)).body);
-  if (page.title) row.t = page.title.replace(/\s*\|\s*iHerb$/, "").replace(/ for Sale in Bahrain.*$/i, "").slice(0, 220);
+  if (page.title) row.t = pageTitle(page.title);
   if (page.gtin) row.g = page.gtin;
   row.p = page.rental ? null : page.price;
   row.p = plausible(row);

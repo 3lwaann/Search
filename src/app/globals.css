@@ -84,13 +84,19 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 
 /* Photos. White backgrounds melt into the tile. */
 .photo { position: relative; display: block; overflow: hidden; isolation: isolate; border-radius: var(--r-card); background: var(--tile); aspect-ratio: 1; }
-.photo img { width: 100%; height: 100%; object-fit: contain; padding: 9%; mix-blend-mode: multiply; opacity: 0; scale: 0.97; transition: opacity 0.5s, scale 0.9s var(--out); }
+.photo img { width: 82%; height: 82%; margin: 9%; object-fit: contain; border-radius: 10px; mix-blend-mode: multiply; opacity: 0; scale: 0.97; transition: opacity 0.5s, scale 0.9s var(--out); }
 .photo.on img { opacity: 1; scale: 1; }
-.photo.full img { object-fit: cover; padding: 0; mix-blend-mode: normal; }
+.photo.full img, .photo.plain img, .cars .photo img { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+.photo.full img { object-fit: cover; mix-blend-mode: normal; }
 .photo.plain img { mix-blend-mode: normal; }
 /* The product itself fills the space, whatever white the photo has around it. */
 .cut { container-type: size; }
-.photo.cut img { --s: min(100cqw / var(--w), 100cqh / var(--h)); position: absolute; top: calc(50% - var(--s) / 2); left: calc(50% - var(--s) / 2); width: var(--s); height: var(--s); max-width: none; padding: 0; }
+.photo.cut img { --s: min(100cqw / var(--w) * var(--fill, 1), 100cqh / var(--h) * var(--fill, 1), var(--most, 999cqmin)); position: absolute; top: calc(50% - var(--s) / 2); left: calc(50% - var(--s) / 2); width: var(--s); height: var(--s); max-width: none; margin: 0; border-radius: 0; }
+.photo.sized { --fill: 0.82; --most: 175cqmin; }
+.photo.sized.plain img {
+  --x: calc(var(--gx) * 100%); --y: calc(var(--gy) * 100%);
+  mask: linear-gradient(to right, transparent var(--x), #000 calc(var(--x) + 9%), #000 calc(91% - var(--x)), transparent calc(100% - var(--x))) intersect, linear-gradient(transparent var(--y), #000 calc(var(--y) + 9%), #000 calc(91% - var(--y)), transparent calc(100% - var(--y)));
+}
 .blank { display: grid; place-items: center; color: color-mix(in srgb, var(--ink) 16%, var(--tile)); }
 .blank .mark { width: 34%; max-width: 96px; }
 
@@ -98,9 +104,9 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .top { position: sticky; top: 0; z-index: 30; background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
 .top::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--line); }
 @supports (animation-timeline: scroll()) {
-  .top::after { animation: show linear both; animation-timeline: scroll(root); animation-range: 0 64px; }
+  .top::after { opacity: 0; animation: show linear both; animation-timeline: scroll(root); animation-range: 0 64px; }
 }
-@keyframes show { from { opacity: 0; } }
+@keyframes show { from { opacity: 0; } to { opacity: 1; } }
 .top .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; height: 56px; font-size: 0.9375rem; }
 .brand { display: inline-flex; align-items: center; gap: 9px; justify-self: start; min-height: 44px; font-weight: 650; font-size: 1.125rem; letter-spacing: -0.02em; }
 .brand .mark { width: 26px; color: var(--accent); overflow: visible; }
@@ -182,7 +188,7 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .suggest li[role="option"] { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 6px 16px 6px 8px; border-radius: 16px; cursor: pointer; transition: background-color 0.2s; }
 [dir="rtl"] .suggest li[role="option"] { padding: 6px 8px 6px 16px; }
 .suggest .photo { width: 48px; flex: none; border-radius: 12px; }
-.suggest .photo img { padding: 6%; }
+.suggest .photo:not(.full, .plain, .cut) img { width: 88%; height: 88%; margin: 6%; border-radius: 6px; }
 .suggest li > svg { width: 48px; flex: none; color: var(--soft); }
 .suggest bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .suggest .price { color: var(--soft); font-size: 0.9375rem; font-weight: 500; }
@@ -253,7 +259,7 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .cards.four .card-title { color: var(--soft); }
 @media (max-width: 860px) { .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cars .photo { aspect-ratio: 4 / 3; }
-.cars .photo img { object-fit: cover; padding: 0; mix-blend-mode: normal; }
+.cars .photo img { object-fit: cover; mix-blend-mode: normal; }
 @media (max-width: 560px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { position: relative; min-width: 0; }
 .card > a { display: grid; gap: 2px; border-radius: var(--r-card); }
@@ -289,7 +295,10 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .best { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: clamp(24px, 4vw, 72px); margin-top: 24px; padding: clamp(20px, 3.5vw, 56px); border-radius: var(--r-tile); background: var(--tile); }
 .best-photo { display: block; }
 .best .photo { aspect-ratio: auto; height: clamp(260px, 34vw, 460px); border-radius: 18px; }
-.best .photo img { padding: 0; }
+/* The photo is as wide as it needs to be, so its own corners are round. */
+.best .photo:not(.full, .plain, .cut) img { width: auto; max-width: 100%; height: 100%; margin: 0 auto; border-radius: 18px; }
+.best .photo.sized { --fill: 0.94; }
+.cars .best .photo:not(.cut) img { width: 100%; border-radius: 0; }
 .best-main { display: grid; justify-items: start; }
 .best h1 { font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem); line-height: 1.12; }
 .best .roll { margin-top: 14px; color: var(--accent); font-size: clamp(2.5rem, 1.7rem + 3vw, 4.25rem); letter-spacing: -0.04em; font-weight: 650; }
@@ -418,6 +427,7 @@ section .links { padding-top: clamp(40px, 5vw, 72px); }
 .list-page { max-width: 760px; margin-inline: auto; }
 .list-page form { display: grid; gap: 20px; justify-items: center; }
 .list-page textarea { width: 100%; min-height: 210px; padding: 22px 24px; border: 0; border-radius: var(--r-tile); background: var(--tile); font-size: 1.25rem; line-height: 1.7; resize: none; field-sizing: content; transition: box-shadow 0.4s var(--out), background-color 0.3s; }
+.list-page textarea[data-short] { min-height: 0; }
 .list-page textarea::placeholder { color: var(--soft); opacity: 1; }
 .list-page textarea:focus { outline: 0; background: var(--page); box-shadow: 0 0 0 1px var(--line), 0 12px 48px rgb(29 27 31 / 0.14); }
 .total { display: grid; justify-items: center; gap: 6px; padding-top: 56px; text-align: center; color: var(--soft); }
@@ -429,7 +439,7 @@ section .links { padding-top: clamp(40px, 5vw, 72px); }
 .plan li[data-wait] a { opacity: 0.45; }
 .plan .photo { border-radius: 16px; }
 .plan-main { display: grid; min-width: 0; }
-.plan-main b { font-weight: 550; }
+.plan-main b { font-weight: 550; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
 .plan-main span { color: var(--soft); font-size: 0.9375rem; }
 .plan .price { font-size: 1.1875rem; }
 

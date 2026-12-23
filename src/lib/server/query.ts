@@ -49,6 +49,8 @@ export interface Payload {
   links: StoreLink[];
   /** Sizes or years to narrow the search with */
   refine: string[];
+  /** Most of these are cars, and their photos fill the tile */
+  cars: boolean;
 }
 
 export const PAGE = 30;
@@ -115,6 +117,7 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     next: other ? { price: other.price!, store: other.store, shop: nameOf(other.store) } : null,
     live: toRead(ix, r).length + (ebayOn() && r.region !== "bahrain" && r.region !== "gulf" ? 1 : 0),
     refine: refine(ix, q, r.hits),
+    cars: r.hits.filter((h) => ix.car(h.i)).length > r.hits.length / 2,
     links: links(q, f.condition),
   };
 }
@@ -129,11 +132,13 @@ function refine(ix: Index, q: string, hits: Found[]): string[] {
   for (const h of hits.slice(0, 600)) {
     for (const w of new Set(ix.words(h.i))) {
       const k = kind(w);
+      // "9Hz" is part of a model number, not a screen.
+      if (k === "hz" && parseFloat(w) < 50) continue;
       if (k && !taken.has(k) && (k !== "year" || ix.used(h.i))) count.set(w, (count.get(w) ?? 0) + 1);
     }
   }
   return [...count]
-    .filter(([, n]) => n > 1 && n < hits.length)
+    .filter(([, n]) => n > Math.min(hits.length, 600) * 0.015 && n > 1 && n < hits.length)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
     .map(([w]) => w)

@@ -58,6 +58,6 @@ describe("measures and names", () => {
 describe("pretty", () => {
   it.each([
     ["iphone 17 pro max 256", "iPhone 17 Pro Max 256GB"], ["pixel 10 pro", "Pixel 10 Pro"], ["roborock s8", "Roborock S8"], ["galaxy s25 ultra 512gb", "Galaxy S25 Ultra 512GB"],
-    ["dyson v15", "Dyson V15"], ["a4 paper", "A4 paper"], ["bmw", "BMW"], ["samsung tv 55", "Samsung TV 55"], ["كنب", "كنب"],
+    ["dyson v15", "Dyson V15"], ["a4 paper", "A4 paper"], ["bmw", "BMW"], ["nissan patrol 2016", "Nissan Patrol 2016"], ["samsung tv 55", "Samsung TV 55"], ["كنب", "كنب"],
   ])("%s", (q, name) => expect(pretty(q)).toBe(name));
 });

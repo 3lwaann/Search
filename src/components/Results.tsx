@@ -162,7 +162,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   const removeMine = (store: string) => setMine({ ...mine, [key]: (mine[key] ?? []).filter((m) => m.store !== store) });
 
   return (
-    <div className="wrap results" data-wait={pending || undefined}>
+    <div className={data.cars ? "wrap results cars" : "wrap results"} data-wait={pending || undefined}>
       {children}
       <p className="sr" role="status">{total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}{reading > 0 && ` ${t("checking", { n: reading })}`}</p>
       {!empty && (data.corrected || data.ignored.length > 0) && (
