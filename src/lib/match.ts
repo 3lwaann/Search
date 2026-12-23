@@ -39,10 +39,11 @@ const HOUSEHOLD = /^(refrigerator|washing|oven|microwave|kitchen|sofa|bed|wardro
 
 /** Someone who types only "PS5" wants the console. Games and controllers for it come after. */
 const CONSOLE_ONLY = new Set("ps5 ps4 ps3 playstation sony xbox series x s one microsoft nintendo switch 2 lite oled pro slim digital disc standard edition version console jailbreak and light neon joy con middle east 7inch game".split(" "));
-function isConsole(title: string[]): boolean {
+function isConsole(full: string[]): boolean {
+  const title = full.filter((w) => !/^(preowned|pre|owned|preloved|loved|used|refurbished|مجدد)$/.test(w));
   const at = title.findIndex((w) => CONSOLE.test(w) && w !== "console");
   if (at > 4) return false;
-  if (title.includes("console") || title[at - 1] === "جهاز") return true;
+  if (title.includes("console") || title.slice(Math.max(0, at - 3), at).includes("جهاز")) return true;
   if (title.every((w) => CONSOLE_ONLY.has(w) || COLOURS.has(w) || SIZE.test(w))) return true;
   return at <= 2 && title.slice(at + 1, at + 5).some((w) => /^(slim|digital|disc|standard|oled|lite|bundle|\d+(gb|tb))$/.test(w));
 }
@@ -174,11 +175,13 @@ export function judge(query: string[], title: string[]): Verdict {
  * The price below which an exact match looks wrong. A phone at a tenth of the usual price is
  * nearly always a case, a deposit or a typing mistake. Needs a model or a brand that is never cheap, and enough prices to compare.
  */
-export function tooLow(query: string[], prices: number[]): number {
-  const known = query.some((w) => (MODEL.test(w) && !SIZE.test(w)) || /^(iphone|ipad|macbook|airpods|dyson)$/.test(w)) || (query.includes("apple") && query.includes("watch"));
+export function tooLow(query: string[], prices: number[], used = false): number {
+  const model = query.some((w) => MODEL.test(w) && !SIZE.test(w));
+  const known = model || query.some((w) => /^(iphone|ipad|macbook|airpods|dyson)$/.test(w)) || (query.includes("apple") && query.includes("watch"));
   if (prices.length < 4 || !known) return 0;
   const sorted = [...prices].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] * 0.25;
+  // "Used iPhone" is anything from a ten-year-old one to this year's.
+  return sorted[Math.floor(sorted.length / 2)] * (used && !model ? 0.1 : 0.25);
 }
 
 /** A 2016 car at a fifth of what the same cars cost is a deposit, a down payment or a joke. Old cars really can be that cheap. */
@@ -209,9 +212,9 @@ export const SYNONYMS: Record<string, string[]> = {
   drone: ["quadcopter", "dji"],
   bike: ["bicycle"],
   bicycle: ["bike"],
-  phone: ["smartphone", "iphone"],
-  mobile: ["smartphone", "iphone", "phone"],
-  smartphone: ["iphone", "phone"],
+  phone: ["smartphone", "iphone", "galaxy"],
+  mobile: ["smartphone", "iphone", "phone", "galaxy"],
+  smartphone: ["iphone", "phone", "galaxy"],
   sneakers: ["sneaker", "trainers"],
   conditioner: ["ac"],
   tyres: ["tyre", "tires", "tire"],
@@ -232,6 +235,7 @@ export const SYNONYMS: Record<string, string[]> = {
   sandals: ["slippers", "slides"],
   hoover: ["vacuum"],
   screen: ["tv", "monitor"],
+  playstation: ["ps5", "ps4"],
   protector: ["guard", "tempered"],
   hijab: ["shayla", "sheila", "shaila"],
   shayla: ["sheila", "shaila", "hijab"],
@@ -267,7 +271,8 @@ export const SYNONYMS: Record<string, string[]> = {
   ssd: ["nvme"],
 };
 
-const USED = /\b(used|pre-?\s?owned|pre-?\s?loved|refurbished|renewed|second[- ]hand|open box)\b|مجد+د|مُجدد|مستعمل/i;
+// "Can be used daily" and "for renewed skin" are about new things.
+const USED = /\b(pre-?\s?owned|pre-?\s?loved|refurbished|second[- ]hand|open box)\b|[([]\s*renewed\b|\brenewed\s*[)\]]?$|(?<!\b(?:be|is|are|when|if|commonly|widely) )\bused\b(?! (?:on|for|in|with|by|to|as|and|at|during|daily|water|oil|cooking)\b)|مجد+د|مُجدد|مستعمل/i;
 
 /** Refurbished, pre-loved and second-hand items all belong with used items. */
 export const isUsed = (title: string) => USED.test(title);

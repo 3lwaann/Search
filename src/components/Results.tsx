@@ -114,7 +114,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     let all = [...now.filter((h) => h.price !== null), ...add];
     const prices = all.filter((h) => h.inStock).map((h) => h.price!);
     const least = partPrice(wanted, prices, f.condition === "used");
-    const low = tooLow(wanted, prices);
+    const low = tooLow(wanted, prices, f.condition === "used");
     const floor = Math.max(low, least);
     if (floor) {
       close.push(...all.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: h.price! < low ? ("low-price" as const) : ("part" as const) })));
@@ -230,7 +230,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
       {hits.length > 1 && (
         <Cards>
-          {hits.filter((h) => h !== best).map((h) => (<Card key={h.id} hit={h} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />))}
+          {hits.filter((h) => h !== best).map((h) => (<Card key={h.id} hit={h} tag={f.condition !== "used"} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />))}
         </Cards>
       )}
       {data.hits.length + extra.length < data.total && <button type="button" className="btn soft more" onClick={loadMore}>{t("showMore")}</button>}
@@ -238,13 +238,13 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       {unpriced.length > 0 && (
         <details className="fold" open={!hits.length}>
           <summary>{t("unpricedTitle")}</summary>
-          <ul className="cards">{unpriced.map((h) => (<Card key={h.id} hit={live.get(h.id) ?? h} />))}</ul>
+          <ul className="cards">{unpriced.map((h) => (<Card key={h.id} hit={live.get(h.id) ?? h} tag={f.condition !== "used"} />))}</ul>
         </details>
       )}
       {related.length > 0 && (
         <details className="fold" open={!hits.length}>
           <summary>{t("relatedTitle")}</summary>
-          <ul className="cards">{related.map((h) => (<Card key={h.id} hit={h} />))}</ul>
+          <ul className="cards">{related.map((h) => (<Card key={h.id} hit={h} tag={f.condition !== "used"} />))}</ul>
         </details>
       )}
       <details className="fold" open={!hits.length}>

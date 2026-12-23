@@ -49,11 +49,11 @@ export function Cards({ children }: { children: React.ReactNode }) {
   return <ul className="cards">{Children.map(children, (c) => (isValidElement(c) ? <ViewTransition key={c.key} default="none" enter="card" exit="card" update="card">{c}</ViewTransition> : c))}</ul>;
 }
 
-/** One product: a photo, its price, its name and its store. `note` is extra news about it, `onRemove` puts a remove button in place of the heart. */
-export function Card({ hit, low = false, store = true, note, onRemove }: { hit: Hit; low?: boolean; store?: boolean; note?: string; onRemove?: () => void }) {
+/** One product: a photo, its price, its name and its store. `note` is extra news about it, `onRemove` puts a remove button in place of the heart. `tag` is off where everything is used. */
+export function Card({ hit, low = false, store = true, note, onRemove, tag = true }: { hit: Hit; low?: boolean; store?: boolean; note?: string; onRemove?: () => void; tag?: boolean }) {
   const { t } = useLang();
   const old = useOld(hit.checkedAt);
-  const notes = [store && hit.shop, from(hit, t), hit.used && t("usedTag"), !hit.inStock && t("outOfStock"), hit.reason && t(hit.reason), old > 0 && t("days", { n: old })].filter(Boolean);
+  const notes = [store && hit.shop, from(hit, t), tag && hit.used && t("usedTag"), !hit.inStock && t("outOfStock"), hit.reason && t(hit.reason), old > 0 && t("days", { n: old })].filter(Boolean);
   const was = hit.was !== null && hit.price !== null && hit.was > hit.price ? hit.was : null;
   return (
     <li className={["card", !hit.inStock && "out", low && "low"].filter(Boolean).join(" ")}>

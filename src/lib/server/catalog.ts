@@ -277,6 +277,15 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     } else (hit.tier === "match" ? hits : related).push(hit);
   }
 
+  // "Mercedes" between used things is the car, not the racing jacket.
+  if (condition === "used") {
+    const cars = hits.filter((h) => ix.car(h.i));
+    if (cars.length >= 10 && cars.length < hits.length && cars.length / hits.length > 0.6) {
+      for (const h of hits) if (!ix.car(h.i)) related.push({ ...h, tier: "related", reason: "department" });
+      hits.splice(0, hits.length, ...cars);
+    }
+  }
+
   // A few answers from a shop of another kind are about something else with the same name.
   const side = new Set((thing ? SIDE_SHOPS_FOR_THINGS : SIDE_SHOPS).map((g): string => GOODS[g][0]));
   const from = new Map<string, number>();
@@ -289,7 +298,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   }
 
   const prices = hits.filter((h) => h.inStock).map((h) => h.price!);
-  const floor = tooLow(kept, prices);
+  const floor = tooLow(kept, prices, condition === "used");
   const least = thing ? partPrice(kept, prices, condition === "used") : 0;
   // The filters come after the price check, so narrowing a search can never let a suspicious price back in.
   const wanted = (h: Found) =>
