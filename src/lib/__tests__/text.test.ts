@@ -40,3 +40,7 @@ describe("oneTypo", () => {
 describe("letters written in Arabic", () => {
   it.each([["سامسونج اس 25", "samsung s25"], ["جالكسي اس 25 الترا", "galaxy s25 ultra"], ["سامسونج ايه 56", "samsung a56"], ["ماك بوك اير ام 4", "macbook air m4"], ["بي ام دبليو اكس 5", "bmw x5"], ["galaxy s 25", "galaxy s25"], ["كور اي 5", "core i5"]])("%s is %s", (from, to) => expect(normalize(from)).toBe(to));
 });
+
+describe("the plus sign", () => {
+  it.each([["Samsung Galaxy S24+ 5G", "samsung galaxy s24 plus 5g"], ["Redmi Note 14 Pro+", "redmi note 14 pro plus"], ["Tab S10 FE+, 256GB", "tab s10 fe plus 256gb"], ["8GB+128GB", "8gb 128gb"], ["Vitamin C+Zinc", "vitamin c zinc"], ["Ages 3+", "ages 3"]])("%s is %s", (from, to) => expect(normalize(from)).toBe(to));
+});

@@ -291,6 +291,8 @@ export function normalize(input: string): string {
   if (/[^\x00-\x7f]/.test(s)) s = plain(s);
   s = s.replace(/(\d)(?:\s*(?:["”″]|''|inches\b|-inch\b)|in\b)/g, "$1inch ");
   s = s.replace(/(\d)[.,](\d)/g, "$1_$2");
+  // "S24+" and "Pro+" are the Plus. "8GB+128GB" is a sum.
+  if (s.includes("+")) s = s.replace(/\b([a-z]\d{1,2}|pro|fe)\+(?![\da-z])/g, "$1 plus ");
   s = s.replace(/&/g, " and ").replace(/[^a-z0-9_\u0600-\u06ff]+/g, " ");
   s = s.replace(/\b([a-z]{3,})(\d+)(?=\b|[a-z])/g, "$1 $2");
   s = s.replace(UNIT, "$1$2");

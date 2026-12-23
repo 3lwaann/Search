@@ -238,6 +238,7 @@ export const SHOE_MODELS: Record<string, string[]> = {
 
 /** Other words shops use for the same thing. */
 export const SYNONYMS: Record<string, string[]> = {
+  vitamin: ["vit", "vitamins"],
   laptop: ["macbook", "notebook", "vivobook", "ideapad", "thinkpad", "zenbook", "chromebook"],
   sofa: ["couch"],
   couch: ["sofa"],

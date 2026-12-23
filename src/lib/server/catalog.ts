@@ -280,6 +280,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     if (maker && /^(shoes?|sneakers?|trainers)$/.test(w)) words.push(...maker.filter((m) => ix.count(m) && !terms.includes(m)));
     // "Samsung S24 Ultra" without the word Galaxy is one as well.
     if (w === "galaxy" && terms.length > 1 && !terms.includes("samsung") && ix.count("samsung")) words.push("samsung");
+    if (w === "cup" && terms.includes("stanley")) words.push(...["quencher", "tumbler"].filter((x) => ix.count(x)));
     if (!words.length) return ignored.push(w);
     finalWords.push(fixed ?? w);
     sets.push({ word: fixed ?? w, ids: union(ix, words), any: new Set(words) });
