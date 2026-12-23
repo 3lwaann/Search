@@ -7,7 +7,7 @@ import { useStored } from "@/hooks/useStored";
 import { partPrice } from "@/lib/kinds";
 import { judge, tooLow } from "@/lib/match";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
-import { itemName, normalize, pretty, queryWords } from "@/lib/text";
+import { itemName, normalize, pretty, queryWords, words } from "@/lib/text";
 import type { Hit } from "@/lib/types";
 import { Card, SaveButton, placeOf } from "./Card";
 import { FilterIcon } from "./Icons";
@@ -80,7 +80,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   }, []);
 
   const { hits, unpriced, related } = useMemo(() => {
-    const words = queryWords(data.corrected ?? q);
+    const wanted = queryWords(data.corrected ?? q);
     const now = [...data.hits, ...extra].map((h) => (live.has(h.id) ? { ...live.get(h.id)!, more: h.more } : h));
     const known = new Set(now.map((h) => h.id));
     const late = [...live.values()].filter((h) => !known.has(h.id));
@@ -89,7 +89,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     for (const h of late) {
       if (h.price === null) continue;
       if ((f.min && h.price < Number(f.min)) || (f.max && h.price > Number(f.max)) || (f.stock && !h.inStock)) continue;
-      const v = judge(words, normalize(h.title).split(" "));
+      const v = judge(wanted, normalize(h.title).split(" "));
       if (v.tier === "related") close.push({ ...h, ...v });
       else add.push(h);
     }
@@ -98,8 +98,8 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     }
     let all = [...now.filter((h) => h.price !== null), ...add];
     const prices = all.filter((h) => h.inStock).map((h) => h.price!);
-    const least = partPrice(words, prices, f.condition === "used");
-    const low = tooLow(words, prices);
+    const least = partPrice(wanted, prices, f.condition === "used");
+    const low = tooLow(wanted, prices);
     const floor = Math.max(low, least);
     if (floor) {
       close.push(...all.filter((h) => h.price! < floor).map((h) => ({ ...h, tier: "related" as const, reason: h.price! < low ? ("low-price" as const) : ("part" as const) })));
@@ -115,6 +115,9 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
   const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
   const best = stocked[0];
+  // "Sofa" does not say which one.
+  const asked = new Set(words(data.corrected ?? q));
+  const named = !!best && words(best.title).filter((w) => /[a-z\u0600-\u06ff]{3}/.test(w) && !asked.has(w)).length > 0;
   const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
@@ -157,6 +160,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
           <div className="best-main">
             <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
             <RollingPrice value={best.price!} />
+            {named && <p className="best-name" dir="auto">{best.title}</p>}
             <p className="best-store"><b><bdi>{best.shop}</bdi></b>{best.region !== "bahrain" && <span>{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</span>}</p>
             <div className="best-act">
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>

@@ -265,6 +265,7 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .best-main { display: grid; justify-items: start; }
 .best h1 { font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem); line-height: 1.12; }
 .best .roll { margin-top: 14px; color: var(--accent); font-size: clamp(2.5rem, 1.7rem + 3vw, 4.25rem); letter-spacing: -0.04em; font-weight: 650; }
+.best-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 34ch; margin-top: 12px; }
 .best-store { display: grid; margin-top: 8px; }
 .best-store b { font-weight: 550; }
 .best-store span, .best-next { color: var(--soft); font-size: 0.9375rem; }
