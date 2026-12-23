@@ -233,6 +233,12 @@ export function pack(dir: string, list: Row[], version: string, facts: Index["fa
   writeFileSync(join(dir, "meta.json"), JSON.stringify(meta));
 }
 
+/** Adds what can only be worked out with the finished index. */
+export function addFacts(dir: string, facts: Index["facts"]): void {
+  const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as Meta;
+  writeFileSync(join(dir, "meta.json"), JSON.stringify({ ...meta, facts: { ...meta.facts, ...facts } }));
+}
+
 export const isPacked = (dir: string) => FILES.every((f) => existsSync(join(dir, f)));
 
 export function openPacked(dir: string): Index {

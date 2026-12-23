@@ -174,15 +174,21 @@ function readPage(html: string): PageData {
   const shown = [...(block ?? "").matchAll(/BHD\s*([\d,]+)/g)].map((m) => parseAmount(m[1])!).filter(Boolean);
   const title = meta(html, "og:title");
   const metaPrice = parseAmount(meta(html, "product:price:amount") ?? meta(html, "og:price:amount"));
+  // Older shops mark the price inside the page: <meta itemprop="price" content="12.5"> or <span itemprop="price">12.5</span>
+  const marked = (name: string) => {
+    const tag = new RegExp(`<\\w+[^>]*\\bitemprop=["']${name}["'][^>]*>([^<]*)`, "i").exec(html);
+    return tag ? (/\bcontent=["']([^"']*)["']/i.exec(tag[0])?.[1] ?? tag[1]).trim() || undefined : undefined;
+  };
+  const markedPrice = metaPrice === null ? parseAmount(marked("price") ?? marked("lowPrice")) : null;
   // iHerb keeps the shown price in a small page script.
   const inline = /\bprc:\s*"([A-Z$]*)\s?\$?([\d.,]+)"/.exec(html);
   return {
     title,
-    price: metaPrice ?? (inline ? parseAmount(inline[2]) : shown.length ? Math.min(...shown) : written),
+    price: metaPrice ?? markedPrice ?? (inline ? parseAmount(inline[2]) : shown.length ? Math.min(...shown) : written),
     rental: RENTAL.test(title ?? "") || undefined,
-    currency: metaPrice ? meta(html, "product:price:currency") ?? meta(html, "og:price:currency") : inline?.[1].startsWith("$") ? "USD" : undefined,
+    currency: metaPrice ? meta(html, "product:price:currency") ?? meta(html, "og:price:currency") : markedPrice ? marked("priceCurrency")?.toUpperCase() : inline?.[1].startsWith("$") ? "USD" : undefined,
     image: meta(html, "og:image"),
-    inStock: !/outofstock/i.test(meta(html, "product:availability") ?? ""),
+    inStock: !/out[ _-]?of[ _-]?stock/i.test(`${meta(html, "product:availability") ?? ""} ${/itemprop=["']availability["'][^>]*/i.exec(html)?.[0] ?? ""}`),
   };
 }
 

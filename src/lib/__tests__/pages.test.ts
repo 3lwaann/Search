@@ -25,6 +25,11 @@ describe("extractPage", () => {
     const html = `<div class="single-car-prices"><span class="h3"> BHD3,799 </span><span class="h4">BHD3,500</span></div>${" ".repeat(900)}<span>BHD900</span>`;
     expect(extractPage(html).price).toBe(3500);
   });
+  it("reads prices marked inside the page", () => {
+    const head = `<meta property="og:title" content="Fluval tank"><meta property="og:image" content="t.jpg">`;
+    expect(extractPage(`${head}<meta itemprop="priceCurrency" content="BHD"><meta itemprop="price" content="97.65"><link itemprop="availability" href="https://schema.org/OutOfStock">`)).toMatchObject({ title: "Fluval tank", price: 97.65, currency: "BHD", inStock: false });
+    expect(extractPage(`${head}<span class="p" itemprop="price">1,250.500</span>`)).toMatchObject({ price: 1250.5, inStock: true });
+  });
   it("marks rentals", () => {
     expect(extractPage(`<meta property="og:title" content="2018 Subaru XV for Rent in Bahrain">`).rental).toBe(true);
   });
@@ -51,6 +56,12 @@ describe("robots", () => {
     expect(allowed(r, "https://x.y/search")).toBe(true);
     expect(allowed(r, "https://x.y/private")).toBe(false);
     expect(r.delaySeconds).toBe(10);
+  });
+});
+
+describe("page lists", () => {
+  it("reads their addresses from robots.txt", () => {
+    expect(parseRobots("User-agent: *\nDisallow: /cart\nSitemap: https://a.bh/sitemap.xml\nsitemap: https://a.bh/products.xml", "SadafBot").sitemaps).toEqual(["https://a.bh/sitemap.xml", "https://a.bh/products.xml"]);
   });
 });
 

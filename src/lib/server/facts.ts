@@ -5,6 +5,7 @@ import { STORE } from "../stores";
 import { words } from "../text";
 import type { Hit, Row } from "../types";
 import { toHit } from "./hit";
+import { phrases, type Phrase } from "./phrases";
 
 export interface Facts {
   products: number;
@@ -18,6 +19,8 @@ export interface Facts {
   used: Hit[];
   usedCount: number;
   brands: { name: string; n: number }[];
+  /** What the search box offers while someone types */
+  phrases: Phrase[];
 }
 
 const BRANDS = ["Toyota", "Nissan", "Lexus", "Honda", "Mercedes", "BMW", "Ford", "GMC", "Chevrolet", "Hyundai", "Kia", "Mitsubishi", "Mazda", "Audi", "Porsche", "Land Rover", "Range Rover", "Jeep", "Dodge", "Infiniti", "Volkswagen", "MG", "Suzuki", "Cadillac", "Mini", "Volvo", "Tesla", "Geely", "Jaguar", "Bentley", "Maserati", "Haval", "Changan"];
@@ -113,6 +116,7 @@ export function facts(rows: Row[]): Facts {
     cars: cars.sort((a, b) => adNumber(b) - adNumber(a)).slice(0, 24),
     used: turns(used.sort((a, b) => b.price! - a.price!)).slice(0, 24),
     usedCount,
-    brands: [...brands].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 24),
+    brands: [...brands].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n),
+    phrases: phrases(rows),
   };
 }

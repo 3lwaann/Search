@@ -4,13 +4,14 @@ import { join } from "node:path";
 import { GOODS } from "../goods";
 import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_THINGS } from "../kinds";
 import { STORE } from "../stores";
-import { oneTypo, queryWords } from "../text";
+import { arabicTypo, normalize, queryWords, slip, sound, twoTypos } from "../text";
 import { setRates, type Rates } from "../money";
-import { facts } from "./facts";
+import { facts, type Facts } from "./facts";
+import { complete, type Phrase } from "./phrases";
 import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
-import { changesModel, isUsed, judge, onlyLooksUsed, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
+import { MAKER, changesModel, isUsed, judge, onlyLooksUsed, sameProductKey, SHOE_MODELS, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row, Tier } from "../types";
 
 export { toHit } from "./hit";
@@ -69,29 +70,55 @@ const singular = (w: string) => (w.length > 3 && w.endsWith("s") && !w.endsWith(
 
 /** Every catalogue word that can stand for the searched word. */
 function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?: string } {
+  // "Mattres" is a mattress, not the one of a word nobody writes.
+  if (w.endsWith("s") && !w.endsWith("ss") && ix.count(`${w}s`) > ix.count(w) * 8 + 50) return { words: [`${w}s`], fixed: `${w}s` };
   const out = new Set<string>();
   if (ix.count(w)) out.add(w);
+  // "Googles" are goggles, and a "beat" is not Beats.
+  if (out.size && (MAKER.test(w) || w === "crocs")) return { words: [w, ...(SYNONYMS[w] ?? [])] };
   const one = singular(w);
   if (one && ix.count(one)) out.add(one);
   if (ix.count(`${w}s`) && !/\d/.test(w)) out.add(`${w}s`);
   for (const other of SYNONYMS[w] ?? []) if (ix.count(other)) out.add(other);
   // Unfinished words, while typing: "samsu" finds samsung. Numbers must be exact.
   if (loose && !/\d/.test(w) && w.length >= 2) for (const p of prefixed(ix, w)) out.add(p);
-  if (!out.size && !/\d/.test(w) && w.length >= 3) for (const p of prefixed(ix, w)) out.add(p);
-  if (out.size) return { words: [...out] };
-  if (w.length >= 4 && !/^\d/.test(w)) {
-    let best: string | undefined;
-    let count = 0;
-    for (const v of ix.vocab) {
-      if (Math.abs(v.length - w.length) > 1 || !oneTypo(w, v)) continue;
-      const n = ix.count(v);
-      // People rarely miss the first letter, so "ophone" may become the very common "iphone", but "drone" must not become "prone".
-      if (v[0] !== w[0] && n < ix.size / 500) continue;
-      if (n > count) [best, count] = [v, n];
-    }
-    if (best) return { words: [best], fixed: best };
+  if (!out.size && !/\d/.test(w) && w.length >= 3) {
+    const likely = prefixed(ix, w);
+    const all = likely.reduce((n, p) => n + ix.count(p), 0);
+    const main = likely.find((p) => ix.count(p) > all * 0.7);
+    if (main) return { words: likely, fixed: main };
+    for (const p of likely) out.add(p);
   }
-  return { words: [] };
+  if (out.size) return { words: [...out] };
+  const fixed = respelled(ix, w);
+  return fixed ? { words: queryWords(fixed).filter((x) => ix.count(x)), fixed } : { words: [] };
+}
+
+/** The word that was probably meant. A rare word can be a shop's own typing mistake, so a far more common one close to it counts as well. */
+function respelled(ix: Index, w: string): string | undefined {
+  if (w.length < 4 || /\d/.test(w)) return undefined;
+  const own = ix.count(w);
+  const known = arabicTypo(w);
+  if (known && ix.count(known.split(" ")[0]) >= own * 8) return known;
+  const said = sound(w);
+  const like = (v: string) => said.length > 2 && sound(v) === said;
+  let best: string | undefined;
+  let top = 0;
+  for (const v of ix.vocab) {
+    if (v === w || Math.abs(v.length - w.length) > 2 || v.length < 4) continue;
+    const n = ix.count(v);
+    // Knoll, Landes and Cuore are rare here but right, so a word that exists only gives way to a very common one.
+    if (n < own * 8 || (own && n < ix.size / 2000)) continue;
+    // People rarely miss the first letter, so "ophone" may become the very common "iphone", but "drone" must not become "prone".
+    const first = v[0] === w[0];
+    if (!first && n < ix.size / 500 && !like(v)) continue;
+    // "Prado" is a word of its own, not a wrong "Prada".
+    const one = slip(w, v);
+    const close = own && (w.length < 6 || one < 1) ? 0 : one;
+    const chance = Math.max(close, like(v) ? (one ? 8 : 6) : 0) || (!own && first && w.length >= 8 && twoTypos(w, v) ? 0.1 : 0);
+    if (n * chance > top) [best, top] = [v, n * chance];
+  }
+  return best;
 }
 
 type Ids = ArrayLike<number>;
@@ -196,9 +223,22 @@ const CLOSE_LOOK = 60_000;
 const ENOUGH = 4;
 const near = (store: string): Region => STORE.get(store)!.region;
 
+/** Hardly anything found: the search is tried again with the likely spelling, and that answer is taken when it brings far more. */
+function respell(ix: Index, asked: string[], found: SearchResult, o: SearchOptions): SearchResult {
+  const total = (r: SearchResult) => r.places.bahrain + r.places.gulf + r.places.world + r.unpriced.length;
+  const n = total(found);
+  if (n >= 30 || !asked.length) return found;
+  const words = asked.map((w) => respelled(ix, w) ?? w);
+  // Read as a new search, so "playstaton 5" also becomes PS5.
+  const again = queryWords(words.join(" "));
+  if (again.join(" ") === asked.join(" ")) return found;
+  const better = searchWords(ix, again, o);
+  return total(better) >= Math.max(5, n * 4) ? { ...better, corrected: better.corrected ?? again.join(" ") } : found;
+}
+
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
-  const all = searchWords(ix, asked, o);
+  const all = respell(ix, asked, searchWords(ix, asked, o), o);
   if (all.hits.length || all.unpriced.length || asked.length < 4 || asked.length > 8) return all;
   // Too many words for any one title. Leave out the one word that brings back the most, but never a model number or a "Pro".
   let best = all;
@@ -222,8 +262,10 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   const ignored: string[] = [];
   const finalWords: string[] = [];
   const sets: { word: string; ids: Ids; any: Set<string> }[] = [];
+  const maker = terms.some((w) => /^(shoes?|sneakers?|trainers)$/.test(w)) ? SHOE_MODELS[terms.find((w) => SHOE_MODELS[w]) ?? ""] : undefined;
   terms.forEach((w, n) => {
     const { words, fixed } = expand(ix, w, n === terms.length - 1 && terms.length > 1 && !ix.count(w));
+    if (maker && /^(shoes?|sneakers?|trainers)$/.test(w)) words.push(...maker.filter((m) => ix.count(m) && !terms.includes(m)));
     if (!words.length) return ignored.push(w);
     finalWords.push(fixed ?? w);
     sets.push({ word: fixed ?? w, ids: union(ix, words), any: new Set(words) });
@@ -381,17 +423,47 @@ function score(query: string[], title: string[]): number {
 
 const ARABIC = /[\u0600-\u06ff]/;
 
-/** Search words people are likely to be typing, taken from real product titles. */
-export function suggest(ix: Index, q: string, limit = 7): string[] {
-  const { hits, unpriced } = search(ix, q, { condition: "all", sort: "relevance" });
+/** Hardly anyone sells a new Toyota online, but hundreds of used ones are for sale here. Then the search opens on those. */
+export function usualCondition(ix: Index, q: string): Condition {
+  const name = normalize(q);
+  // The name of a car maker means a car, not a key ring.
+  if ((ix.facts.brands as Facts["brands"]).some((b) => b.n >= 20 && normalize(b.name) === name)) return "used";
+  if (search(ix, q, { condition: "new", region: "home" }).region === "bahrain") return "new";
+  const used = search(ix, q, { condition: "used", region: "home" });
+  return used.region !== "bahrain" ? "new" : ix.car(used.hits[0].i) ? "used" : "all";
+}
+
+/** The lowest price for a search the way the page would open, with a photo. */
+export function glance(ix: Index, q: string): { price: number | null; image: string | null; found: boolean } {
+  const { hits, corrected, ignored } = search(ix, q, { condition: usualCondition(ix, q), region: "home" });
+  const stocked = hits.filter((h) => h.inStock);
+  let image: string | null = null;
+  for (const h of stocked.slice(0, 5)) if ((image = full(ix, h).image)) break;
+  return { price: stocked[0]?.price ?? null, image, found: stocked.length > 0 && !corrected && !ignored.length };
+}
+
+/** What someone is likely to be typing. A search too special for the list is finished with the names of products that fit. */
+export function suggest(ix: Index, q: string, limit = 7): Phrase[] {
+  const all = ix.facts.phrases as Phrase[];
+  // Without a price worked out before, at least the words must be in the catalogue.
+  const fits = (text: string) => complete(all, text, limit * 3).filter(([t, , price]) => price !== undefined || queryWords(t).every((w) => ix.count(w))).slice(0, limit);
+  const list = fits(q);
+  // Someone who types Arabic also finds what only has an English name.
+  const english = ARABIC.test(q) ? normalize(q) : "";
+  if (list.length < 3 && english && !ARABIC.test(english)) for (const p of fits(english)) if (list.length < limit && !list.includes(p)) list.push(p);
+  if (list.length > 1 || q.trim().length < 4) return list;
+  const words = queryWords(q);
   const seen = new Map<string, number>();
-  const n = queryWords(q).length;
-  for (const h of [...hits.slice(0, 160), ...unpriced.slice(0, 80)]) {
-    const t = ix.words(h.i).slice(0, Math.max(n + 2, 4)).join(" ");
+  for (const h of search(ix, q, { condition: "all", region: "home", sort: "relevance" }).hits.slice(0, 160)) {
+    const title = ix.words(h.i);
+    const first = words.map((w) => title.findIndex((x) => x.startsWith(w)));
+    // The words have to be near the front, or the first four say nothing about what was typed.
+    if (first.some((at) => at < 0 || at > 5)) continue;
+    const t = title.slice(0, Math.max(words.length + 2, 4, Math.max(...first) + 1)).join(" ");
     if (ARABIC.test(t) && !ARABIC.test(q)) continue;
     seen.set(t, (seen.get(t) ?? 0) + 1);
   }
-  return [...seen].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
+  return [...list, ...[...seen].sort((a, b) => b[1] - a[1]).map(([t]): Phrase => [t, 0])].slice(0, limit);
 }
 
 /** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. A product for 0.010 is a prize coupon. */

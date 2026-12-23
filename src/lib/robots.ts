@@ -7,12 +7,15 @@ interface Rule {
 export interface Robots {
   rules: Rule[];
   delaySeconds: number;
+  /** Lists of all pages, which a site names here for robots */
+  sitemaps?: string[];
 }
 
 export function parseRobots(text: string, agent: string): Robots {
   const groups: { agents: string[]; rules: Rule[]; delay: number }[] = [];
   let current: (typeof groups)[number] | null = null;
   let lastWasAgent = false;
+  const sitemaps: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim();
     const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
@@ -26,6 +29,7 @@ export function parseRobots(text: string, agent: string): Robots {
       continue;
     }
     lastWasAgent = false;
+    if (key === "sitemap" && /^https?:/i.test(value)) sitemaps.push(value);
     if (!current) continue;
     if (key === "allow" || key === "disallow") {
       if (value) current.rules.push({ allow: key === "allow", path: value });
@@ -34,7 +38,7 @@ export function parseRobots(text: string, agent: string): Robots {
   const name = agent.toLowerCase();
   const own = groups.filter((g) => g.agents.some((a) => a !== "*" && name.includes(a)));
   const used = own.length ? own : groups.filter((g) => g.agents.includes("*"));
-  return { rules: used.flatMap((g) => g.rules), delaySeconds: Math.max(0, ...used.map((g) => g.delay)) };
+  return { rules: used.flatMap((g) => g.rules), delaySeconds: Math.max(0, ...used.map((g) => g.delay)), sitemaps };
 }
 
 function matches(pattern: string, path: string): boolean {

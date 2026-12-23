@@ -30,9 +30,18 @@ const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-
  * Only words that are products on their own, and never a description, belong here.
  */
 const HEAD = new Set(
-  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad bit bits wipes cookbook chuck extension sticker stickers clock easel hinge strainer underlay".split(" "),
+  "bottle bottles cage brake brakes bell tube tubes pump helmet lock locks lights torch scale scales watch watches glasses table tables desk cereal soup pasta crisps snack snacks bowl container bin rack shelf hook hooks screws tips housing pedal pedals saddle basket trailer computer jersey shorts gloves socks shoes shirt pillow pillows sheet sheets topper frame pads book books puzzle lamp microphone webcam tripod hanger hangers mat dispenser feeder detergent tablets descaler syrup mug mugs cup cups spray shampoo tennis fork forks spoon spoons knives mudguard horn chain multitool flour spaghetti noodles bran candle cloth wheels calculator adaptor remover cartridge toner flask insulated organizer organiser rocker sunshade handlebar cushion pad bit bits wipes cookbook chuck extension sticker stickers clock easel hinge strainer underlay filter filters accessories accessory".split(" "),
 );
 
+/** Only the maker's name: the things it makes come first, not cases for them. */
+export const MAKER = /^(samsung|apple|huawei|xiaomi|honor|oppo|vivo|oneplus|sony|google|nothing|lg|hp|beats)$/;
+const BEFORE_MAKER = /^(new|used|original|genuine|renewed|refurbished|preowned|brand|the|جهاز)$/;
+/** "Apple" is also a fruit, "HP" a horsepower and "Medal of Honor" a game. A maker comes first in the name of what it makes. */
+function byMaker(maker: string, title: string[]): boolean {
+  if (title.find((w) => !BEFORE_MAKER.test(w) && (w !== "apple" || maker !== "beats")) !== maker) return false;
+  if (maker === "hp") return !title.some((w) => /^(pump|pumps|dat|tape|motor|compressor|engine|outboard)$/.test(w));
+  return maker !== "apple" || title.some((w) => /^(iphone|ipad|macbook|imac|mac|airpods|airtag|watch|tv|pencil|homepod|usb|type|lightning|magsafe|vision|magic|earpods|keyboard|gift|\d+(\.\d+)?inch|\d+(gb|tb|w))$/.test(w));
+}
 const CLEANING = /^(clean.*|vacuum|vacuums|steam|robot|washer|mop|dyson|bissell)$/;
 const TOY = /^(toy|toys|playset|pretend|doll|dolls|dollhouse|collectable)$/;
 const HOUSEHOLD = /^(refrigerator|washing|oven|microwave|kitchen|sofa|bed|wardrobe|laptop|phone|car|cars|vacuum|iron|blender|coffee|freezer|dishwasher)$/;
@@ -43,6 +52,8 @@ function isConsole(full: string[]): boolean {
   const title = full.filter((w) => !/^(preowned|pre|owned|preloved|loved|used|refurbished|مجدد)$/.test(w));
   const at = title.findIndex((w) => CONSOLE.test(w) && w !== "console");
   if (at > 4) return false;
+  // "Planet Coaster: Console Edition" is a game.
+  if (title.some((w, i) => w === "console" && title[i + 1] === "edition" && i < at)) return false;
   if (title.includes("console") || title.slice(Math.max(0, at - 3), at).includes("جهاز")) return true;
   if (title.every((w) => CONSOLE_ONLY.has(w) || COLOURS.has(w) || SIZE.test(w))) return true;
   return at <= 2 && title.slice(at + 1, at + 5).some((w) => /^(slim|digital|disc|standard|oled|lite|bundle|\d+(gb|tb))$/.test(w));
@@ -114,7 +125,7 @@ export function judge(query: string[], title: string[]): Verdict {
   const computer = own.some((w) => w === "laptop" || w === "macbook") && own.some((w) => /^\d+(gb|tb)$/.test(w)) && !own.slice(0, 5).some(extra) && !own.includes("compatible");
   // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
   // ordinary things an extra only counts near the name.
-  const near = forDevice || forShoes ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
+  const near = forDevice || forShoes || (query.length === 1 && MAKER.test(query[0])) || !query.some((w) => own.includes(w)) ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
   const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w)));
   // "Remote player for PlayStation 5" names the console only after "for".
   const goesWith = title.indexOf("for");
@@ -140,6 +151,9 @@ export function judge(query: string[], title: string[]): Verdict {
 
   // Arabic names start with the thing itself: "paper for the air fryer", "wipes for the abaya".
   if (!wanted.has(title[0]) && /^(paper|wipes|sticker|book)$/.test(title[0]) && title.some((w) => /[\u0600-\u06ff]/.test(w))) return { tier: "related", reason: "accessory" };
+  if (query.length === 1 && MAKER.test(query[0]) && !byMaker(query[0], title)) return { tier: "related", reason: "department" };
+  // "Inspired by Sauvage" is not Sauvage.
+  if (title.some((w, i) => (w === "inspired" && title[i + 1] === "by") || (w === "impression" && title[i + 1] === "of")) && !wanted.has("inspired") && !wanted.has("impression")) return { tier: "related", reason: "other-brand" };
   if (otherShelf(query, title)) return { tier: "related", reason: "department" };
   if (forConsole && query.every((w) => CONSOLE_ONLY.has(w) || COLOURS.has(w) || SIZE.test(w)) && !isConsole(title)) return { tier: "related", reason: "accessory" };
 
@@ -201,6 +215,17 @@ export function sameProductKey(title: string[]): string {
   return title.filter((w) => !COLOURS.has(w)).join(" ");
 }
 
+/** Shoe makers leave out the word: "Nike Dunk Low", "adidas Samba OG". */
+export const SHOE_MODELS: Record<string, string[]> = {
+  nike: "air force dunk jordan vomero pegasus mercurial vapor phantom tiempo superfly shox cortez blazer zoom rift revolution downshifter slides 270 fg tf".split(" "),
+  adidas: "samba gazelle superstar spezial handball campus ultraboost adizero predator copa f50 jane adilette hyperboost sl stan forum ozweego duramo runfalcon galaxy fg tf".split(" "),
+  puma: "speedcat suede nitro palermo ballet velocity deviate softride carina fg tf".split(" "),
+  asics: "gel kayano nimbus cumulus gt novablast".split(" "),
+  newbalance: "990 574 530 9060 327 550 2002r 1906r 1080 740 fresh".split(" "),
+  jordan: "retro low mid high".split(" "),
+  crocs: "clog clogs sandal sandals slide flip slipper".split(" "),
+};
+
 /** Other words shops use for the same thing. */
 export const SYNONYMS: Record<string, string[]> = {
   laptop: ["macbook", "notebook", "vivobook", "ideapad", "thinkpad", "zenbook", "chromebook"],
@@ -216,6 +241,7 @@ export const SYNONYMS: Record<string, string[]> = {
   mobile: ["smartphone", "iphone", "phone", "galaxy"],
   smartphone: ["iphone", "phone", "galaxy"],
   sneakers: ["sneaker", "trainers"],
+  shoes: ["shoe", "sneakers", "sneaker", "trainers"],
   conditioner: ["ac"],
   tyres: ["tyre", "tires", "tire"],
   tyre: ["tyres", "tires", "tire"],

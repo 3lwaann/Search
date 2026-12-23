@@ -116,7 +116,7 @@ describe("search", () => {
     expect(search(shop, "galaxy s25").hits.map((h) => [h.price, h.more])).toEqual([[200, 1], [210, undefined]]);
   });
   it("suggests real products while typing", () => {
-    expect(suggest(ix, "ipho")[0]).toContain("iphone 17");
+    expect(suggest(ix, "ipho")[0][0]).toMatch(/iphone 17/i);
   });
 });
 

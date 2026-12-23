@@ -1,9 +1,15 @@
 // Turns product titles and searches into the same simple word list, in English and Arabic.
 
+import { PHRASES_AR } from "./popular";
+
 const ARABIC: [RegExp, string][] = [
   // "للبلايستيشن" is "for the PlayStation", so it is something else that goes with one.
   [/(^|[^\u0600-\u06ff])لل(?=[\u0600-\u06ff]{4})/g, "$1 for "],
   [/(?:جهاز |مشغل )?تحكم عن بعد|ريموت/g, " remote "],
+  [/غسال[هة] (?:ال)?ملابس/g, " washing machine "],
+  [/(?:ماكين[هة]|مكين[هة]|[آا]ل[هة]|صانع[هة]) (?:ال)?قهو[هة]/g, " coffee machine "],
+  // Nuts and coffee are "محمصة" too: roasted.
+  [/محمص[هة] (?:ال)?(?:خبز|توست)|^محمص[هة]$/g, " toaster "],
   // Two words that mean one thing come before the single words in them.
   [/غسال[هة] (?:ال)?(?:صحون|اطباق|أطباق)|جلاي[هة] صحون/g, " dishwasher "],
   [/(?:طقم |مفرش |غطاء )(?:سرير|سراير)|شرشف|شراشف|مفرش|مفارش/g, " bedding "],
@@ -107,6 +113,16 @@ const ARABIC: [RegExp, string][] = [
   [/تيرابايت|تيرا/g, "tb "],
 ];
 
+/** The same phrase with any spelling of the letters, and with or without "the" in front of each word. */
+const loosely = (ar: string) =>
+  ar.split(" ").map((w) => `(?:ال)?${w.replace(/^ال(?=.{3})/, "").replace(/[اأإآ]/g, "[اأإآ]").replace(/[هة]$/, "[هة]").replace(/[يى]$/, "[يى]")}`).join(" +");
+const KNOWN_PHRASES = new Map(PHRASES_AR.map(([ar, en]) => [bare(ar), ` ${en.toLowerCase()} `]));
+/** Longest first: "ماكينة حلاقة كهربائية" before "ماكينة حلاقة". */
+const PHRASE_AR = new RegExp(`(?<![\\u0600-\\u06ff])(?:${[...new Set(PHRASES_AR.map(([ar]) => ar))].sort((a, b) => b.length - a.length).map(loosely).join("|")})(?![\\u0600-\\u06ff])`, "g");
+function bare(ar: string): string {
+  return ar.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").split(/ +/).map((w) => (w.length > 4 && w.startsWith("ال") ? w.slice(2) : w)).join(" ");
+}
+
 /** Whole words, in the plain spelling that comes out of the steps before. */
 const ARABIC_WORDS = new Map(
   (
@@ -136,7 +152,7 @@ const ARABIC_WORDS = new Map(
       ["fan", "مروحه مراوح"],
       ["heater", "دفايه دفايات مدفاه صوبه"],
       ["kettle", "غلايه غلايات"],
-      ["toaster", "محمصه توستر"],
+      ["toaster", "توستر"],
       ["juicer", "عصاره عصارات"],
       ["grill", "شوايه شوايات"],
       ["pot", "قدر قدور طنجره"],
@@ -236,6 +252,8 @@ const PHRASES: [RegExp, string][] = [
   [/\bland ?cruiser\b/g, "land cruiser"],
   [/\bmercedes benz\b/g, "mercedes"],
   [/\bnote ?books?\b/g, "notebook"],
+  [/\bnew balance\b/g, "newbalance"],
+  [/\bgraphic cards?\b/g, "graphics card"],
 ];
 
 const UNITS = "gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz";
@@ -246,6 +264,7 @@ function plain(s: string): string {
   if (/[\u0600-\u06ff]/.test(s)) {
     // Drop "the" from the front of words, so "الثلاجة" and "ثلاجة" match.
     s = s.replace(/(^|[^\u0600-\u06ff])ال(?!ترا)(?=[\u0600-\u06ff]{3})/g, "$1");
+    s = s.replace(PHRASE_AR, (m) => KNOWN_PHRASES.get(bare(m)) ?? m);
     for (const [re, to] of ARABIC) s = s.replace(re, to);
   }
   s = s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
@@ -260,7 +279,7 @@ function plain(s: string): string {
 
 const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
 /** One quick look that rules out most titles before the list of phrases is tried. */
-const PHRASE_HINT = /play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book/;
+const PHRASE_HINT = /play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
 
 export function normalize(input: string): string {
   let s = input.toLowerCase();
@@ -290,6 +309,9 @@ export function queryWords(q: string): string[] {
   const list = kept.length ? kept : all;
   // Shops say cot.
   if (list.includes("baby") && list.includes("bed")) list.splice(0, list.length, ...list.filter((w) => w !== "baby" && w !== "bed"), "cot");
+  if (list.length === 2 && list.includes("baby") && (list.includes("milk") || list.includes("formula"))) return ["infant", "formula"];
+  // Shops write "whey protein" on the tub.
+  if (list.includes("protein") && list.includes("powder")) list.splice(list.indexOf("powder"), 1, ...(list.length === 2 ? ["whey"] : []));
   // "Split AC 1.5 ton" is an air conditioner. An "AC adapter" is not.
   const ac = list.indexOf("ac");
   if (ac >= 0 && !list.some((w) => /^(adapters?|adaptors?|chargers?|dc|power|motor|car|cable|plug|dryer|wifi|router)$/.test(w))) list.splice(ac, 1, ...["air", "conditioner"].filter((w) => !list.includes(w)));
@@ -311,6 +333,59 @@ export function oneTypo(a: string, b: string): boolean {
     return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
   }
   return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/** How a word sounds. "Headfones" and "headphones", "dison" and "dyson" sound the same. */
+export const sound = (w: string) => w.replace(/(.)\1+/g, "$1").replace(/ph/g, "f").replace(/oa/g, "o").replace(/ck|q/g, "k").replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/z/g, "s").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
+
+const KEYS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+/** How likely one typing mistake turned `meant` into `typed`: a missed or doubled letter, two swapped, or the key next to it. 0 when they differ by more. */
+export function slip(typed: string, meant: string): number {
+  if (!oneTypo(typed, meant)) return 0;
+  // People rarely miss the first letter.
+  if (typed.length !== meant.length) return typed[0] === meant[0] ? 1 : 0.4;
+  const at = [...typed].findIndex((c, i) => c !== meant[i]);
+  if (typed[at] === meant[at + 1]) return 1;
+  // "Moniter", "sofe": vowels are easy to mix up, but not at the end, where they make another word.
+  if (at > 0 && at < typed.length - 1 && /[aeiou]/.test(typed[at]) && /[aeiou]/.test(meant[at])) return 1;
+  const beside = KEYS.some((row) => row.includes(typed[at]) && row.includes(meant[at]) && Math.abs(row.indexOf(typed[at]) - row.indexOf(meant[at])) === 1);
+  return beside ? 0.9 : at === 0 ? 0.1 : 0.6;
+}
+
+/** Up to two letters wrong, missing, extra or swapped. Only for long words, where that still leaves one likely word. */
+export function twoTypos(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    if (Math.min(...row) > 2) return false;
+    [before, last] = [last, row];
+  }
+  return last[b.length] <= 2;
+}
+
+/** Arabic words this file turns into English, one spelling each. */
+const KNOWN_ARABIC = new Map<string, string>([
+  ...ARABIC.flatMap(([re, to]) => re.source.split("|").filter((w) => /^[\u0600-\u06ff]{4,}$/.test(w)).map((w): [string, string] => [w.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"), to.trim()])),
+  ...[...ARABIC_WORDS].filter(([w]) => w.length >= 4),
+]);
+
+/** "سامسنج" is سامسونج with a letter missing, so it means Samsung. */
+export function arabicTypo(w: string): string | undefined {
+  if (w.length < 4 || !/^[\u0600-\u06ff]+$/.test(w)) return undefined;
+  let best: string | undefined;
+  for (const [known, english] of KNOWN_ARABIC) {
+    if (!oneTypo(w, known)) continue;
+    // A letter is left out more often than one is added.
+    if (known.length > w.length) return english;
+    best ??= english;
+  }
+  return best;
 }
 
 const CASED: Record<string, string> = { ikea: "IKEA", iphone: "iPhone", ipad: "iPad", imac: "iMac", airpods: "AirPods", macbook: "MacBook", playstation: "PlayStation", ps5: "PS5", ps4: "PS4", tv: "TV", rtx: "RTX", gtx: "GTX", lg: "LG", hp: "HP", jbl: "JBL", ssd: "SSD", usb: "USB", bmw: "BMW", gmc: "GMC", samsung: "Samsung", sony: "Sony", apple: "Apple", xbox: "Xbox", nike: "Nike", toyota: "Toyota", nissan: "Nissan", dyson: "Dyson", google: "Google", huawei: "Huawei", xiaomi: "Xiaomi", galaxy: "Galaxy" };

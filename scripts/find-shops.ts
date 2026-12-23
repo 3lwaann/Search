@@ -2,18 +2,18 @@
 // their currency, how many products they have and a few titles. A person then picks the good ones for src/lib/shops.json.
 //   npx tsx scripts/find-shops.ts data/shops-to-check.tsv found.json
 //   npx tsx scripts/find-shops.ts addresses.tsv found.json 3/12     (the third of twelve parts)
-// It obeys robots.txt and opens a handful of pages per shop.
+// It obeys robots.txt and opens a handful of pages per shop. An address can name the Bahrain part of a site: petzone.com/bh/en
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { decode } from "../src/lib/extract";
-import { openAllowed } from "../src/lib/server/web";
+import { decode, extractPage, sitemapLinks } from "../src/lib/extract";
+import { openAllowed, rulesFor } from "../src/lib/server/web";
 
 interface Found {
   host: string;
   /** Category from the directory the address came from */
   group: string;
   /** What the shop runs on, or why it can not be used */
-  feed: "shopify" | "woo" | "none";
+  feed: "shopify" | "woo" | "maps" | "none";
   origin?: string;
   name?: string;
   title?: string;
@@ -28,6 +28,10 @@ interface Found {
   /** Whether the shop itself says it delivers to Bahrain */
   ships?: boolean;
   why?: string;
+  /** For shops with their own system: the page lists that hold products, and how many addresses each has */
+  maps?: string[];
+  /** Example product addresses */
+  links?: string[];
 }
 
 const [list, out, part] = process.argv.slice(2);
@@ -105,7 +109,65 @@ async function look(host: string, group: string): Promise<Found> {
       sample: spread(cost, 7).map((p) => `${cut(decode(p.name), 44)} = ${Number(p.prices.price) / 10 ** p.prices.currency_minor_unit}`),
     };
   } catch (e) {
-    return { ...f, why: reason(e) };
+    return maps(f, reason(e));
+  }
+}
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Shops with their own system. Most name a list of all their pages in robots.txt, for search engines.
+ * This follows the lists that look like products, opens ten pages and sees whether they hold a name and a price.
+ */
+async function maps(f: Found, why: string): Promise<Found> {
+  const origin = f.origin!;
+  const end = Date.now() + 240_000;
+  // Shops that sell in many countries have one list for each.
+  const area = /[/.](bh|bahrain)\b|\b(bh|bahrain)[-_./]|[-_](bh|bahrain)\b/i;
+  const score = (u: string) => {
+    const path = u.replace(/^https?:\/\/[^/]+/, "");
+    return (/product|prod[-_]|item|pdp|goods|shop|listing/i.test(path) ? 4 : 0) + (area.test(path) ? 3 : 0) + (/(^|[/_-])en([/_-]|\b)/i.test(path) ? 1 : 0) - (/blog|categor|collection|brand|pages?[-_.]|image|news|post|tag|static|store-?loc|video/i.test(path) ? 6 : 0);
+  };
+  try {
+    const { sitemaps = [] } = await rulesFor(origin);
+    const queue = sitemaps.length ? [...new Set(sitemaps)] : [`${origin}/sitemap.xml`];
+    const seen = new Set<string>();
+    const lists: { map: string; links: string[] }[] = [];
+    while (queue.length && seen.size < 14 && Date.now() < end) {
+      queue.sort((a, b) => score(b) - score(a));
+      const map = queue.shift()!;
+      if (seen.has(map)) continue;
+      seen.add(map);
+      const body = await openAllowed(map, 40_000).then((p) => p.body, () => "");
+      const links = sitemapLinks(body);
+      if (/<sitemapindex/i.test(body)) queue.push(...links);
+      else if (links.length) lists.push({ map, links });
+      await wait(500);
+    }
+    if (!lists.length) return { ...f, why: `${why}. No page lists` };
+    // The home page and the category pages are short addresses. Products are most of the rest.
+    const all = lists.sort((a, b) => score(b.map) - score(a.map) || b.links.length - a.links.length).flatMap((l) => l.links.map((u) => ({ u, s: score(u) + score(l.map) })));
+    const best = Math.max(...all.map((x) => x.s));
+    const pool = all.filter((x) => x.s >= best - 1).map((x) => x.u);
+    const sample: string[] = [];
+    const links: string[] = [];
+    let currency: string | undefined;
+    let opened = 0;
+    for (const u of spread(pool, 10)) {
+      if (Date.now() > end) break;
+      opened++;
+      const page = await openAllowed(u, 40_000).then((p) => extractPage(p.body), () => null);
+      links.push(u.slice(0, 160));
+      if (page?.price) {
+        currency ??= page.currency;
+        sample.push(`${cut(page.title ?? "", 60)} = ${page.price} ${page.currency ?? "?"}${page.image ? "" : " (no picture)"}`);
+      }
+      await wait(1000);
+    }
+    const found = { maps: lists.map((l) => `${l.map} ${l.links.length}`), links, n: pool.length, sample };
+    return sample.length ? { ...f, ...found, feed: "maps", currency, priced: Math.round((pool.length * sample.length) / opened) } : { ...f, ...found, why: `${why}. No prices in ${opened} pages` };
+  } catch (e) {
+    return { ...f, why: `${why}. ${reason(e)}` };
   }
 }
 
