@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LangProvider lang={lang}>
           <a className="skip" href="#main">{t("skip")}</a>
           <Header />
-          <main id="main"><ViewTransition default="page">{children}</ViewTransition></main>
+          <main id="main"><ViewTransition default={{ default: "page", filter: "none" }}>{children}</ViewTransition></main>
           <Footer />
         </LangProvider>
       </body>

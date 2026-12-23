@@ -9,7 +9,7 @@ import { judge, tooLow } from "@/lib/match";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
 import { itemName, normalize, pretty, queryWords, words } from "@/lib/text";
 import type { Hit } from "@/lib/types";
-import { Card, SaveButton, placeOf } from "./Card";
+import { Card, Cards, SaveButton, placeOf } from "./Card";
 import { FilterIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -32,6 +32,9 @@ function toParams(q: string, f: Filters, base: Filters["condition"]): string {
   return p.toString();
 }
 
+/** A filter changes the list and leaves the rest of the page alone. */
+const STAY = { scroll: false, transitionTypes: ["filter"] };
+
 /** The answer to a search. `children` is the search box, which sits above the best price. */
 export function Results({ data, base, children }: { data: Payload; base: Filters["condition"]; children: React.ReactNode }) {
   const { lang, t } = useLang();
@@ -45,7 +48,17 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   const [reading, setReading] = useState(data.live);
   const [showFilters, setShowFilters] = useState(false);
   const [mine, setMine] = useStored<Mine>("sadaf.mine", NONE);
+  const [cleared, setCleared] = useState(0);
   const key = normalize(q);
+
+  // A new filter keeps the page as it is and brings a new list. What was read for the old list goes.
+  const [shown, setShown] = useState(data);
+  if (shown !== data) {
+    setShown(data);
+    setExtra([]);
+    setLive(new Map());
+    setReading(data.live);
+  }
 
   // Read today's prices while the page is already usable.
   useEffect(() => {
@@ -75,9 +88,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       }
     })();
     return () => stop.abort();
-    // The component is remounted for every new search, so this runs once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [data, q, f]);
 
   const { hits, unpriced, related } = useMemo(() => {
     const wanted = queryWords(data.corrected ?? q);
@@ -121,7 +132,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
-  const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, { scroll: false }));
+  const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, STAY));
   /** Used when a price box is left or Enter is pressed, so there is no extra button to find. */
   const prices = (form: HTMLFormElement) => {
     const d = new FormData(form);
@@ -136,7 +147,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     if (res.ok) {
       const have = new Set([...data.hits, ...extra].map((h) => h.id));
       const next = ((await res.json()) as Payload).hits.filter((h) => !have.has(h.id));
-      setExtra((x) => [...x, ...next]);
+      start(() => setExtra((x) => [...x, ...next]));
     }
   };
 
@@ -155,7 +166,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       {best ? (
         <section className="best" aria-label={t("cheapest")}>
           <a className="best-photo" href={best.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true">
-            <ViewTransition name={itemName(data.corrected ?? q)} share="fly" default="none"><Photo src={best.image} width={1000} eager /></ViewTransition>
+            <ViewTransition name={itemName(data.corrected ?? q)} share="fly" update="card" default="none"><Photo src={best.image} width={1000} eager /></ViewTransition>
           </a>
           <div className="best-main">
             <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
@@ -176,7 +187,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       <div className="bar">
         {places.length > 2 && (
           <Segment at={places.findIndex((p) => p.region === f.region)} label={t("where")}>
-            {places.map((p) => (<Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>{t(p.region || "everywhere")}</Link>))}
+            {places.map((p) => (<Link key={p.region} scroll={false} transitionTypes={STAY.transitionTypes} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>{t(p.region || "everywhere")}</Link>))}
           </Segment>
         )}
         {data.refine.length > 1 && (
@@ -202,18 +213,20 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
           <Pick label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
           <Pick label={t("sort")} value={f.sort} onChange={(v) => change({ sort: v as Filters["sort"] })} options={[["price", t("sortPrice")], ["price-desc", t("sortHigh")], ["relevance", t("sortBest")]]} />
           <Pick label={t("stores")} value={f.store} onChange={(v) => change({ store: v })} options={[["", t("allStores")], ...data.stores.map((x): [string, string] => [x.id, `${x.name} (${x.count})`])]} />
-          <label className="field"><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
-          <label className="field"><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
-          <label className="check"><input type="checkbox" role="switch" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
-          {active > 0 && <button type="button" className="text-btn" onClick={() => start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, { scroll: false }))}>{t("reset")}</button>}
+          <label className="field"><span>{t("minPrice")}</span><input key={cleared} name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+          <label className="field"><span>{t("maxPrice")}</span><input key={cleared} name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+          <div className="last">
+            {active > 0 && <button type="button" className="text-btn" onClick={() => { setCleared(cleared + 1); start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, STAY)); }}>{t("reset")}</button>}
+            <label className="check"><input type="checkbox" role="switch" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
+          </div>
           <button type="submit" className="sr" tabIndex={-1}>{t("apply")}</button>
         </form>
       </div>
 
       {hits.length > 1 && (
-        <ul className="cards">
+        <Cards>
           {hits.filter((h) => h !== best).map((h) => (<Card key={h.id} hit={h} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />))}
-        </ul>
+        </Cards>
       )}
       {data.hits.length + extra.length < data.total && <button type="button" className="btn soft more" onClick={loadMore}>{t("showMore")}</button>}
 

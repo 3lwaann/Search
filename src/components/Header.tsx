@@ -42,7 +42,7 @@ export function Header() {
           <Link href="/" className="brand"><Mark /><span>{t("brand")}</span></Link>
           <Segment className="top-nav" at={TOP.findIndex(on)} label={t("menu")}>
             {TOP.map((x) => (
-              <Link key={x.href} href={x.href} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
+              <Link key={x.href} href={x.href} data-saved={x === SAVED || undefined} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
             ))}
           </Segment>
           <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
@@ -51,7 +51,7 @@ export function Header() {
       </header>
       <BottomBar at={BOTTOM.findIndex(on)} label={t("menu")} go={(n) => router.push(BOTTOM[n].href)}>
         {BOTTOM.map((x) => (
-          <Link key={x.href} href={x.href} draggable={false} aria-current={on(x) ? "page" : undefined} className={x === SCAN ? "tab scan" : "tab"}>
+          <Link key={x.href} href={x.href} draggable={false} data-saved={x === SAVED || undefined} aria-current={on(x) ? "page" : undefined} className={x === SCAN ? "tab scan" : "tab"}>
             {x.icon}
             <span>{t(x.key)}</span>
             {x === SAVED && count}

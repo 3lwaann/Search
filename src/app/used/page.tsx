@@ -17,7 +17,7 @@ export default async function UsedPage({ searchParams }: { searchParams: Promise
   if (q) {
     const filters = readFilters(p, "used");
     return (
-      <Results key={`${q} ${JSON.stringify(filters)}`} data={payload(q, filters)} base="used"><SearchBox key={q} initial={q} to="/used" used /></Results>
+      <Results key={q} data={payload(q, filters)} base="used"><SearchBox key={q} initial={q} to="/used" used /></Results>
     );
   }
 

@@ -25,6 +25,10 @@ The photos do the talking. White page, big product photos, one accent colour and
 - The search box and the product photo fly from the front page into the answer
 - The lowest price rolls into place and rolls again when it changes
 - Capsules slide, buttons give way under the finger, the heart pops when it is pressed
+- A saved photo flies into "Saved" in the menu
+- A new filter leaves the page still: cards glide to their new place, new ones fade in
+- The hint in the search box rolls through examples once and stops
+- The search button turns into a ring when an answer takes longer than a moment
 - Front page products rise once when the page opens. Nothing appears because of scrolling
 - All of it is off when the device asks for less motion
 

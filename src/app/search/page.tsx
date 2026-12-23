@@ -17,6 +17,6 @@ export default async function SearchPage({ searchParams }: Props) {
   const filters = readFilters(p);
   const data = payload(q, filters);
   return (
-    <Results key={`${q} ${JSON.stringify(filters)}`} data={data} base="new"><SearchBox key={q} initial={q} /></Results>
+    <Results key={q} data={data} base="new"><SearchBox key={q} initial={q} /></Results>
   );
 }

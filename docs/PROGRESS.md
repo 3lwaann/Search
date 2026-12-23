@@ -8,7 +8,9 @@
 - 10,000 more shops that deliver to Bahrain are on the list, and the robot is reading them. The number that can be read is known after that run
 - Region switch: Everywhere, Bahrain, Gulf, Worldwide, each with its cheapest price
 - Index on disk, so the server starts in a moment and needs little memory
-- New design, see DESIGN.md
+- New look: white, photo first, one accent, moving pages. See DESIGN.md
+- Everyday searches ("fridge", "tv", "كنب") show the thing itself first. Lowest believable prices and look-alike names are in `src/lib/kinds.ts`
+- Scanner reads names and barcodes by itself while the camera is on, with light and zoom where the phone has them
 - Quick size filters, voice search, recent searches, optional eBay results
 
 ## Next

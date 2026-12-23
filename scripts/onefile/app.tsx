@@ -1,6 +1,6 @@
 import "@/app/fonts";
 import "@/app/globals.css";
-import { ViewTransition, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ViewTransition, addTransitionType, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as barcode from "@/app/api/barcode/route";
 import * as check from "@/app/api/check/route";
@@ -74,10 +74,16 @@ function App({ first }: { first: View }) {
       try {
         const next = await view();
         if (to !== here()) return;
+        // The same search with another filter: only the list moves.
+        const search = (x: string) => `${x.split("?")[0]} ${new URLSearchParams(x.split("?")[1]).get("q")}`;
+        const filter = at !== to && to.includes("q=") && search(at) === search(to);
         at = to;
         if (by !== "same") scroll.current = by === "back" ? (places.get(to) ?? 0) : 0;
         // As a transition, so that the photos and the search box can fly to their new place.
-        startTransition(() => setNow(next));
+        startTransition(() => {
+          if (filter) addTransitionType("filter");
+          setNow(next);
+        });
       } catch (e) {
         if ((e as Error).message !== "redirect") throw e;
       }
@@ -103,7 +109,7 @@ function App({ first }: { first: View }) {
     <LangProvider lang={now.lang}>
       <a className="skip" href="#main">{t("skip")}</a>
       <Header />
-      <main id="main"><ViewTransition default="page">{now.page}</ViewTransition></main>
+      <main id="main"><ViewTransition default={{ default: "page", filter: "none" }}>{now.page}</ViewTransition></main>
       <Footer />
     </LangProvider>
   );

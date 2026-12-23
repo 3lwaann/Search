@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Children, ViewTransition, isValidElement, useEffect, useState } from "react";
 import { useSaved } from "@/hooks/useStored";
+import { flyToSaved } from "@/lib/fly";
 import type { T } from "@/lib/i18n";
 import type { Hit } from "@/lib/types";
 import { CloseIcon, HeartIcon } from "./Icons";
@@ -13,8 +14,10 @@ export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }
   const { t } = useLang();
   const [saved, setSaved] = useSaved();
   const on = saved.some((s) => s.url === hit.url);
-  const toggle = () =>
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!on) flyToSaved(e.currentTarget);
     setSaved(on ? saved.filter((s) => s.url !== hit.url) : [{ url: hit.url, title: hit.title, store: hit.store, shop: hit.shop, image: hit.image, price: hit.price, savedAt: new Date().toISOString() }, ...saved].slice(0, 100));
+  };
   return (
     <button type="button" className={label ? "btn soft save" : "save round"} aria-pressed={on} aria-label={`${t(on ? "saved" : "save")}: ${hit.title}`} onClick={toggle}>
       <HeartIcon on={on} />
@@ -39,6 +42,11 @@ function useOld(at: string | null): number {
     return () => clearTimeout(wait);
   }, [at]);
   return days >= 3 ? days : 0;
+}
+
+/** Cards that keep their place in a new order glide to it. New ones fade in. */
+export function Cards({ children }: { children: React.ReactNode }) {
+  return <ul className="cards">{Children.map(children, (c) => (isValidElement(c) ? <ViewTransition key={c.key} default="none" enter="card" exit="card" update="card">{c}</ViewTransition> : c))}</ul>;
 }
 
 /** One product: a photo, its price, its name and its store. `note` is extra news about it, `onRemove` puts a remove button in place of the heart. */

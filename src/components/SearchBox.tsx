@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ViewTransition, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { ViewTransition, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { Suggestion } from "@/app/api/suggest/route";
 import { useStored } from "@/hooks/useStored";
 import { pretty } from "@/lib/text";
@@ -24,7 +24,7 @@ const voice = () => (window as Voice).SpeechRecognition ?? (window as Voice).web
 const never = () => () => {};
 const NONE: string[] = [];
 
-export function SearchBox({ initial = "", to = "/search", big = false, used = false }: { initial?: string; to?: string; big?: boolean; used?: boolean }) {
+export function SearchBox({ initial = "", to = "/search", big = false, used = false, hints = NONE }: { initial?: string; to?: string; big?: boolean; used?: boolean; hints?: string[] }) {
   const { lang, t } = useLang();
   const router = useRouter();
   const id = useId();
@@ -37,6 +37,16 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
   const canSpeak = useSyncExternalStore(never, () => !!voice(), () => false);
   const listener = useRef<Listener | null>(null);
   const [listening, setListening] = useState(false);
+  const [busy, start] = useTransition();
+  const [hint, setHint] = useState(0);
+  const rolling = hints.length > 1 && !text && !open && !listening;
+
+  // The hint goes through the list once and stops.
+  useEffect(() => {
+    if (!rolling || hint >= hints.length * 2 - 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wait = setTimeout(() => setHint(hint + 1), hint ? 2400 : 3200);
+    return () => clearTimeout(wait);
+  }, [rolling, hint, hints.length]);
 
   // "/" jumps to the search box, as on most search sites.
   useEffect(() => {
@@ -80,7 +90,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
     setOpen(false);
     setRecent([query, ...recent.filter((r) => r !== query)].slice(0, 6));
     input.current?.blur();
-    router.push(`${to}?q=${encodeURIComponent(query)}`);
+    start(() => router.push(`${to}?q=${encodeURIComponent(query)}`));
   };
 
   const speak = () => {
@@ -136,7 +146,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
         dir={text ? "auto" : undefined}
         maxLength={120}
         value={text}
-        placeholder={listening ? t("listening") : t(used ? "usedPlaceholder" : "searchPlaceholder")}
+        placeholder={listening ? t("listening") : hints.length ? " " : t(used ? "usedPlaceholder" : "searchPlaceholder")}
         role="combobox"
         aria-expanded={shown.length > 0}
         aria-controls={`${id}-list`}
@@ -154,6 +164,12 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
           setActive((a) => ((a + 1 + (e.key === "ArrowDown" ? 1 : n - 1)) % n) - 1);
         }}
       />
+      {hints.length > 0 && !text && !listening && (
+        <span className="hint" aria-hidden="true">
+          {hint > 0 && <span key={hint - 1} className="gone">{hints[(hint - 1) % hints.length]}</span>}
+          <span key={hint} className={hint ? "come" : undefined}>{hints[hint % hints.length]}</span>
+        </span>
+      )}
       {text ? (
         <button type="button" className="box-btn" aria-label={t("clear")} onClick={() => { setText(""); input.current?.focus(); }}><CloseIcon /></button>
       ) : (
@@ -162,7 +178,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
           <Link href="/scan" className="box-btn" aria-label={t("scanButton")} title={t("scanButton")}><ScanIcon /></Link>
         </>
       )}
-      <button type="submit" className="btn go" aria-label={t("searchButton")}><SearchIcon /></button>
+      <button type="submit" className="btn go" data-busy={busy || undefined} aria-label={t("searchButton")}><SearchIcon /></button>
       <ul id={`${id}-list`} role="listbox" aria-label={past ? t("recent") : t("navSearch")} className="suggest" hidden={!shown.length}>
         {past && shown.length > 0 && <li role="presentation" className="suggest-head"><span>{t("recent")}</span><button type="button" className="text-btn" onClick={() => setRecent([])}>{t("clearRecent")}</button></li>}
         {shown.map((s, i) => (
