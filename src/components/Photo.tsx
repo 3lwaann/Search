@@ -3,8 +3,10 @@
 import { useCallback, useState } from "react";
 import { Mark } from "./Mark";
 
-/** Shopify's photo server makes any size and lets a page look at the pixels. */
+/** Shopify's photo server makes any size. */
 const flexible = (src: string) => src.startsWith("https://cdn.shopify.com/");
+/** These let a page look at the pixels, so the tile can take the colour of the photo. */
+const readable = (src: string) => flexible(src) || src.startsWith("https://www.ikea.com/");
 
 function sized(src: string, width: number): string {
   if (!flexible(src)) return src;
@@ -33,7 +35,9 @@ function edgeOf(img: HTMLImageElement): string {
     }
   const middle = [0, 1, 2].map((i) => edge.map((e) => e[i]).sort((a, b) => a - b)[edge.length >> 1]);
   const same = edge.filter((e) => e.every((v, i) => Math.abs(v - middle[i]) < 9)).length / edge.length;
-  if (same < 0.72) return "full";
+  // A tall door on white touches the top and the bottom, but its corners are white.
+  const white = (x: number, y: number) => data.slice((y * n + x) * 4, (y * n + x) * 4 + 3).every((v) => v > 246);
+  if (same < 0.72) return white(0, 0) && white(n - 1, 0) && white(0, n - 1) && white(n - 1, n - 1) ? "" : "full";
   return Math.min(...middle) > 249 ? "" : `rgb(${middle.join(" ")})`;
 }
 
@@ -41,8 +45,11 @@ function edgeOf(img: HTMLImageElement): string {
 export function Photo({ src, eager = false, width = 600, box }: { src: string | null; eager?: boolean; width?: number; box?: number[] }) {
   const [state, setState] = useState<"" | "on" | "failed">("");
   const [edge, setEdge] = useState("");
+  const [plain, setPlain] = useState(false);
+  const read = !!src && readable(src) && !plain;
   const look = useCallback((img: HTMLImageElement) => {
-    if (img.naturalWidth === 0) return setState("failed");
+    // A server that no longer lets us read a photo may still show it.
+    if (img.naturalWidth === 0) return img.crossOrigin ? setPlain(true) : setState("failed");
     try {
       if (img.crossOrigin && !box) setEdge(edgeOf(img));
     } catch {
@@ -65,7 +72,7 @@ export function Photo({ src, eager = false, width = 600, box }: { src: string | 
     <span className={["photo", (eager || state) && "on", box && "cut", edge && (edge === "full" ? "full" : "plain")].filter(Boolean).join(" ")} style={edge && edge !== "full" ? { background: edge } : undefined}>
       {/* The photos live on dozens of store servers, so the image optimiser would cost money for nothing. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={first} src={sized(src, width)} crossOrigin={flexible(src) ? "anonymous" : undefined} style={place} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onLoad={(e) => look(e.currentTarget)} onError={() => setState("failed")} />
+      <img ref={first} src={sized(src, width)} key={plain ? "plain" : "read"} crossOrigin={read ? "anonymous" : undefined} style={place} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onLoad={(e) => look(e.currentTarget)} onError={(e) => look(e.currentTarget)} />
     </span>
   );
 }
