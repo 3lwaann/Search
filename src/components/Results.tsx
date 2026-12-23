@@ -144,6 +144,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     if (min !== f.min || max !== f.max) change({ min, max });
   };
   const places = data.places.filter((p) => p.n > 0 || !p.region || p.region === f.region);
+  const empty = !best && !reading && !unpriced.length;
   const active = [f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
 
   const loadMore = async () => {
@@ -163,7 +164,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     <div className="wrap results" data-wait={pending || undefined}>
       {children}
       <p className="sr" role="status">{total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}{reading > 0 && ` ${t("checking", { n: reading })}`}</p>
-      {(data.corrected || data.ignored.length > 0) && (
+      {!empty && (data.corrected || data.ignored.length > 0) && (
         <p className="fixed-words">{data.corrected && t("corrected", { q: pretty(data.corrected) })} {data.ignored.length > 0 && t("ignored", { words: data.ignored.join(", ") })}</p>
       )}
 
@@ -188,7 +189,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
         <section className="none"><h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1></section>
       )}
 
-      <div className="bar">
+      <div className="bar" hidden={empty && !active}>
         {places.length > 2 && (
           <Segment at={places.findIndex((p) => p.region === f.region)} label={t("where")}>
             {places.map((p) => (<Link key={p.region} scroll={false} transitionTypes={STAY.transitionTypes} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>{t(p.region || "everywhere")}</Link>))}

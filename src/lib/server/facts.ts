@@ -2,6 +2,7 @@
 
 import { rates, type Rates } from "../money";
 import { STORE } from "../stores";
+import { words } from "../text";
 import type { Hit, Row } from "../types";
 import { toHit } from "./hit";
 
@@ -10,6 +11,8 @@ export interface Facts {
   /** What other currencies cost, from the European Central Bank */
   rates: Rates;
   perStore: Record<string, { n: number; priced: number }>;
+  /** What each store's page opens with, as places in the catalogue */
+  front: Record<string, number[]>;
   cuts: Hit[];
   cars: Hit[];
   used: Hit[];
@@ -33,6 +36,27 @@ function turns(list: Hit[]): Hit[] {
     })
     .sort((a, b) => a.n - b.n)
     .map((x) => x.hit);
+}
+
+/** One product from each part of a store, the biggest parts first, so its page does not open on forty batteries. */
+function shopWindow(rows: Row[], from: number, to: number): number[] {
+  const parts = new Map<string, number[]>();
+  const shop = STORE.get(rows[from].s)?.name.toLowerCase();
+  for (let i = from; i < to; i++) {
+    const r = rows[i];
+    if (r.p === null || !r.i || r.k === 0 || !/\s/.test(r.t)) continue;
+    // Shops with one category for everything are split by brand, which most names start with. IKEA puts its own name first.
+    const part = `${r.c ?? ""} ${KNOWN.exec(r.t)?.[0].toLowerCase() ?? r.t.toLowerCase().split(" ").find((w) => w !== shop)}`;
+    const list = parts.get(part);
+    if (list) list.push(i);
+    else parts.set(part, [i]);
+  }
+  const known = (list: number[]) => (KNOWN.test(rows[list[0]].t) ? 3 : 1);
+  return [...parts.values()]
+    .sort((a, b) => b.length * known(b) - a.length * known(a))
+    .slice(0, STORE.get(rows[from].s)?.region === "bahrain" ? 24 : 12)
+    // Near the top of the range. The very top is often a set of fifty or a typing mistake.
+    .map((list) => list.sort((a, b) => rows[b].p! - rows[a].p!)[Math.floor(list.length / 6)]);
 }
 
 export function facts(rows: Row[]): Facts {
@@ -60,13 +84,23 @@ export function facts(rows: Row[]): Facts {
 
   // The biggest savings in dinars, two from each store at most.
   const seen = new Map<string, number>();
+  const models = new Set<string>();
   const picked: Hit[] = [];
   for (const hit of cuts.sort((a, b) => b.was! - b.price! - (a.was! - a.price!))) {
     const n = seen.get(hit.store) ?? 0;
-    if (n === 2) continue;
+    // The same phone in three sizes is one deal.
+    const model = words(hit.title).slice(0, 4).join(" ");
+    if (n === 2 || models.has(model)) continue;
+    models.add(model);
     seen.set(hit.store, n + 1);
     picked.push(hit);
     if (picked.length === 14) break;
+  }
+
+  const front: Facts["front"] = {};
+  for (let from = 0, to = 0; from < rows.length; from = to) {
+    while (to < rows.length && rows[to].s === rows[from].s) to++;
+    front[rows[from].s] = shopWindow(rows, from, to);
   }
 
   const adNumber = (h: Hit) => Number(/car-details\/(\d+)/.exec(h.url)?.[1] ?? 0);
@@ -74,6 +108,7 @@ export function facts(rows: Row[]): Facts {
     products: rows.length,
     rates: rates(),
     perStore,
+    front,
     cuts: picked,
     cars: cars.sort((a, b) => adNumber(b) - adNumber(a)).slice(0, 24),
     used: turns(used.sort((a, b) => b.price! - a.price!)).slice(0, 24),

@@ -359,7 +359,7 @@ details.fold:has(+ .fold[open]), .fold[open] { padding-bottom: 32px; }
 .links a { flex: 1; min-width: 0; display: grid; padding-block: 13px; line-height: 1.35; border-radius: 10px; }
 .links a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
 .links b { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.links span { color: var(--soft); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links span { color: var(--soft); font-size: 0.875rem; text-wrap: balance; }
 .links .text-btn { position: relative; z-index: 1; padding-inline: 10px; font-size: 0.9375rem; }
 .links form { position: relative; z-index: 1; display: flex; gap: 6px; }
 .links form input { width: 92px; height: 44px; padding-inline: 14px; border: 0; border-radius: 99px; background: var(--page); }

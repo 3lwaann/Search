@@ -166,13 +166,19 @@ export function full(ix: Index, f: Found): Hit {
 
 /** Everything with a price in one store, in the store's own order. Items that can be bought now come first. */
 export function ofStore(ix: Index, id: string): Found[] {
+  const first = (ix.facts.front as Record<string, number[]> | undefined)?.[id] ?? [];
+  const lead = new Set(first);
   const now: Found[] = [];
   const out: Found[] = [];
   for (let [i, end] = ix.range(id); i < end; i++) {
     const price = ix.price(i);
-    if (price !== null) (ix.inStock(i) ? now : out).push({ i, store: id, price, inStock: ix.inStock(i), tier: "match" });
+    if (price !== null && !lead.has(i)) (ix.inStock(i) ? now : out).push({ i, store: id, price, inStock: ix.inStock(i), tier: "match" });
   }
-  return collapse(ix, [...now, ...out]);
+  const top = first.flatMap((i): Found[] => {
+    const price = ix.price(i);
+    return price === null ? [] : [{ i, store: id, price, inStock: ix.inStock(i), tier: "match" }];
+  });
+  return collapse(ix, [...top, ...now, ...out]);
 }
 
 /** For these the other word says more than the searched one: a MacBook is a laptop, but not every laptop is one. */

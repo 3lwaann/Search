@@ -1,3 +1,4 @@
+import { label } from "../label";
 import { toBhd } from "../money";
 import { STORE } from "../stores";
 import type { Hit, Row } from "../types";
@@ -16,7 +17,7 @@ export function toHit(row: Row, id: number): Hit {
     id: String(id),
     store: row.s,
     shop: store.name,
-    title: row.t,
+    title: label(row),
     url: row.u,
     image: row.i ?? null,
     price: bhd,
