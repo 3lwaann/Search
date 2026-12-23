@@ -8,6 +8,8 @@ import { THINGS } from "./things";
 const STEPS = [[1, 3, 1, 1, 32, 16], [2, 3, 2, 6, 16, 24], [2, 5, 2, 6, 24, 40], [3, 3, 2, 6, 40, 80], [3, 5, 1, 6, 80, 112], [4, 5, 2, 6, 112, 192], [1, 3, 1, 6, 192, 320]];
 export const SIDE = 224;
 const DEEP = 1280;
+/** Below this it is wrong too often to say anything, see docs/SCANNER.md. */
+export const SURE = 0.45;
 
 interface Layer {
   shape: [number, number, number, number];
@@ -45,10 +47,10 @@ export interface Seen {
 /** Takes several views of one picture, each SIDE by SIDE with four numbers a pixel, and gives the likely things, the likeliest first. */
 export type Eye = (views: Uint8ClampedArray[]) => Promise<Seen[]>;
 
-/** At most three things, and none when nothing stands out. */
+/** At most three things, and none when nothing stands out. The place after the last thing means "something else". */
 export function likely(all: Seen[]): Seen[] {
-  const best = [...all].sort((a, b) => b.sure - a.sure).slice(0, 3);
-  return best[0]?.sure >= 0.3 ? best.filter((s) => s.sure >= 0.12) : [];
+  const best = all.filter((s) => s.k < THINGS.length).sort((a, b) => b.sure - a.sure).slice(0, 3);
+  return best[0]?.sure >= SURE ? best.filter((s) => s.sure >= 0.12) : [];
 }
 
 /** Makes the model ready. `file` holds all scales, all offsets, then the weights as whole numbers from -127 to 127. */
@@ -59,7 +61,7 @@ export async function openEye(file: ArrayBuffer, wasm: string): Promise<Eye> {
   await tf.ready();
 
   const list = layers();
-  const kinds = THINGS.length;
+  const kinds = THINGS.length + 1;
   const channels = [...list.map((l) => (l.each ? l.shape[2] : l.shape[3])), kinds];
   const numbers = channels.reduce((a, b) => a + b, 0);
   const scales = new Float32Array(file, 0, numbers);

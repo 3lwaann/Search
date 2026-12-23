@@ -118,3 +118,14 @@ describe("small tries of perfume", () => {
     expect(search(shop, "lattafa khamrah 3ml").hits[0].price).toBe(1.1);
   });
 });
+
+describe("things the scanner sees", () => {
+  it("does not show a namesake for a short search", () => {
+    for (const [q, title] of [["shorts", "Short Classic Tea Cup"], ["tie", "Basic Hair Tie"], ["hammer", "SDS plus hammer drill 6mm"], ["guitar", "100% Sahara Guitar"], ["soap", "Royal Soap Dish"], ["cutlery", "Pyramid Cutlery Stand"], ["ريموت", "Grey Remote Control Teether"], ["football", "Football Hats"], ["motorcycle", "Motorcycle Headlight High Low Beam"]])
+      expect([q, isNamesake(queryWords(q), words(title))]).toEqual([q, true]);
+  });
+  it("keeps the thing itself", () => {
+    for (const [q, title] of [["shorts", "Mens Linen Shorts Navy"], ["tie", "Harry Potter Tie"], ["hammer", "Machinist hammer 100g"], ["guitar", "Yamaha F310 Acoustic Guitar"], ["soap", "Pears Soap 125g"], ["drum", "Pearl Snare Drum 14 inch"], ["guitar case", "Hard Guitar Case"], ["soap dish", "Royal Soap Dish"], ["hair tie", "Basic Hair Tie"], ["camera lens", "Canon EF 50mm Camera Lens"]])
+      expect([q, isNamesake(queryWords(q), words(title))]).toEqual([q, false]);
+  });
+});

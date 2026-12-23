@@ -11,6 +11,8 @@
 - New look: white, photo first, one accent, moving pages. See DESIGN.md
 - Everyday searches ("fridge", "tv", "كنب") show the thing itself first. Lowest believable prices and look-alike names are in `src/lib/kinds.ts`
 - Scanner reads names and barcodes by itself while the camera is on, with light and zoom where the phone has them
+- Scanner knows 227 everyday things by their looks, on the phone itself. How often it is right: SCANNER.md
+- The first answer for each of these 227 things was checked, and names that mislead ("shorts" and a tea cup, "tie" and a hair tie) are told apart in `src/lib/kinds.ts`
 - Common searches are prepared with a photo and a price (`src/lib/popular.ts` and names taken from Bahrain shops). Arabic and English open with the same thing
 - "iPhone 17 256", "Samsung S24", "17 Pro Max" and "اس 25" are read the way people mean them. When words do not fit together the size or the colour is given up first, never the model
 - A whole search typed into the box is answered in the list with its price
@@ -37,4 +39,5 @@
 - Bahrain adds 10% VAT to imports
 - The index is 173 MB and the whole server function about 184 MB. Free hosting allows 250 MB
 - `out/sadaf.html` holds only Bahrain and hand-picked stores, or a phone could not open it
+- Guitars and aquariums: no Bahrain shop with these can be read. Microless has both, but it refuses robots, so it is a link only
 - Shops on one shared host answer "too many visits" when read fast, so they share one line of about four visits a second

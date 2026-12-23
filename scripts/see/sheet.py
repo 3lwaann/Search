@@ -1,5 +1,5 @@
 import sys,hashlib; from PIL import Image,ImageDraw
-S=sys.argv[1]; rows=[l.split('\t') for l in open(S+'/rows.tsv',encoding='utf8').read().split('\n')]; ks=sys.argv[3].split(','); N=14
+S=sys.argv[1]; rows=[l.split('\t') for l in open(S+'/photos.tsv',encoding='utf8').read().split('\n')]; ks=sys.argv[3].split(','); N=14
 o=Image.new('RGB',(N*110,len(ks)*122),'white'); d=ImageDraw.Draw(o)
 for r,k in enumerate(ks):
     d.text((2,r*122),k,fill='red')

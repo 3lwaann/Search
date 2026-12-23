@@ -9,7 +9,7 @@ It costs nothing to run: no paid APIs, no database, no accounts.
 - **Search** in English or Arabic, with typing mistakes fixed ("ophone 17 pro max 256 gb"). Cases, other models and fake prices are kept out of the main list.
 - **Today's prices.** Prices that are old or missing are read from the store while you look at the page.
 - **Used items** from Bahrain car sites and pre-owned phones, plus links that open every big used market with your search filled in.
-- **Scan** a barcode, a box, a price tag or a flyer. The photo is read on the device.
+- **Scan** a barcode, a box, a price tag or a flyer, or just the thing itself: a chair, a shoe, a guitar. The photo is read on the device.
 - **Lists.** Many products searched at once, with the cheapest store for each and the total.
 - **Saved items** with the change in price since you saved them.
 

@@ -85,6 +85,8 @@ export function Scanner() {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const worker = useRef<Promise<Worker> | null>(null);
+  /** The reading that goes on now. The reader may only be closed after it. */
+  const job = useRef<Promise<unknown>>(Promise.resolve());
   const eye = useRef<Promise<Eye> | null>(null);
   const stopCodes = useRef<(() => void) | null>(null);
   /** Goes up when the camera starts or stops, so work from an earlier turn knows that it is over. */
@@ -111,7 +113,7 @@ export function Scanner() {
   useEffect(
     () => () => {
       stop();
-      void worker.current?.then((w) => w.terminate()).catch(() => {});
+      void worker.current?.then((w) => job.current.then(() => w.terminate())).catch(() => {});
     },
     [stop],
   );
@@ -122,6 +124,12 @@ export function Scanner() {
     );
     worker.current.catch(() => (worker.current = null));
     return worker.current;
+  };
+
+  const recognize = (w: Worker, canvas: HTMLCanvasElement) => {
+    const going = w.recognize(canvas);
+    job.current = going.catch(() => {});
+    return going;
   };
 
   const see = async (views: Uint8ClampedArray[]): Promise<Seen[]> => {
@@ -184,8 +192,10 @@ export function Scanner() {
   /** Reads the name on the box again and again while the camera is on, so nobody has to press anything. */
   const watchText = async (el: HTMLVideoElement, mine: number) => {
     const w = await reader();
+    if (turn.current !== mine) return;
     let last = "";
     let thing = -1;
+    let shown = -1;
     let named = false;
     const show = (list: Hit[]) => setFound((before) => {
       if (before[0]?.q !== list[0].q) buzz();
@@ -193,8 +203,10 @@ export function Scanner() {
     });
     while (turn.current === mine) {
       await pause(400);
-      if (document.hidden || !el.videoWidth) continue;
-      const { data } = await w.recognize(prepare(el, 1100));
+      // The page may be gone by now, and a picture without a size cannot be read.
+      if (turn.current !== mine) return;
+      if (document.hidden || !el.videoWidth || !el.clientWidth) continue;
+      const { data } = await recognize(w, prepare(el, 1100));
       const text = data.text.trim();
       if (turn.current !== mine) return;
       if (data.confidence >= 45 && text.length >= 5 && text !== last) {
@@ -211,9 +223,12 @@ export function Scanner() {
       const seen = await see(glance(el)).catch((): Seen[] => []);
       const top = seen[0]?.k ?? -1;
       if (turn.current !== mine) return;
-      if (top >= 0 && top === thing && seen[0].sure > 0.5) {
+      if (top >= 0 && top === thing && top !== shown && seen[0].sure > 0.5) {
         const list = await priced(seen);
-        if (turn.current === mine && list.length) show(list);
+        if (turn.current === mine && list.length) {
+          shown = top;
+          show(list);
+        }
       }
       thing = top;
     }
@@ -254,9 +269,11 @@ export function Scanner() {
       const looks = see(views).then(priced).catch((): Hit[] => []);
       const w = await reader();
       setState("reading");
-      const { data } = await w.recognize(canvas);
+      const { data } = await recognize(w, canvas);
       const [names, things] = await Promise.all([look(data.text), looks]);
-      const list: Hit[] = [...names, ...things.filter((x) => !names.some((n) => n.q === x.q))];
+      // A pattern can look like letters. What was seen counts for more than text that is hard to read.
+      const read = data.confidence < 45 && things.length ? [] : names;
+      const list: Hit[] = [...read, ...things.filter((x) => !read.some((n) => n.q === x.q))];
       setFound(list);
       setMessage(list.length ? "" : t("noText"));
       if (list.length) buzz();
