@@ -22,6 +22,8 @@ export interface Row {
   x?: 1;
   /** When the price was read, in Unix minutes */
   at?: number;
+  /** The day a car ad was put online, counted from 1970 */
+  b?: number;
   /** Barcode number */
   g?: string;
   /** Earlier prices: [day the price was last seen, price]. Days are counted from 1970. */
@@ -52,6 +54,10 @@ export interface Hit {
   /** Two letters, for a store outside Bahrain when it is known */
   country?: string;
   used: boolean;
+  /** The month a car ad was put online: "2024-12" */
+  posted?: string;
+  /** The ad is over a year old, so the car is most likely sold */
+  old?: true;
   inStock: boolean;
   /** The price before the last change we saw, and the last day we saw it */
   before: { price: number; day: string } | null;

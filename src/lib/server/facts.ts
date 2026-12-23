@@ -1,6 +1,7 @@
 // Numbers and picks for the front page, the used page and the store list. Worked out once, when the index is made.
 
 import { rates, type Rates } from "../money";
+import { postedDay } from "../posted";
 import { STORE } from "../stores";
 import { words } from "../text";
 import type { Hit, Row } from "../types";
@@ -68,7 +69,7 @@ function shopWindow(rows: Row[], from: number, to: number): number[] {
 export function facts(rows: Row[]): Facts {
   const perStore: Facts["perStore"] = {};
   const cuts: Hit[] = [];
-  const cars: Hit[] = [];
+  const cars: { hit: Hit; day: number }[] = [];
   const used: Hit[] = [];
   let usedCount = 0;
   const brands = new Map<string, number>();
@@ -81,7 +82,10 @@ export function facts(rows: Row[]): Facts {
       usedCount++;
       if (r.c === "car") for (const b of brandWords) if (b.re.test(r.t)) brands.set(b.name, (brands.get(b.name) ?? 0) + 1);
       if (r.p !== null && r.i && r.k !== 0) {
-        if (r.c === "car") cars.push(toHit(r, i));
+        if (r.c === "car") {
+          const day = postedDay(r);
+          if (day !== null) cars.push({ hit: toHit(r, i), day });
+        }
         // Things to pick up here, from names people know.
         else if (STORE.get(r.s)?.region === "bahrain" && r.p >= 15 && r.p <= 1500 && KNOWN.test(r.t) && !EXTRA.test(r.t) && !/\bjail/i.test(r.t)) used.push(toHit(r, i));
       }
@@ -113,14 +117,14 @@ export function facts(rows: Row[]): Facts {
     front[rows[from].s] = shopWindow(rows, from, to);
   }
 
-  const adNumber = (h: Hit) => Number(/car-details\/(\d+)/.exec(h.url)?.[1] ?? 0);
   return {
     products: rows.length,
     rates: rates(),
     perStore,
     front,
     cuts: picked,
-    cars: cars.sort((a, b) => adNumber(b) - adNumber(a)).slice(0, 24),
+    // The newest ads, one from each dealer in turn.
+    cars: turns(cars.sort((a, b) => b.day - a.day).slice(0, 120).map((x) => x.hit)).slice(0, 24),
     used: turns(used.sort((a, b) => b.price! - a.price!)).slice(0, 24),
     usedCount,
     brands: [...brands].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n),

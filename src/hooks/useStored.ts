@@ -64,3 +64,35 @@ export interface SavedItem {
 }
 export const NO_ITEMS: SavedItem[] = [];
 export const useSaved = () => useStored<SavedItem[]>("sadaf.saved", NO_ITEMS);
+
+/** The database where the text reader of the scanner keeps its files */
+const READER = "keyval-store";
+
+/** The names of everything this site has put in the browser. */
+export async function keptNow(): Promise<Set<string>> {
+  const names = new Set<string>();
+  if (/(?:^|; )lang=/.test(document.cookie)) names.add("lang");
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("sadaf.") && !/^(?:\[\]|\{\}|"")$/.test(localStorage.getItem(key) ?? "")) names.add(key);
+    if ((await indexedDB.databases()).some((d) => d.name === READER)) names.add(READER);
+  } catch {
+    // The browser does not let the page look. Then nothing could be put there either.
+  }
+  return names;
+}
+
+/** Takes all of it out again. */
+export async function forgetAll(): Promise<void> {
+  document.cookie = "lang=;path=/;max-age=0;samesite=lax";
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("sadaf.")) localStorage.removeItem(key);
+    await new Promise<void>((done) => {
+      const ask = indexedDB.deleteDatabase(READER);
+      ask.onsuccess = ask.onerror = ask.onblocked = () => done();
+    });
+  } catch {
+    // Nothing was kept.
+  }
+  cache.clear();
+  window.dispatchEvent(new Event(EVENT));
+}

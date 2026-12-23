@@ -7,9 +7,10 @@ import { useStored } from "@/hooks/useStored";
 import { partPrice } from "@/lib/kinds";
 import { judge, tooLow } from "@/lib/match";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
+import { cheaper } from "@/lib/posted";
 import { itemName, normalize, pretty, queryWords, words } from "@/lib/text";
 import type { Hit } from "@/lib/types";
-import { Card, Cards, SaveButton, placeOf } from "./Card";
+import { Card, Cards, Posted, SaveButton, placeOf } from "./Card";
 import { FilterIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
@@ -122,14 +123,16 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     }
     if (f.sort !== "relevance") {
       const dir = f.sort === "price" ? 1 : -1;
-      all.sort((a, b) => Number(b.inStock) - Number(a.inStock) || dir * (a.price! - b.price!));
+      all.sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(!!a.old) - Number(!!b.old) || dir * (a.price! - b.price!));
     }
     // With nothing found, the nearest models are first in the list and stay there.
     const done = new Set([...live.values()].filter((h) => h.price !== null).map((h) => h.id));
     return { hits: all, unpriced: data.unpriced.filter((h) => !done.has(h.id)), related: all.length ? close.sort((a, b) => a.price! - b.price!) : close };
   }, [data, extra, live, mine, key, q, f]);
 
-  const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
+  const stocked = hits.filter((h) => h.inStock).sort(cheaper);
+  // Where the list goes back to low prices, because the ads from here on are over a year old.
+  const firstOld = f.sort === "relevance" ? undefined : hits.find((h) => h.old && h.inStock);
   const best = stocked[0];
   // "Sofa" does not say which one, and "BMW" not the year.
   const asked = new Set(words(data.corrected ?? q));
@@ -179,7 +182,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
             <h1 dir="auto">{data.ignored.length ? best.title : pretty(data.corrected ?? q)}</h1>
             <RollingPrice value={best.price!} />
             {named && !data.ignored.length && <p className="best-name" dir="auto">{best.title}</p>}
-            <p className="best-store"><b><bdi>{best.shop}</bdi></b>{best.region !== "bahrain" && <span>{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</span>}</p>
+            <p className="best-store"><b><bdi>{best.shop}</bdi></b>{best.region !== "bahrain" && <span>{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</span>}<Posted hit={best} /></p>
             <div className="best-act">
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
               <SaveButton hit={best} label />
@@ -232,7 +235,10 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
       {hits.length > 1 && (
         <Cards>
-          {hits.filter((h) => h !== best).map((h) => (<Card key={h.id} hit={h} tag={f.condition !== "used"} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />))}
+          {hits.filter((h) => h !== best).flatMap((h) => [
+            h === firstOld && !best?.old && <li key="old" className="older">{t("older")}</li>,
+            <Card key={h.id} hit={h} tag={f.condition !== "used"} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />,
+          ])}
         </Cards>
       )}
       {data.hits.length + extra.length < data.total && <button type="button" className="btn soft more" onClick={loadMore}>{t("showMore")}</button>}

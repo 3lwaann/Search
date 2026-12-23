@@ -1,4 +1,5 @@
 import "server-only";
+import { cheaper } from "../posted";
 import { linkStores, STORE, type Store } from "../stores";
 import { normalize, queryWords } from "../text";
 import type { Hit, Region } from "../types";
@@ -100,7 +101,7 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
   const r = find(q, f);
   const ix = getIndex();
   const show = (list: Found[]) => list.map((h) => full(ix, h));
-  const stocked = r.hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
+  const stocked = r.hits.filter((h) => h.inStock).sort(cheaper);
   const other = stocked.find((h) => h.store !== stocked[0].store);
   return {
     q,

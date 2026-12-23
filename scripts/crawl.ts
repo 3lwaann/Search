@@ -14,6 +14,7 @@ import { pageTitle, tidy } from "../src/lib/tidy";
 import { setRates, toBhd, type Rates } from "../src/lib/money";
 import { OWN_SHOPS, SHOPS } from "../src/lib/shops";
 import { STORE } from "../src/lib/stores";
+import { adDays } from "../src/lib/posted";
 import type { Row } from "../src/lib/types";
 
 const FILE = process.env.CATALOG_FILE ?? "data/catalog.jsonl.gz";
@@ -195,6 +196,8 @@ interface PageStore {
   sitemaps?: () => Promise<string[]>;
   /** Product links from the store's own list pages, for stores whose sitemap leaves them out. */
   links?: () => Promise<string[]>;
+  /** The days its ads were put online, by ad number, from its page list. */
+  days?: (xml: string) => Map<number, number>;
   /** Takes the shop's own name out of a title. */
   title?: (t: string) => string;
   /** Turns a product link into a first title, or null to skip the link. */
@@ -249,6 +252,7 @@ const PAGE_STORES: Record<string, PageStore> = {
   bahcar: {
     sitemaps: async () => ["https://www.bahcar.com/sitemap.xml"],
     row: (u) => { const m = /com\/car-details\/\d+\/(.+?)(?:-details)?$/.exec(u); return m && { t: titleFromSlug(m[1]), c: "car" }; },
+    days: adDays,
     used: true,
   },
   icartea: {
@@ -367,14 +371,23 @@ async function pages(s: string, old: Row[]): Promise<Row[]> {
   const known = new Map(old.map((r) => [r.u, r]));
   const rows: Row[] = [];
   const lists = store.links ? [await store.links()] : [];
-  for (const map of (await store.sitemaps?.()) ?? []) lists.push(sitemapLinks((await get(map)).body));
+  const days = new Map<number, number>();
+  for (const map of (await store.sitemaps?.()) ?? []) {
+    const { body } = await get(map);
+    lists.push(sitemapLinks(body));
+    for (const [ad, day] of store.days?.(body) ?? []) days.set(ad, day);
+  }
+  const posted = (u: string) => {
+    const b = days.get(Number(/\/(\d+)\//.exec(u)?.[1]));
+    return b === undefined ? {} : { b };
+  };
   for (const list of lists) {
     for (const u of list) {
       const first = store.row(u);
       if (!first || dead.has(u)) continue;
       const seen = known.get(u);
-      if (seen) rows.push(Object.assign(seen, first.c ? { c: first.c } : {}));
-      else rows.push({ s, u, ...first, p: null, ...(store.used ? { x: 1 as const } : {}) });
+      if (seen) rows.push(Object.assign(seen, first.c ? { c: first.c } : {}, posted(u)));
+      else rows.push({ s, u, ...first, ...posted(u), p: null, ...(store.used ? { x: 1 as const } : {}) });
     }
   }
   // Now and then a store hands out only part of its list. Then the items we know stay.

@@ -6,6 +6,7 @@ import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_CLOTHES
 import { STORE } from "../stores";
 import { arabicTypo, normalize, oneTypo, queryWords, slip, sound, twoTypos } from "../text";
 import { setRates, type Rates } from "../money";
+import { cheaper } from "../posted";
 import { facts, type Facts } from "./facts";
 import { complete, LOOSE, type Phrase } from "./phrases";
 import { readLines } from "./file";
@@ -185,6 +186,8 @@ export interface Found {
   /** In dinars */
   price: number | null;
   inStock: boolean;
+  /** A car ad that is most likely sold */
+  old?: true;
   tier: Tier;
   reason?: Hit["reason"];
   more?: number;
@@ -214,18 +217,19 @@ export function full(ix: Index, f: Found): Hit {
 /** Everything with a price in one store, in the store's own order. Items that can be bought now come first. */
 export function ofStore(ix: Index, id: string): Found[] {
   const first = (ix.facts.front as Record<string, number[]> | undefined)?.[id] ?? [];
-  const lead = new Set(first);
+  const lead = new Set(first.filter((i) => !ix.old(i)));
   const now: Found[] = [];
+  const old: Found[] = [];
   const out: Found[] = [];
   for (let [i, end] = ix.range(id); i < end; i++) {
     const price = ix.price(i);
-    if (price !== null && !lead.has(i)) (ix.inStock(i) ? now : out).push({ i, store: id, price, inStock: ix.inStock(i), tier: "match" });
+    if (price !== null && !lead.has(i)) (!ix.inStock(i) ? out : ix.old(i) ? old : now).push({ i, store: id, price, inStock: ix.inStock(i), tier: "match" });
   }
   const top = first.flatMap((i): Found[] => {
     const price = ix.price(i);
-    return price === null ? [] : [{ i, store: id, price, inStock: ix.inStock(i), tier: "match" }];
+    return price === null || ix.old(i) ? [] : [{ i, store: id, price, inStock: ix.inStock(i), tier: "match" }];
   });
-  return collapse(ix, [...top, ...now, ...out]);
+  return collapse(ix, [...top, ...now, ...old, ...out]);
 }
 
 /** For these the other word says more than the searched one: a MacBook is a laptop, but not every laptop is one. */
@@ -397,7 +401,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     const own = ix.words(i);
     const title = same.size ? own.map((w) => same.get(w) ?? w) : own;
     const verdict = (toys && !ix.car(i)) || (strict && !inTitle(i, title)) || (thing && isScaleModel(title)) ? { tier: "related" as const, reason: "department" as const } : judge(kept, title);
-    const hit: Found = { i, store: ix.store(i), price: ix.price(i), inStock: ix.inStock(i), ...verdict };
+    const hit: Found = { i, store: ix.store(i), price: ix.price(i), inStock: ix.inStock(i), ...(ix.old(i) ? { old: true as const } : {}), ...verdict };
     if (hit.tier === "match") counts.set(hit.store, (counts.get(hit.store) ?? 0) + 1);
     scores.set(i, score(kept, title));
     if (hit.price === null) {
@@ -488,12 +492,12 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   const close = [...related, ...hits.filter((h) => suspect(h) || part(h)).map((h) => ({ ...h, tier: "related" as const, reason: suspect(h) ? ("low-price" as const) : ("part" as const) }))].filter((h) => wanted(h) && here(h));
 
   const byScore = (a: Found, b: Found) => scores.get(b.i)! - scores.get(a.i)!;
-  const byPrice = (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);
+  const byPrice = (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || cheaper(a, b) || byScore(a, b);
   const order =
     o.sort === "relevance"
       ? (a: Found, b: Found) => byScore(a, b) || byPrice(a, b)
       : o.sort === "price-desc"
-        ? (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || b.price! - a.price!
+        ? (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || Number(!!a.old) - Number(!!b.old) || b.price! - a.price!
         : byPrice;
 
   return {
@@ -501,7 +505,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     ignored,
     hits: collapse(ix, main.sort(order)),
     related: collapse(ix, close.sort(byPrice)),
-    unpriced: unpriced.filter((h) => wanted(h) && here(h)).sort(byScore),
+    unpriced: unpriced.filter((h) => wanted(h) && here(h)).sort((a, b) => Number(!!a.old) - Number(!!b.old) || byScore(a, b)),
     region,
     places,
     stores: [...counts].map(([id, count]) => ({ id, store: id, count })).filter(here).map(({ id, count }) => ({ id, count })).sort((a, b) => b.count - a.count),
@@ -588,7 +592,7 @@ export function suggest(ix: Index, q: string, limit = 7): Phrase[] {
   const found = search(ix, q, { condition: usualCondition(ix, q), region: "home", sort: "relevance" });
   const words = queryWords(found.corrected ?? q);
   const seen = new Map<string, { n: number; low?: Found }>();
-  const lower = (a: Found | undefined, b: Found) => (b.inStock && (!a || b.price! < a.price!) ? b : a);
+  const lower = (a: Found | undefined, b: Found) => (b.inStock && (!a || cheaper(b, a) < 0) ? b : a);
   let lowest: Found | undefined;
   for (const h of found.hits) lowest = lower(lowest, h);
   for (const h of found.hits.slice(0, 160)) {

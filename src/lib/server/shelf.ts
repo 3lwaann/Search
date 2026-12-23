@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { label } from "../label";
 import { toBhd } from "../money";
+import { isOld } from "../posted";
 import { normalize } from "../text";
 import type { Row } from "../types";
 
@@ -31,6 +32,8 @@ export interface Index {
   used(i: number): boolean;
   inStock(i: number): boolean;
   car(i: number): boolean;
+  /** A car ad that is most likely sold */
+  old(i: number): boolean;
   /** First and last+1 product of a store */
   range(store: string): [number, number];
   byCode(code: string): number | undefined;
@@ -44,7 +47,8 @@ export interface Index {
 const USED = 1;
 const OUT = 2;
 const CAR = 4;
-const flags = (r: Row) => (r.x === 1 ? USED : 0) | (r.k === 0 ? OUT : 0) | (r.c === "car" ? CAR : 0);
+const OLD = 8;
+const flags = (r: Row) => (r.x === 1 ? USED : 0) | (r.k === 0 ? OUT : 0) | (r.c === "car" ? CAR : 0) | (isOld(r) ? OLD : 0);
 const bhd = (r: Row) => (r.p === null ? null : toBhd(r.p, r.cur));
 const wordsOf = (r: Row) => {
   const title = normalize(label(r)).split(" ");
@@ -126,6 +130,7 @@ export function inMemory(list: Row[], version = "memory", facts: Index["facts"] 
     used: (i) => rows[i].x === 1,
     inStock: (i) => rows[i].k !== 0,
     car: (i) => rows[i].c === "car",
+    old: (i) => isOld(rows[i]),
     range: (s) => range.get(s) ?? [0, 0],
     byCode: (g) => codes.get(g),
     byUrl: (u) => (urls ??= new Map(rows.map((r, i) => [r.u, i]))).get(u),
@@ -340,6 +345,7 @@ export function openPacked(dir: string): Index {
     used: (i) => (flag[i] & USED) > 0,
     inStock: (i) => (flag[i] & OUT) === 0,
     car: (i) => (flag[i] & CAR) > 0,
+    old: (i) => (flag[i] & OLD) > 0,
     range: (s) => range.get(s) ?? [0, 0],
     byCode: (g) => {
       const k = lower(codes, g);

@@ -1,5 +1,6 @@
 import { label } from "../label";
 import { toBhd } from "../money";
+import { isOld, postedDay } from "../posted";
 import { STORE } from "../stores";
 import type { Hit, Row } from "../types";
 
@@ -12,6 +13,7 @@ function earlier(row: Row): Hit["before"] {
 
 export function toHit(row: Row, id: number): Hit {
   const store = STORE.get(row.s)!;
+  const posted = postedDay(row);
   const bhd = row.p === null ? null : toBhd(row.p, row.cur);
   return {
     id: String(id),
@@ -26,6 +28,8 @@ export function toHit(row: Row, id: number): Hit {
     region: store.region,
     ...(store.region !== "bahrain" && store.country ? { country: store.country } : {}),
     used: row.x === 1,
+    ...(posted !== null ? { posted: new Date(posted * 86_400_000).toISOString().slice(0, 7) } : {}),
+    ...(isOld(row) ? { old: true as const } : {}),
     inStock: row.k !== 0,
     checkedAt: row.at ? new Date(row.at * 60_000).toISOString() : null,
     before: earlier(row),

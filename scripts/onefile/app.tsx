@@ -7,13 +7,16 @@ import * as check from "@/app/api/check/route";
 import * as read from "@/app/api/read/route";
 import * as searchApi from "@/app/api/search/route";
 import * as suggest from "@/app/api/suggest/route";
+import CookiesPage from "@/app/cookies/page";
 import ListPage from "@/app/list/page";
 import Home from "@/app/page";
+import PrivacyPage from "@/app/privacy/page";
 import SavedPage from "@/app/saved/page";
 import ScanPage from "@/app/scan/page";
 import SearchPage from "@/app/search/page";
 import StorePage from "@/app/stores/[id]/page";
 import StoresPage from "@/app/stores/page";
+import TermsPage from "@/app/terms/page";
 import UsedPage from "@/app/used/page";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -27,7 +30,7 @@ import { here, listen, nav } from "./swap/navigation";
 import { setCatalogText } from "./swap/node";
 
 type Page = (p: { searchParams: Promise<Record<string, string>> }) => Promise<React.ReactNode>;
-const PAGES: Record<string, Page> = { "/": Home, "/search": SearchPage, "/used": UsedPage, "/list": ListPage, "/saved": SavedPage, "/scan": ScanPage, "/stores": StoresPage };
+const PAGES: Record<string, Page> = { "/": Home, "/search": SearchPage, "/used": UsedPage, "/list": ListPage, "/saved": SavedPage, "/scan": ScanPage, "/stores": StoresPage, "/privacy": PrivacyPage, "/cookies": CookiesPage, "/terms": TermsPage };
 
 // The site's own API answers inside the page.
 const API: Record<string, (req: Request) => Response | Promise<Response>> = {

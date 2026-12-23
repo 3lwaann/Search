@@ -19,6 +19,9 @@
 - Makers' names in Arabic (`src/lib/names-ar.ts`) and measures ("5 lbs", "1 لتر", "2 Ton") are read one way everywhere
 - When nobody sells the model, the page says so and shows the nearest models before cases and parts
 - Car tyres and batteries come from Motolines. Its titles say only "Pilot Sport 4S", so `src/lib/tidy.ts` adds the maker from the name of the picture. The tyre size is only on the shop's own page
+- Every car ad shows the month it was posted (`src/lib/posted.ts`). Bahrain Cars gives it in its page list, four dealers in the address of the photo. Checked: 1,107 Bahrain Cars ads against the day in their photo names, 95% in the right month; 95 of 95 Shams ads right. iCarTea gives no date
+- Ads over a year old stand behind the others, however cheap, and say "may be sold". On 23 December 2026 that was 1,298 of 4,045 priced ads
+- Privacy, cookies and terms pages in both languages (`src/lib/legal.ts`), with a button that deletes everything the site keeps in the browser. `CONTACT` in that file is still empty
 - Typing mistakes are read by sound and by keyboard distance (`src/lib/text.ts`)
 - Shops with their own system are read from the page lists they name in robots.txt (`OWN_SHOPS`). The "Find shops" action finds them: Jarir, Boutiqaat, Mamas & Papas, GCC Gamers and others
 - Quick size filters, voice search, recent searches, optional eBay results
