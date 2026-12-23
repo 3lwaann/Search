@@ -38,6 +38,8 @@ Sadaf (صدف) is a price search for Bahrain. You type, say, scan or paste what 
 
 **Finished and on `main`, the last change:** 60 more everyday Arabic words (كنزة, شمعة, قفازات, خوذة...), sunglasses and solar power are no longer read as "umbrella", "العاب PS5" finds games, and baby searches no longer open on quilts and soap.
 
+All GitHub checks on `main` passed.
+
 **Half done, on the branch only:** the scanner that recognises a thing without text or barcode, like a chair or a shoe. The last commit there is "Scanner sees things by their looks (unfinished)".
 
 | Part | State |
@@ -46,8 +48,8 @@ Sadaf (صدف) is a price search for Bahrain. You type, say, scan or paste what 
 | Scanner page and prices for what it sees (`Scanner.tsx`, `/api/read?things=`) | Written, passes the type check. Not yet tried in a browser |
 | List of 227 things in English and Arabic (`src/lib/things.ts`) | Done |
 | Training, first try | Too weak: 45% right on the first guess, 59% within three guesses, on shops it had never seen. Many example photos were wrong ("Protein Ladder" for a ladder) |
-| Training, second try | Cleaner photos picked by a stricter rule (18,969). The step that turns them into numbers (`feat.py`) was running at the moment of stopping |
-| Model file `public/see/things.bin` (3.8 MB) | **Missing.** That is why one test fails on the branch. Do not merge the branch into `main` before it is there |
+| Training, second try | Done, cleaner photos picked by a stricter rule (18,969). Better, not good enough yet: 51% right on the first guess, 67% within three. When it is at least 50% sure it speaks up for 45% of the photos and is right for 76% of those. For products cut out and pasted onto pictures of rooms: 34% on the first guess, 68% when sure |
+| Model file `public/see/things.bin` (3.8 MB) | **Not made on purpose,** because the result is not good enough. That is why one test, and the GitHub check, fail on the branch. Do not merge the branch into `main` before it is there |
 
 ## What to do next, in this order
 
@@ -78,7 +80,12 @@ npm test
 ```
 
 - `train.py` prints the honest number: photos from shops kept aside. A fair bar for shipping: when it says something, it is right at least 7 times out of 10.
-- If it is still weak, make the cleaning stricter (`r<12` in `train.py`, try 5), and look at the photos with `sheet.py $W out.png "ladder,umbrella"`.
+- Making the cleaning stricter (`r<5` in place of `r<12` in `train.py`) was tried and changed nothing.
+- What to try next, the most promising first:
+  1. Speak only when at least 50% sure: change `0.3` to `0.5` in `likely()` in `src/lib/see.ts`. That alone gives the 76%.
+  2. Join things that look the same (sandals and slippers, mug and drinking glass, desk and dining table).
+  3. Check the test photos by eye with `sheet.py $W out.png "ladder,umbrella"`. Some still have the wrong name, so the true result may be better than the number.
+  4. Add real photos taken at home.
 - `src/lib/things.ts` and `scripts/see/kinds.txt` must have the same things in the same order.
 - `views.py` and `par.mts` compare the phone code with the training code.
 - Then write `docs/SCANNER.md` with the number, and name the model there: EfficientNet-Lite0, Apache 2.0 licence, by ML Illustrated.
@@ -121,8 +128,7 @@ Before every push: `npx tsc --noEmit`, `npx eslint . --max-warnings 0`, `npm tes
 ## What still runs by itself
 
 - The nightly robot on GitHub. It needs no computer and no open session.
-- One reminder in the old Claude session, on 24 December at 2:30 at night in Bahrain: it checks whether the nightly robot started.
-- The 10-minute check of the old session is switched off.
+- Nothing else. The 10-minute check and the reminder of the old Claude session are switched off.
 
 ## Traps
 
