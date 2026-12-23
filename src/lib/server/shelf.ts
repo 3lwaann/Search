@@ -18,6 +18,8 @@ export interface Index {
   vocab: string[];
   /** How many products have this word */
   count(word: string): number;
+  /** The same for the word at place k of vocab */
+  countAt(k: number): number;
   /** The products that have this word, in order */
   post(word: string): ArrayLike<number>;
   /** The words of a title */
@@ -108,12 +110,14 @@ export function inMemory(list: Row[], version = "memory", facts: Index["facts"] 
     return title;
   });
   const range = ranges(rows);
+  const vocab = [...posts.keys()].sort();
   return {
     size: rows.length,
     version,
     facts,
-    vocab: [...posts.keys()].sort(),
+    vocab,
     count: (w) => posts.get(w)?.length ?? 0,
+    countAt: (k) => posts.get(vocab[k])!.length,
     post: (w) => posts.get(w) ?? NONE,
     words: (i) => titles[i],
     row: (i) => rows[i],
@@ -296,6 +300,7 @@ export function openPacked(dir: string): Index {
     facts: meta.facts,
     vocab,
     count: (w) => counts[wordAt(w)] ?? 0,
+    countAt: (k) => counts[k],
     post: (w) => {
       const k = wordAt(w);
       if (k < 0) return NONE;

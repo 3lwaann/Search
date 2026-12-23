@@ -284,30 +284,38 @@ const SIGNS: [RegExp, RegExp][] = [
 /** Words are compared in the singular too. */
 const has = (list: string[], re: RegExp) => list.some((w) => re.test(w) || (w.endsWith("s") && re.test(w.slice(0, -1))));
 
+/** The rules that a search can meet. Worked out once, because one search looks at thousands of titles. */
+function rulesFor(query: string[]) {
+  const named = NAMESAKES.filter(([kind]) => has(query, kind));
+  return {
+    only: query.length <= 2 && named.length === 1 ? named[0][0] : null,
+    others: named.filter(([, other]) => !has(query, other)).map(([, other]) => other),
+    signs: query.length <= 2 ? SIGNS.filter(([kind]) => query.some((w) => kind.test(w))).map(([, sign]) => sign) : [],
+    cooling: query.includes("air") && query.includes("conditioner"),
+    solidGold: query.includes("gold") && has(query, /^(ring|necklace|bracelet|earring|chain|pendant|bangle|anklet)$/) && !query.some((w) => /^(tone|plated|color|colour)$/.test(w)),
+  };
+}
+const known = new WeakMap<string[], ReturnType<typeof rulesFor>>();
+
 /** True when the title is about another thing that shares its name with the one searched for. */
 export function isNamesake(query: string[], full: string[]): boolean {
+  let rules = known.get(query);
+  if (!rules) known.set(query, (rules = rulesFor(query)));
   // "Sofa with table" is a sofa.
   const stop = full.findIndex((w) => w === "with" || w === "includes");
   const title = stop > 0 ? full.slice(0, stop) : full;
   // "Kissing couple with bike" is a figure, and a toy kitchen "with oven" is not an oven.
-  if (stop > 0 && query.length <= 2) {
-    const named = NAMESAKES.filter(([kind]) => has(query, kind));
-    if (named.length === 1 && !has(title, named[0][0]) && !title.some((w) => query.includes(w)) && has(full, named[0][0])) return true;
-  }
-  for (const [kind, other] of NAMESAKES) {
-    if (has(query, kind) && !has(query, other) && has(title, other)) return true;
-  }
-  for (const [kind, sign] of SIGNS) {
-    if (query.length <= 2 && query.some((w) => kind.test(w)) && !full.some((w) => sign.test(w))) return true;
-  }
-  if (query.includes("air") && query.includes("conditioner")) {
+  if (stop > 0 && rules.only && !has(title, rules.only) && !title.some((w) => query.includes(w)) && has(full, rules.only)) return true;
+  if (rules.others.some((other) => has(title, other))) return true;
+  if (rules.signs.some((sign) => !full.some((w) => sign.test(w)))) return true;
+  if (rules.cooling) {
     // "AC" is also a kind of electric current.
     const named = title.some((w, i) => (w === "conditioner" || w === "conditioning") && title[i - 1] === "air");
     const parts = title.some((w) => /^(compressor|capacitor|remote|bracket|filter|cover|cleaner|cleaning|spray|hose|valve|thermostat|car|vent|deflector|gun)$/.test(w));
     if (parts || !(named || (title.includes("ac") && title.some((w) => /btu|^(ton|split|inverter|window|cassette)$|^\d+(\.\d+)?ton$/.test(w))))) return true;
   }
   // "Gold-tone" is not gold.
-  if (query.includes("gold") && has(query, /^(ring|necklace|bracelet|earring|chain|pendant|bangle|anklet)$/) && !query.some((w) => /^(tone|plated|color|colour)$/.test(w)) && full.some((w) => /^(tone|toned|plated|filled|vermeil|colou?r|alloy|brass)$/.test(w))) return true;
+  if (rules.solidGold && full.some((w) => /^(tone|toned|plated|filled|vermeil|colou?r|alloy|brass)$/.test(w))) return true;
   // DJI also makes microphones and phone grips.
   return query.includes("drone") && !title.some((w) => /^(drone|quadcopter|mavic|avata|neo|mini|air|flip|inspire|matrice|phantom|fpv)$/.test(w));
 }

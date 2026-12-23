@@ -98,9 +98,18 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
   return fixed ? { words: queryWords(fixed).filter((x) => ix.count(x)), fixed } : { words: [] };
 }
 
+const spelled = new WeakMap<Index, Map<string, string | undefined>>();
+
 /** The word that was probably meant. A rare word can be a shop's own typing mistake, so a far more common one close to it counts as well. */
 function respelled(ix: Index, w: string): string | undefined {
   if (w.length < 4 || /\d/.test(w)) return undefined;
+  let before = spelled.get(ix);
+  if (!before || before.size > 5000) spelled.set(ix, (before = new Map()));
+  if (!before.has(w)) before.set(w, meant(ix, w));
+  return before.get(w);
+}
+
+function meant(ix: Index, w: string): string | undefined {
   const own = ix.count(w);
   const known = arabicTypo(w);
   if (known && ix.count(known.split(" ")[0]) >= own * 8) return known;
@@ -108,9 +117,10 @@ function respelled(ix: Index, w: string): string | undefined {
   const like = (v: string) => said.length > 2 && sound(v) === said;
   let best: string | undefined;
   let top = 0;
-  for (const v of ix.vocab) {
-    if (v === w || Math.abs(v.length - w.length) > 2 || v.length < 4) continue;
-    const n = ix.count(v);
+  for (let k = 0; k < ix.vocab.length; k++) {
+    const v = ix.vocab[k];
+    if (Math.abs(v.length - w.length) > 2 || v.length < 4 || v === w) continue;
+    const n = ix.countAt(k);
     // Knoll, Landes and Cuore are rare here but right, so a word that exists only gives way to a very common one.
     if (n < own * 8 || (own && n < ix.size / 2000)) continue;
     // People rarely miss the first letter, so "ophone" may become the very common "iphone", but "drone" must not become "prone".
@@ -259,9 +269,19 @@ function nearest(ix: Index, asked: string[], found: SearchResult, o: SearchOptio
   return { ...found, related: [...close, ...found.related.filter((h) => !shown.has(h.i))] };
 }
 
+const latest = new WeakMap<Index, Map<string, SearchResult>>();
+
+/** The last few answers are kept: the page, "show more" and the stores read live ask for the same one after the other. */
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
-  return nearest(ix, asked, searchAll(ix, asked, o), o);
+  const key = JSON.stringify([asked, o.condition ?? null, o.region ?? null, o.stores ?? null, o.min ?? null, o.max ?? null, !!o.inStock, o.sort ?? "price"]);
+  let kept = latest.get(ix);
+  if (!kept) latest.set(ix, (kept = new Map()));
+  const found = kept.get(key) ?? nearest(ix, asked, searchAll(ix, asked, o), o);
+  kept.delete(key);
+  kept.set(key, found);
+  if (kept.size > 8) kept.delete(kept.keys().next().value!);
+  return found;
 }
 
 function searchAll(ix: Index, asked: string[], o: SearchOptions): SearchResult {
