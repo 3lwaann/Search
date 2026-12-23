@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Card } from "@/components/Card";
+import { Lean } from "@/components/Lean";
 import { Photo } from "@/components/Photo";
 import { Price } from "@/components/Price";
 import { SearchBox } from "@/components/SearchBox";
@@ -29,7 +30,7 @@ export default async function Home() {
         ))}
       </nav>
 
-      <section className="bento" aria-label={t("tryThese")}>
+      <Lean className="bento" label={t("tryThese")}>
         {h.models.map((m, i) => (
           <Link key={m.q} href={to(m.q)} className="big-tile" prefetch={false}>
             <span className="big-name"><bdi>{m.name}</bdi></span>
@@ -37,7 +38,7 @@ export default async function Home() {
             <ViewTransition name={itemName(m.q)} share="fly" default="none"><Photo src={m.src} box={m.box} width={i === 0 ? 1000 : 700} eager={i < 4} /></ViewTransition>
           </Link>
         ))}
-      </section>
+      </Lean>
 
       {h.cuts.length > 0 && (<Shelf label={t("cuts")}>{h.cuts.map((x) => (<Card key={x.id} hit={x} />))}</Shelf>)}
       {h.cars.length > 0 && (<Shelf className="cars" label={t("usedCars")}>{h.cars.slice(0, 10).map((x) => (<Card key={x.id} hit={x} />))}</Shelf>)}

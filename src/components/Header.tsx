@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Key } from "@/lib/i18n";
+import { tick } from "@/lib/fly";
 import { useSaved } from "@/hooks/useStored";
 import { HeartIcon, ListIcon, ScanIcon, SearchIcon, UsedIcon } from "./Icons";
 import { useLang } from "./Lang";
@@ -92,6 +93,7 @@ function BottomBar({ at, label, go, children }: { at: number; label: string; go:
         if (from.current === null || (!slid.current && Math.abs(e.clientX - from.current) < 12)) return;
         if (!slid.current) e.currentTarget.setPointerCapture(e.pointerId);
         slid.current = true;
+        if (under(e) !== now) tick();
         setHeld(under(e));
       }}
       onPointerUp={(e) => {

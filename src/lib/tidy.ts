@@ -31,6 +31,16 @@ export function tidyTitle(title: string): string {
     .trim();
 }
 
+const GLUED: [RegExp, string][] = [[/\bRangeRover\b/gi, "Range Rover"], [/\bLandCruiser\b/gi, "Land Cruiser"], [/\bSantaFe\b/gi, "Santa Fe"], [/\bSuperSafari\b/gi, "Super Safari"]];
+
+/** Car sites join maker, model and version, so "Mazda Mazda 3" and "Santa Fe SantaFe SEL" say one thing twice. */
+export function carName(title: string): string {
+  return GLUED.reduce((t, [re, to]) => t.replace(re, to), title).replace(/(?<=^| )(\S+(?: \S+)?)(?: \1)+(?= |$)/gi, (all, one: string) => (/^\d+$/.test(one) ? all : one));
+}
+
+/** An old price over four times the new one was never asked. */
+const REAL_WAS = 4;
+
 /** Tests, payments, delivery, rentals and fakes that some shops keep between their products. */
 const NOT_FOR_SALE = [
   /^test(?:ing)?(?: (?:products?|items?|payments?|orders?|vendor|mobile application|do not buy))*(?: ?\d+)?$/i,
@@ -46,7 +56,10 @@ const NOT_FOR_SALE = [
 /** The row with a clean title, or null when it is not something people can buy. */
 export function tidy(row: Row): Row | null {
   if (row.d) return row;
-  const t = tidyTitle(row.t);
+  const t = row.c === "car" ? carName(tidyTitle(row.t)) : tidyTitle(row.t);
   if (!t || NOT_FOR_SALE.some((re) => re.test(t))) return null;
-  return t === row.t ? row : { ...row, t };
+  if (!row.o || row.p === null || row.o <= row.p * REAL_WAS) return t === row.t ? row : { ...row, t };
+  const clean = { ...row, t };
+  delete clean.o;
+  return clean;
 }

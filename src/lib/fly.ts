@@ -1,3 +1,6 @@
+/** A short tap that is felt in the hand, on phones that have it. */
+export const tick = () => void navigator.vibrate?.(8);
+
 /** Sends a small copy of the photo along a curve into "Saved" in the menu, so it is clear where the item went. */
 export function flyToSaved(button: HTMLElement) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

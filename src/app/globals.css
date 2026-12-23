@@ -103,7 +103,10 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 @keyframes show { from { opacity: 0; } }
 .top .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; height: 56px; font-size: 0.9375rem; }
 .brand { display: inline-flex; align-items: center; gap: 9px; justify-self: start; min-height: 44px; font-weight: 650; font-size: 1.125rem; letter-spacing: -0.02em; }
-.brand .mark { width: 26px; color: var(--accent); transition: rotate 0.6s var(--out); transform-origin: 50% 90%; }
+.brand .mark { width: 26px; color: var(--accent); overflow: visible; }
+/* The shell opens once when the page does, and a little wider under the mouse. */
+.brand .mark path { animation: unfold 1s var(--out) 0.15s backwards; transition: rotate 0.5s var(--out); }
+@keyframes unfold { from { rotate: var(--fold); } }
 .lang { justify-self: end; min-height: 44px; padding-inline: 8px; font-weight: 500; }
 .lang:lang(ar) { font-size: 1rem; }
 .top-stores { display: none; }
@@ -211,11 +214,11 @@ a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-acti
 .big-price .price { font-weight: 500; }
 .big-tile:nth-child(1) .big-name { font-size: clamp(1.625rem, 1.1rem + 1.7vw, 2.5rem); letter-spacing: -0.028em; }
 .big-tile:nth-child(1) .big-price { font-size: 1.0625rem; margin-top: 6px; }
-.big-tile .photo { flex: 1; min-height: 0; width: 100%; margin-top: 16px; aspect-ratio: auto; border-radius: 0; transition: scale 0.7s var(--out); }
+.big-tile .photo { flex: 1; min-height: 0; width: 100%; margin-top: 16px; aspect-ratio: auto; border-radius: 0; translate: var(--lx, 0) var(--ly, 0); transition: scale 0.7s var(--out), translate 0.6s var(--out); }
 @media (hover: hover) {
   .kinds a:hover .photo { translate: 0 -5px; }
   .big-tile:hover .photo { scale: 1.035; }
-  .brand:hover .mark { rotate: -10deg; }
+  .brand:hover .mark path { rotate: calc(var(--fold) * -0.14); }
   .box-btn:hover { color: var(--ink); background: var(--tile-2); }
   .segment a:hover, .lang:hover, .top-stores:hover { color: var(--accent); }
 }

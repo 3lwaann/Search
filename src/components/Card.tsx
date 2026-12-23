@@ -2,7 +2,7 @@
 
 import { Children, ViewTransition, isValidElement, useEffect, useState } from "react";
 import { useSaved } from "@/hooks/useStored";
-import { flyToSaved } from "@/lib/fly";
+import { flyToSaved, tick } from "@/lib/fly";
 import type { T } from "@/lib/i18n";
 import type { Hit } from "@/lib/types";
 import { CloseIcon, HeartIcon } from "./Icons";
@@ -15,6 +15,7 @@ export function SaveButton({ hit, label = false }: { hit: Hit; label?: boolean }
   const [saved, setSaved] = useSaved();
   const on = saved.some((s) => s.url === hit.url);
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    tick();
     if (!on) flyToSaved(e.currentTarget);
     setSaved(on ? saved.filter((s) => s.url !== hit.url) : [{ url: hit.url, title: hit.title, store: hit.store, shop: hit.shop, image: hit.image, price: hit.price, savedAt: new Date().toISOString() }, ...saved].slice(0, 100));
   };

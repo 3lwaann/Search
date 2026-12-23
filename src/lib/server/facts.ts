@@ -83,7 +83,7 @@ export function facts(rows: Row[]): Facts {
       if (r.p !== null && r.i && r.k !== 0) {
         if (r.c === "car") cars.push(toHit(r, i));
         // Things to pick up here, from names people know.
-        else if (STORE.get(r.s)?.region === "bahrain" && r.p >= 15 && r.p <= 1500 && KNOWN.test(r.t) && !EXTRA.test(r.t)) used.push(toHit(r, i));
+        else if (STORE.get(r.s)?.region === "bahrain" && r.p >= 15 && r.p <= 1500 && KNOWN.test(r.t) && !EXTRA.test(r.t) && !/\bjail/i.test(r.t)) used.push(toHit(r, i));
       }
     } else if (r.o && r.p !== null && r.i && r.k !== 0 && r.at && STORE.get(r.s)?.region === "bahrain") {
       const off = 1 - r.p / r.o;

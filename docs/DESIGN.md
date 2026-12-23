@@ -29,6 +29,11 @@ The photos do the talking. White page, big product photos, one accent colour and
 - A new filter leaves the page still: cards glide to their new place, new ones fade in
 - The hint in the search box rolls through examples once and stops
 - The search button turns into a ring when an answer takes longer than a moment
+- The shell in the logo opens like a fan once when a page loads
+- A big front page product leans up to 8 px toward the mouse
+- In the search list one highlight glides from row to row, and what was not typed yet stands out
+- On a phone the search box moves to the top when it is tapped, so the list fits above the keyboard
+- Saving, and sliding along the phone menu, give a short tap in the hand where the phone has it
 - Front page products rise once when the page opens. Nothing appears because of scrolling
 - All of it is off when the device asks for less motion
 

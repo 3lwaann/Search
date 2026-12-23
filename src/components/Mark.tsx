@@ -19,7 +19,7 @@ function ribs(n: number, from: number, to: number, r: number, drop: number) {
 export function Mark() {
   return (
     <svg className="mark" viewBox="-18 -20 36 22" aria-hidden="true">
-      {ribs(5, 14, 166, 17.5, 0.16).map((d, i) => (<path key={i} d={d} fill="currentColor" opacity={i % 2 ? 0.55 : 1} />))}
+      {ribs(5, 14, 166, 17.5, 0.16).map((d, i) => (<path key={i} d={d} fill="currentColor" opacity={i % 2 ? 0.55 : 1} style={{ "--fold": `${(i - 2) * 30.4}deg` } as React.CSSProperties} />))}
     </svg>
   );
 }
