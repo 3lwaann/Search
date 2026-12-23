@@ -7,10 +7,10 @@ import type { Goods } from "./goods";
 const KINDS: [RegExp, number, RegExp?][] = [
   [/refrigerator/, 14], [/freezer/, 30], [/washing machine|washer dryer/, 12], [/dishwasher/, 50], [/oven/, 10, /mitt|glove/], [/microwave/, 13],
   [/air conditioner|ac/, 55, /car|remote/], [/air cooler/, 14], [/air fryer|airfryer/, 8], [/vacuum/, 6, /seal|sealer|flask|storage|food|insulated|bag/], [/robot vacuum/, 25],
-  [/coffee machine|espresso machine|coffee maker/, 3.5, /pod|pods|capsule|capsules/], [/water heater/, 15], [/heater/, 3, /wax/], [/iron/, 2.5, /golf|curling|hair|wrought|tablets|vitamin|man|cast|soldering|pan/], [/kettle/, 2.5, /bell|bells/],
+  [/coffee machine|espresso machine|coffee maker/, 3.5, /pod|pods|capsule|capsules/], [/water heater/, 15], [/heater/, 3, /wax/], [/iron/, 2.5, /golf|curling|hair|wrought|tablets|vitamin|man|cast|soldering|pan/], [/stove/, 3.9, /toy|camping|cover/], [/rice cooker|pressure cooker/, 5], [/kettle/, 2.5, /bell|bells/],
   [/blender/, 3, /makeup|beauty/], [/generator/, 35, /hair|steam|smoke|bubble|avr/], [/air purifier/, 10], [/dehumidifier/, 10], [/fan/, 2, /art|heater/],
-  [/laptop|macbook/, 60], [/computer|desktop/, 40], [/gaming pc|gaming computer|gaming desktop/, 150], [/monitor/, 18, /baby|blood|pressure|heart|glucose|arm|studio/], [/printer/, 14, /3d|ink|paper|toner|photo/], [/projector/, 12, /star|galaxy|night|light/],
-  [/tv/, 28, /box|stick|android/], [/tablet|ipad/, 18, /vitamin|drawing|dishwasher/], [/phone|smartphone|mobile/, 5], [/iphone(?: \d+)?|galaxy s\d+|pixel \d+/, 25], [/smartwatch/, 4], [/airpods/, 25],
+  [/laptop|macbook/, 60], [/computer|desktop/, 40], [/pc/, 60, /\d+|set|piece|pieces/], [/gaming pc|gaming computer|gaming desktop/, 150], [/monitor/, 18, /baby|blood|pressure|heart|glucose|arm|studio/], [/printer/, 14, /3d|ink|paper|toner|photo/], [/projector/, 12, /star|galaxy|night|light/],
+  [/tv|screen/, 28, /box|stick|android|protector|guard|phone|iphone|galaxy|ipad|projector|projection|shower|window|touch|lcd|car/], [/tablet|ipad/, 18, /vitamin|drawing|dishwasher/], [/phone|smartphone|mobile/, 5], [/iphone(?: \d+)?|galaxy s\d+|pixel \d+/, 25], [/smartwatch/, 4], [/airpods/, 25],
   [/ps5|ps4|xbox|nintendo switch|playstation/, 45], [/controller/, 5, /pid|solar|fan|temperature/],
   [/camera/, 5, /web|dash|reverse|rear|toy|instax|baby/], [/dslr|mirrorless/, 60], [/drone/, 12], [/graphics card/, 25], [/router/, 5, /wood|bit/],
   [/sofa|couch/, 18], [/bed/, 15, /cat|dog|pet|dolls|beach|flower|air|inflatable|bath|truck/], [/mattress/, 5, /topper|air|inflatable/], [/wardrobe/, 6.4], [/dining table/, 15], [/coffee table/, 4], [/desk/, 9, /lamp|fan|organizer/],
@@ -69,14 +69,14 @@ const NAMESAKES: [RegExp, RegExp][] = [
   [/^blender$/, /^(sponge|makeup|brush|fluffy|concealer|foundation)$/],
   [/^fan$/, /^(pendant|jewelry|jewellery|necklace|heater|art|earrings|cable|hub|rgb|argb|120mm|140mm|pwm|coil|shaped)$/],
   [/^(computer|desktop)$/, /^(chair|desk|monitor|controller|speaker|speakers|glasses|bike|cycle|cycling|mouse|keyboard|table|bag|cooler|24inch|27inch|headset|case)$/],
-  [/^monitor$/, /^(kvm|switch|webcam|cam|splitter|cable|privacy|cleaner|watch|smartwatch|tracker|indoor|intercom|door|doorbell|blood|pressure|wrist|arm|arms|mount|mounts|stand|baby|glucose|heart|light|lightbar|riser|riserstand|bracket|screenbar|studio|holder)$/],
+  [/^(monitor|screen)$/, /^(kvm|switch|webcam|cam|splitter|cable|privacy|cleaner|watch|smartwatch|tracker|indoor|intercom|door|doorbell|blood|pressure|wrist|arm|arms|mount|mounts|stand|baby|glucose|heart|light|lightbar|riser|riserstand|bracket|screenbar|studio|holder)$/],
   [/^printer$/, /^(filament|nozzle|nozzles|resin|extruder|hotend|bed|paper|ribbon|labels)$/],
   [/^projector$/, /^(mobile|galaxy|star|stars|night|crib|musical|screen|astronaut)$/],
-  [/^pc$/, /^(headset|headphones|mouse|keyboard|monitor|chair|case|fan|fans|cooler|speakers?|controller|desk|psu|ram|microphone|webcam|mousepad|wheel|earbuds|bag|lamp|light|sticker)$/],
-  [/^ice$/, /^(scoop|sticks?|hand|hydrating|maker|moulds?|molds?|bowl|toy|lip|machine|pack|roller|mask|glass|tray)$/],
-  [/^tv$/, /^(apple|player|storage|backlight|light|lights|lightbar|bars?|valve|clamp|game|games|remote|box|unit|units|chromecast|cart|stick|dongle|streamer|streaming|cabinet|console|furniture|wall|bench|receiver|antenna|soundbar|hdmi|trolley|table)$/],
+  [/^pc$/, /^(pcs|power|supply|atx|modular|cockpit|racing|motherboard|bottles?|clips?|delivery|joystick|gamepad|hub|usb|cable|headset|headphones|mouse|keyboard|monitor|chair|case|fan|fans|cooler|speakers?|controller|desk|psu|ram|microphone|webcam|mousepad|wheel|earbuds|bag|lamp|light|sticker)$/],
+  [/^ice$/, /^(whey|protein|isolate|fidget|clicker|sand|plush|candle|perfume|squishy|stickers?|socks|playset|eyeshadow|scoop|sticks?|hand|hydrating|maker|moulds?|molds?|bowl|toy|lip|machine|pack|roller|mask|glass|tray)$/],
+  [/^(tv|screen)$/, /^(splitter|cable|coaxial|connector|protector|apple|player|storage|backlight|light|lights|lightbar|bars?|valve|clamp|game|games|remote|box|unit|units|chromecast|cart|stick|dongle|streamer|streaming|cabinet|console|furniture|wall|bench|receiver|antenna|soundbar|hdmi|trolley|table)$/],
   [/^tablet$/, /^(supplement|supplements|vitamin|vitamins|mg|reagents|effervescent|chewable|capsules|dishwasher|descaling|chlorine|hair|drawing|graphics|pen|calcium|zinc|iron|cleaning|\d+mg|\d+tablets|ct)$/],
-  [/^(phone|mobile|smartphone)$/, /^(wifi|magcharge|mag|skinarma|flash|drive|otg|cooler|clamp|door|tpu|camera|toy|crossbody|chain|pocket|landline|corded|cordless|desk|universal|lens|car|kids|ring|charms?|beads|print|sticker)$/],
+  [/^(phone|mobile|smartphone)$/, /^(bank|powerbank|reader|gimbal|tripod|earphones?|wallet|wifi|magcharge|mag|skinarma|flash|drive|otg|cooler|clamp|door|tpu|camera|toy|crossbody|chain|pocket|landline|corded|cordless|desk|universal|lens|car|kids|ring|charms?|beads|print|sticker)$/],
   [/^camera$/, /^(umbrella|webcam|doorbell|battery|backdrop|flash|softbox|plate|drone|quadcopter|vest|harness|detector|strap|bag|lens)$/],
   [/^drone$/, /^(osmo|mic|rs|ronin|gimbal|propeller|propellers|landing|nd)$/],
   [/^router$/, /^(welding|battery|table|wood|trimmer|woodworking|ups|bits?|collet)$/],
@@ -87,7 +87,7 @@ const NAMESAKES: [RegExp, RegExp][] = [
   [/^desk$/, /^(chair|tray|penholder|holder|mounted|usb|hub|clock|easel|calendar|alarm|fan|lamp|organizer|bell|sign|vacuum|decor|phone|arm|mount|converter|pad|mat|riser|toy|shelf|drawer|protector|fan)$/],
   [/^stroller$/, /^(rc|doll|shoes|kids|handlebar|leather|liner|cup|caddy|rain|net|toy|hook|organizer|fan|cat|dog|pet)$/],
   [/^(carpet|rug)$/, /^(underlay|shampoo|cutter|gripper|coaster|coasters|cleaner|tape|sweeper|brush)$/],
-  [/^(bike|bicycle)$/, /^(workstand|stand|toolkit|tools?|pannier|stabilisers?|stabilizers?|stiff|beads|pads?|spacer|brakes?|die|diecast|escooter|scooter|mirror|horn|pedal|fork|rim|hub|spokes?|water|cover|mudguard|trainer|light|lights|mount|mou|handle|handlebar|bar|grip|holder|rack|motorcycle|dirt|stationary|exercise|stem|chain|tyre|tire|seat|bag|toy|key|phone|carrier|repair|jersey|bib|cage|tail|saddle|helmet|pump|gloves?|shorts|shoes|bell|basket|pedals?|cassette|glasses|computer|lock|tricycle|trike|hanger|wall|cover)$/],
+  [/^(bike|bicycle)$/, /^(supply|adapter|workstand|stand|toolkit|tools?|pannier|stabilisers?|stabilizers?|stiff|beads|pads?|spacer|brakes?|die|diecast|escooter|scooter|mirror|horn|pedal|fork|rim|hub|spokes?|water|cover|mudguard|trainer|light|lights|mount|mou|handle|handlebar|bar|grip|holder|rack|motorcycle|dirt|stationary|exercise|stem|chain|tyre|tire|seat|bag|toy|key|phone|carrier|repair|jersey|bib|cage|tail|saddle|helmet|pump|gloves?|shorts|shoes|bell|basket|pedals?|cassette|glasses|computer|lock|tricycle|trike|hanger|wall|cover)$/],
   [/^drill$/, /^(manicure|nail|nibbler|bit|bits|ladder|agility|chuck|sds|twist|bushing|adapter|attachment|doctor|dentist|sharpener|brush|press)$/],
   [/^(tyres?|tires?)$/, /^(seal|sealant|patch|inflator|gauge|pump|lever|levers|valve|plug|shine|repair|toy|changer|foam)$/],
   [/^tent$/, /^(cords|poles?|netting|pegs|pop|play|hammock|lantern|light|marquee|cat|dog)$/],
@@ -95,13 +95,46 @@ const NAMESAKES: [RegExp, RegExp][] = [
   [/^guitar$/, /^(book|keyring|hanger|toy|lamp|pick|picks|strings?|capo|pedal)$/],
   [/^(ring|rings)$/, /^(potato|onion|key|light|piston|curtain|napkin|tasbeeh|snap|retaining|seal|oring|teething|doorbell|holder|squid|toss|magic|magnetic|screw|mounting|binder|swim|cake|gym|scrunchie|bearing)$/],
   [/^(honey|tea|dates|coffee|milk|rice|chocolate)$/, /^(dipper|gel|conditioning|lozenges|seeds|roasted|nuts|cereal|almonds|calcite|stones?|melon|sauce|onesie|acrylic|lip|balm|bioaqua|strainer|infuser|essence|botanical|moisturizer|towel|towels|cup|cups|mug|mugs|coaster|table|spoon|spoons|scarf|colour|color|brown|person|sticker|addict|wax|cookies|maamoul|grinder|machine|maker|scoop|filter|filters|server|tamper|frother|kettle|set|canary|bath|scale|glass|paper|papers|candle|dripper)$/],
+  [/^(speaker|headphone|earphone|headset)$/, /^(motherboard|internal|wire|grille|connector|bracket|hanger|hook|adapter|splitter|earpads?|cushions?)$/],
+  [/^(dryer|straightener)$/, /^(diffuser|holder|nozzle|stand|pouch|vent)$/],
+  [/^(backpack|bag)$/, /^(buckle|fastening|clip|clips|sealer|sealing|keychain|charm|hook|hanger|insert|resealable)$/],
+  [/^school$/, /^(lunch|lunchbox|pencil|sticker|costume|labels?)$/],
+  [/^knife$/, /^(blade|glue|putty|sharpener|holder|block|toy|sheath|removal|stand|rack)$/],
+  [/^towel$/, /^(polish|remover|wet|paper|rail|rack|holder|ring|hook|warmer|clip|refreshing|bar|radiator|stand)$/],
+  [/^curtain$/, /^(cup|mug|rod|ring|hook|track|tieback|tape|rail|shower|light|lights|holder|bracket|glider|finial|clip|wire|runner|liner)$/],
+  [/^lamp$/, /^(plug|socket|holder|shade|lampshade|adapter|base|wick)$/],
+  [/^(football|basketball|volleyball)$/, /^(gift|wrap|thermal|sleeved|tights|top|food|picks?|bracelet|soft|keychain|cards?|cake|shorts|jersey|shirt|tshirt|socks?|shoes?|boots?|pump|goals?|gloves?|stickers?|table|net|hoop|needle|bag|costume|plush|cookie|cutter|game|ps4|ps5|xbox|balloon|balloons|candle|lamp|book|cup|mug)$/],
+  [/^(dumbbell|barbell)$/, /^(bar|rack|collar|threaded|stand|holder|grip)$/],
+  [/^yoga$/, /^(bag|strap|carrier|pants|leggings|top|bra|socks|book|holder|towel)$/],
+  [/^vitamin$/, /^(makeup|fixer|primer|facial|mask|serum|cream|whitening|cleanser|toner|sunscreen|soap|lotion|skin|gel|face|moisturi[sz]er|eye|lip|scrub|foam|wash|ampoule|shampoo|hair|essence|peel|nail)$/],
+  [/^battery$/, /^(checker|tester|charger|rc|sensor|clamp|terminals?|organi[sz]er|analy[sz]er|holder|case|box|operated|powered|toy|cover|tray|hydrometer|bridge)$/],
+  [/^oil$/, /^(plug|gasket|drain|filter|seal|cap|sensor|switch|pump|dipstick|painting|burner|separator|strainer|cooler|hose|wrench|dispenser|control|free|spill|absorber|can|ring|oring)$/],
+  [/^oud$/, /^(hand|wash|soap|shampoo|lotion|lamp|decoration)$/],
+  [/^umbrella$/, /^(cap|hat|holder|stand|base|stroller|cocktail|light|softbox|plant|decoration)$/],
+  [/^(suitcase|luggage)$/, /^(tag|cover|scale|organi[sz]er|strap|sticker|lock|toy|rack|belt|protector|wheel|cubes?)$/],
+  [/^wallet$/, /^(case|cover|iphone|magsafe|galaxy|assortment|chain|finder|tracker|toy|insert|pattern|holster)$/],
+  [/^pillow$/, /^(lip|lipstick|matte|blush|case|pillowcase|cover|protector|spray|toy|insert|mist|sham|box|chocolate)$/],
+  [/^refrigerator$/, /^(connecting|connector|deodori[sz]er|organi[sz]er|thermometer|compressor)$/],
+  [/^protector$/, /^(lid|pan|pot|bowl|table|cup|jar|scale|panel|atx|hob|teapot|kettle|mattress|corner|ear|shin|mouth|surge|knee|socket|edge|voltage|pillow|heel|elbow|chest)$/],
+  [/^(hijab|shayla)$/, /^(lotion|gluta|vaseline|shampoo|spray|serum|conditioner|pins?|magnet|cap|undercap)$/],
+  [/^(bbq|barbecue|grill)$/, /^(corn|stick|flavou?r|flavou?red|chips?|crisps|potato|sauce|snack|piattos|chicken|cheese|seasoning|nuts?|peanuts?|cashews?|noodles?|spicy|ps\d|car|bumper|speaker)$/],
+  [/^tap$/, /^(metric|eyelid|masking|tape|dance|shoes|thread|die|wrench|screw|hss|spiral|shoe|flute|m\d+)$/],
+  [/^(torch|flashlight)$/, /^(gas|lighter|butane|welding|blow|flame|creme|cutting|nozzle)$/],
+  [/^stove$/, /^(cover|liner|guard|knob|lighter|protector|igniter|stand|cleaner|toy|pot|fuel)$/],
+  [/^toaster$/, /^(pastr(y|ies)|bags?|tongs?|rack|cover)$/],
+  [/^clock$/, /^(razor|blade|gillette|movement|kit|spring|book|puzzle|toy)$/],
+  [/^candle$/, /^(bag|gift|holder|warmer|mou?ld|snuffer|wick|lighter|stand|lamp|sticker|trimmer|jar)$/],
+  [/^vase$/, /^(stem|bouquet|roses|sponge|foam|filler)$/],
+  [/^microphone$/, /^(windscreen|foam|earphone|headphone|headset|webcam|stand|arm|cable|pop|adapter|mount|clip|holder|speaker|camera|karaoke|remote)$/],
+  [/^ssd$/, /^(heatsink|enclosure|cooler|airflow|laptop|adapter|bracket|dock|docking|reader|screws?|case|caddy|thermal|pads?|mounting)$/],
+  [/^aquarium$/, /^(filter|pump|light|heater|gravel|plant|decoration|decor|ornament|sand|net|salt|cleaner|toy|thermometer|siphon|sponge|stone|background|test|siphon|lego|puzzle|food|hose|scraper)$/],
   [/^mouse$/, /^(cat|toy|mickey|minnie|pad|mat|bungee|trap|glue|catnip|grip|plush|feet|skates|jiggler|ميكي|stencil|استنسل)$/],
   [/^keyboard$/, /^(display|storage|rack|keycaps|keycap|switches|lube|cleaning|piano|sticker|stickers|cleaner|tray|yamaha|casio|protector|puller|wrist|palm)$/],
 ];
 
 /** What a real one nearly always has in its name. Only for short searches: "samsung tv stand" already says what it wants. */
 const SIGNS: [RegExp, RegExp][] = [
-  [/^tv$/, /^(\d+(\.\d+)?inch|led|qled|oled|uhd|4k|fhd|smart|hd|stand|mount|box|remote|unit|\d+gb)$/],
+  [/^(tv|screen)$/, /^(\d+(\.\d+)?inch|led|qled|oled|uhd|4k|fhd|smart|hd|stand|mount|box|remote|unit|\d+gb)$/],
   [/^monitor$/, /^(\d+(\.\d+)?inch|\d+(\.\d+)?hz|ips|led|fhd|qhd|uhd|curved|gaming|oled|va|arm|stand|baby|blood|pressure)$/],
   [/^(phone|mobile|smartphone)$/, /^(\d+(gb|mb|tb)|sim|nokia|keypad|[45]g|unlocked|case|cover|holder|stand|charger)$/],
   [/^pc$/, /^(gaming|desktop|computer|core|i[3579]|ryzen|intel|amd|mini|windows|rtx|\d+gb)$/],
@@ -110,13 +143,21 @@ const SIGNS: [RegExp, RegExp][] = [
   [/^drill$/, /^(cordless|electric|impact|power|driver|rechargeable|machine|\d+v|\d+w|bits?|press|set)$/],
 ];
 
+/** Words are compared in the singular too. */
+const has = (list: string[], re: RegExp) => list.some((w) => re.test(w) || (w.endsWith("s") && re.test(w.slice(0, -1))));
+
 /** True when the title is about another thing that shares its name with the one searched for. */
 export function isNamesake(query: string[], full: string[]): boolean {
   // "Sofa with table" is a sofa.
   const stop = full.findIndex((w) => w === "with" || w === "includes");
   const title = stop > 0 ? full.slice(0, stop) : full;
+  // "Kissing couple with bike" is a figure, and a toy kitchen "with oven" is not an oven.
+  if (stop > 0 && query.length <= 2) {
+    const named = NAMESAKES.filter(([kind]) => has(query, kind));
+    if (named.length === 1 && !has(title, named[0][0]) && !title.some((w) => query.includes(w)) && has(full, named[0][0])) return true;
+  }
   for (const [kind, other] of NAMESAKES) {
-    if (query.some((w) => kind.test(w)) && !query.some((w) => other.test(w)) && title.some((w) => other.test(w))) return true;
+    if (has(query, kind) && !has(query, other) && has(title, other)) return true;
   }
   for (const [kind, sign] of SIGNS) {
     if (query.length <= 2 && query.some((w) => kind.test(w)) && !full.some((w) => sign.test(w))) return true;
@@ -127,6 +168,8 @@ export function isNamesake(query: string[], full: string[]): boolean {
     const parts = title.some((w) => /^(compressor|capacitor|remote|bracket|filter|cover|cleaner|cleaning|spray|hose|valve|thermostat|car|vent|deflector|gun)$/.test(w));
     if (parts || !(named || (title.includes("ac") && title.some((w) => /btu|^(ton|split|inverter|window|cassette)$|^\d+(\.\d+)?ton$/.test(w))))) return true;
   }
+  // "Gold-tone" is not gold.
+  if (query.includes("gold") && has(query, /^(ring|necklace|bracelet|earring|chain|pendant|bangle|anklet)$/) && !query.some((w) => /^(tone|plated|color|colour)$/.test(w)) && full.some((w) => /^(tone|toned|plated|filled|vermeil|colou?r|alloy|brass)$/.test(w))) return true;
   // DJI also makes microphones and phone grips.
   return query.includes("drone") && !title.some((w) => /^(drone|quadcopter|mavic|avata|neo|mini|air|flip|inspire|matrice|phantom|fpv)$/.test(w));
 }

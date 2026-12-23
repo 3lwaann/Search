@@ -7,6 +7,8 @@ const ARABIC: [RegExp, string][] = [
   // Two words that mean one thing come before the single words in them.
   [/غسال[هة] (?:ال)?(?:صحون|اطباق|أطباق)|جلاي[هة] صحون/g, " dishwasher "],
   [/(?:طقم |مفرش |غطاء )(?:سرير|سراير)|شرشف|شراشف|مفرش|مفارش/g, " bedding "],
+  [/(?:حوض|أحواض|احواض) (?:ال)?[أا]?سما?ك/g, " aquarium "],
+  [/(?:شنط[هة]?|حقيب[هة]|حقائب|شنطه) (?:ال)?سفر/g, " suitcase "],
   [/كرس[يى] (?:ال)?سيار[هة](?: ل?ل?[أا]طفال)?/g, " car seat "],
   [/كرس[يى] (?:ال)?(?:مكتب(?:ي)?)(?![\u0600-\u06ff])/g, " office chair "],
   [/كرس[يى] (?:ال)?(?:جيمنج|قيمنق|جيمنق|ألعاب|العاب)/g, " gaming chair "],
@@ -120,6 +122,7 @@ const ARABIC_WORDS = new Map(
       ["carpet", "سجاد سجاده سجادات زوليه زوالي موكيت"],
       ["curtain", "ستاره ستائر ستاير"],
       ["mirror", "مرايا مرايه"],
+      ["cooler", "مبرد مبردات"],
       ["lamp", "مصباح مصابيح لمبه لمبات ابجوره ثريا"],
       ["pillow", "مخده مخدات وساده وسائد"],
       ["blanket", "بطانيه بطانيات لحاف"],
@@ -213,6 +216,8 @@ const ARABIC_WORDS = new Map(
 );
 
 const PHRASES: [RegExp, string][] = [
+  [/\bfish ?tanks?\b/g, " aquarium "],
+  [/\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)s?\b/g, "trash bin"],
   [/\bplay ?station\b/g, "playstation"],
   [/\bplaystation ([1-6])\b/g, "ps$1"],
   [/\bps ([1-6])\b/g, "ps$1"],
@@ -255,7 +260,7 @@ function plain(s: string): string {
 
 const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
 /** One quick look that rules out most titles before the list of phrases is tried. */
-const PHRASE_HINT = /play|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book/;
+const PHRASE_HINT = /play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book/;
 
 export function normalize(input: string): string {
   let s = input.toLowerCase();

@@ -149,7 +149,7 @@ export function judge(query: string[], title: string[]): Verdict {
   // Monitors that can run TV apps mention "TV" too.
   if (wanted.has("tv") && !wanted.has("monitor") && title.includes("monitor")) return { tier: "related", reason: "department" };
   // In Arabic one word means a TV, a monitor and a phone's glass. Phone parts are not TVs.
-  if (wanted.has("screen") && !title.some((w) => w === "tv" || w === "monitor") && title.includes("screen")) return { tier: "related", reason: "accessory" };
+  if (wanted.has("screen") && !wantsExtra && !forDevice && !title.some((w) => w === "tv" || w === "monitor") && title.includes("screen")) return { tier: "related", reason: "accessory" };
 
   // "iphone 17" should not be answered with an iPhone 17 Pro Max: look just after the model number.
   const model = query.filter((w) => MODEL.test(w) && !SIZE.test(w));
@@ -232,6 +232,38 @@ export const SYNONYMS: Record<string, string[]> = {
   sandals: ["slippers", "slides"],
   hoover: ["vacuum"],
   screen: ["tv", "monitor"],
+  protector: ["guard", "tempered"],
+  hijab: ["shayla", "sheila", "shaila"],
+  shayla: ["sheila", "shaila", "hijab"],
+  suitcase: ["luggage"],
+  luggage: ["suitcase", "suitcases"],
+  toothbrush: ["oralb"],
+  jumper: ["sweater", "pullover"],
+  sweater: ["jumper", "pullover", "cardigan"],
+  trainers: ["sneakers", "sneaker"],
+  thermos: ["flask", "tumbler"],
+  couches: ["sofa", "sofas"],
+  purse: ["handbag", "wallet"],
+  handbag: ["purse"],
+  soap: ["handwash"],
+  bin: ["dustbin"],
+  tap: ["faucet"],
+  faucet: ["tap", "mixer"],
+  torch: ["flashlight"],
+  flashlight: ["torch"],
+  moisturizer: ["moisturiser"],
+  moisturiser: ["moisturizer"],
+  jewelry: ["jewellery"],
+  jewellery: ["jewelry"],
+  colour: ["color"],
+  grill: ["bbq", "barbecue"],
+  bbq: ["barbecue", "grill"],
+  barbecue: ["bbq", "grill"],
+  stove: ["hob", "cooktop"],
+  hob: ["cooktop", "stove"],
+  duvet: ["comforter", "quilt"],
+  comforter: ["duvet", "quilt"],
+  thobe: ["thawb", "thob"],
   ssd: ["nvme"],
 };
 

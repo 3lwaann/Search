@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isNamesake, isScaleModel, leastPrice, partPrice } from "../kinds";
 import { judge } from "../match";
-import { queryWords, words } from "../text";
+import { normalize, queryWords, words } from "../text";
 import { buildIndex, full, search } from "../server/catalog";
 import type { Row } from "../types";
 
@@ -76,4 +76,23 @@ describe("in a full search", () => {
     const shop = buildIndex([row("Children's Bicycle Helmet", 14), row("City Bicycle 26 inch", 90)]);
     expect(search(shop, "bike").hits.map((h) => h.price)).toEqual([90]);
   });
+
+  it.each([
+    ["bike", "Kissing Couple With Bike"],
+    ["phone", "Belkin Power Bank 30W with Integrated USB-C Cable for phone"],
+    ["curtains", "IKEA RACKA Curtain rod - black 70-120 cm"],
+    ["engine oil", "ENGINE OIL DRAIN PLUG GASKET 09160-18031"],
+    ["vitamin c", "BIOAQUA Vitamin C Whitening Facial Mask"],
+    ["suitcase", "Pink Suitcase Travel Luggage Tag"],
+    ["gold ring", "Vintage Gold-Tone Gemstone Butterfly Ring"],
+    ["screen", "Twisted Minds Monitor Arm for Screens up to 32"],
+  ])("does not answer %s with %s", (q, title) => expect(isNamesake(queryWords(q), normalize(title).split(" "))).toBe(true));
+
+  it.each([
+    ["curtains", "IKEA TERESIA Sheer curtains, 1 pair"],
+    ["engine oil", "Valvoline Engine Oil Synthetic, Gasoline"],
+    ["vitamin c", "NOW Foods, C-1000 Vitamin C, 60 Tablets"],
+    ["sofa", "Buttoned Sofa, With 2 Cushions"],
+    ["keyboard", "Logitech MK220 Keyboard with Mouse"],
+  ])("answers %s with %s", (q, title) => expect(isNamesake(queryWords(q), normalize(title).split(" "))).toBe(false));
 });

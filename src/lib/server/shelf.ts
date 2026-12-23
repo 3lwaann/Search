@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { label } from "../label";
 import { toBhd } from "../money";
 import { normalize } from "../text";
 import type { Row } from "../types";
@@ -44,7 +45,7 @@ const CAR = 4;
 const flags = (r: Row) => (r.x === 1 ? USED : 0) | (r.k === 0 ? OUT : 0) | (r.c === "car" ? CAR : 0);
 const bhd = (r: Row) => (r.p === null ? null : toBhd(r.p, r.cur));
 const wordsOf = (r: Row) => {
-  const title = normalize(r.t).split(" ");
+  const title = normalize(label(r)).split(" ");
   return { title, all: new Set(r.c ? [...title, ...normalize(r.c).split(" ")] : title) };
 };
 

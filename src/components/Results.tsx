@@ -242,7 +242,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
         </details>
       )}
       {related.length > 0 && (
-        <details className="fold">
+        <details className="fold" open={!hits.length}>
           <summary>{t("relatedTitle")}</summary>
           <ul className="cards">{related.map((h) => (<Card key={h.id} hit={h} />))}</ul>
         </details>
