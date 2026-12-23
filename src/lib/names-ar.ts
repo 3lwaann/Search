@@ -162,6 +162,57 @@ cadillac|كاديلاك
 suzuki|سوزوكي
 dodge|دودج
 porsche|بورشه
+cutlery|ملاعق وشوك, شوك وملاعق, طقم ملاعق
+cutting board|لوح تقطيع, الواح تقطيع
+lunch box|حافظة طعام, علبة غداء, صندوق غداء
+drinking glass|كاسات زجاج, كاسات ماء
+water bottle|مطارة ماء, مطاره ماي, زجاجة ماء, غرشة ماء
+teapot|ابريق شاي
+armchair|كرسي مريح
+recliner|كرسي استرخاء
+dining chair|كرسي طعام, كراسي طعام, كرسي سفرة, كراسي سفرة
+bar stool|كرسي بار, كراسي بار
+camping chair|كرسي رحلات, كراسي رحلات, كرسي تخييم, كرسي بر
+bookshelf|رف كتب, ارفف كتب, رفوف كتب
+wall art|لوحة جدارية, لوحات جدارية, لوحات حائط, لوحة حائط
+plant pot|اصيص زرع, احواض زرع, حوض زرع
+storage basket|سلة تخزين, سلال تخزين
+basketball|كرة سلة, كرة السلة
+high heels|كعب عالي
+necktie|ربطة عنق, ربطات عنق, كرفتة, كرافتة
+lipstick|احمر شفاه, حمرة شفاه, احمر الشفايف
+foundation|كريم اساس, فاونديشن
+eyeshadow|ظلال عيون, ظل عيون, ايشادو, اي شادو
+face cream|كريم وجه, كريم للوجه
+kids clothes|ملابس اطفال, ملابس الاطفال
+baby bottle|رضاعة اطفال, رضاعات اطفال, رضاعة بيبي, رضاعات
+teddy bear|دبدوب, دباديب
+board game|لعبة لوحية, العاب لوحية
+exercise bike|دراجة تمارين, دراجة رياضية, سيكل رياضي
+pet bed|سرير حيوانات, سرير قطط, سرير كلاب
+cat tree|برج قطط, شجرة قطط
+swimming pool|مسبح, مسبح اطفال
+camera lens|عدسة كاميرا, عدسات كاميرا
+game console|جهاز العاب, اجهزة العاب
+desktop computer|كمبيوتر مكتبي
+stand mixer|عجانة, عجانات
+cooking pot|قدر طبخ, قدور طبخ
+headphones|سماعة راس, سماعات راس
+car tyre|اطار سيارة, اطارات سيارات, تاير سيارة
+wheel rim|رنج سيارة, رنجات, جنوط, جنط
+motorcycle|دراجة نارية, دراجات نارية, موتوسيكل, موتوسيكلات
+skateboard|سكيت بورد, سكيتبورد, لوح تزلج
+violin|كمان, كمنجة
+flower bouquet|باقة ورد, بوكيه ورد, باقات ورد
+golf club|مضرب قولف, مضرب جولف, مضارب قولف
+garden hose|خرطوم ماء, خرطوم حديقة, هوز ماي
+gaming chair|كرسي العاب, كراسي العاب
+ps5 games|العاب ps5, العاب بلايستيشن 5, العاب سوني 5
+ps4 games|العاب ps4, العاب بلايستيشن 4
+playstation games|العاب بلايستيشن, العاب سوني
+nintendo switch games|العاب نينتندو, العاب سويتش, العاب نينتندو سويتش
+xbox games|العاب اكس بوكس
+video games|العاب فيديو
 `;
 
 export const NAMES_AR: [ar: string, en: string][] = NAMES.trim().split("\n").flatMap((line) => {

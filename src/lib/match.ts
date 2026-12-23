@@ -297,6 +297,8 @@ export const SYNONYMS: Record<string, string[]> = {
   headphones: ["headset", "headphone"],
   earbuds: ["airpods", "earphones", "tws"],
   drone: ["quadcopter", "dji"],
+  swimsuit: ["swimwear", "swimsuits"],
+  swimwear: ["swimsuit", "swimsuits"],
   bike: ["bicycle"],
   bicycle: ["bike"],
   phone: ["smartphone", "iphone", "galaxy"],

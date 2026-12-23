@@ -42,7 +42,7 @@ const ARABIC: [RegExp, string][] = [
   [/كفرات|اطارات|إطارات|تواير/g, " tyres "],
   [/شاحن/g, " charger "],
   [/كيبل|كابل/g, " cable "],
-  [/باور ?بانك/g, " powerbank "],
+  [/باور ?بانك/g, " power bank "],
   [/شاشات|شاشه|شاشة/g, " screen "],
   [/كاميرا/g, " camera "],
   [/طابعه|طابعة/g, " printer "],
@@ -94,6 +94,8 @@ const ARABIC: [RegExp, string][] = [
   [/كتاب|روايه|رواية/g, " book "],
   [/ساعات|ساعه|ساعة/g, " watch "],
   [/كنبه|كنبة|صوفا/g, " sofa "],
+  // With this first letter it is a mirror. Without it, "امرأة" is a woman.
+  [/مرآ[هة]/g, " mirror "],
   [/سرير/g, " bed "],
   [/طاوله|طاولة/g, " table "],
   [/كرسي/g, " chair "],
@@ -121,7 +123,7 @@ const ARABIC: [RegExp, string][] = [
 
 /** The same phrase with any spelling of the letters, and with or without "the" in front of each word. */
 const loosely = (ar: string) =>
-  ar.split(" ").map((w) => `(?:ال)?${w.replace(/^ال(?=.{3})/, "").replace(/[اأإآ]/g, "[اأإآ]").replace(/[هة]$/, "[هة]").replace(/[يى]$/, "[يى]")}`).join(" +");
+  ar.split(" ").map((w) => `(?:ال)?${w.replace(/^ال(?=.{3})(?!عاب$)/, "").replace(/[اأإآ]/g, "[اأإآ]").replace(/[هة]$/, "[هة]").replace(/[يى]$/, "[يى]")}`).join(" +");
 const PHRASES_ALL = [...PHRASES_AR, ...NAMES_AR];
 const KNOWN_PHRASES = new Map(PHRASES_ALL.map(([ar, en]) => [bare(ar), ` ${en.toLowerCase()} `]));
 /** Longest first: "ماكينة حلاقة كهربائية" before "ماكينة حلاقة". */
@@ -163,7 +165,7 @@ const ARABIC_WORDS = new Map(
       ["juicer", "عصاره عصارات"],
       ["grill", "شوايه شوايات"],
       ["pot", "قدر قدور طنجره"],
-      ["pan", "مقلاه مقلايه"],
+      ["pan", "مقلاه مقلايه مقالي"],
       ["knife", "سكين سكاكين"],
       ["plate", "صحن صحون اطباق"],
       ["cup", "كوب اكواب"],
@@ -200,7 +202,7 @@ const ARABIC_WORDS = new Map(
       ["projector", "بروجكتر بروجيكتر"],
       ["drone", "درون"],
       ["speaker", "سبيكر مكبر"],
-      ["microphone", "ميكروفون مايك"],
+      ["microphone", "ميكروفون ميكروفونات مايك مايكروفون مايكروفونات"],
       ["tablet", "تابلت تابليت"],
       ["computer", "كمبيوتر حاسوب"],
       ["bluetooth", "بلوتوث"],
@@ -253,6 +255,40 @@ const ARABIC_WORDS = new Map(
       ["keychain", "ميداليه"],
       ["spices", "بهارات"],
       ["wool", "صوف"],
+      ["sweater", "كنزه كنزات بلوفر بلوفرات سويتر"],
+      ["plant", "نبات نبته نباتات"],
+      ["candle", "شمعه شموع"],
+      ["blazer", "بليزر بليزرات"],
+      ["leggings", "ليقنز ليغنز ليجنز ليقنق"],
+      ["gloves", "قفازات قفاز"],
+      ["scarf", "وشاح اوشحه سكارف"],
+      ["mascara", "ماسكارا مسكارا ماسكره"],
+      ["brush", "فرشاه فرش"],
+      ["hair", "شعر"],
+      ["polo", "بولو"],
+      ["bowl", "وعاء اوعيه زبديه"],
+      ["spoon", "ملعقه ملاعق"],
+      ["fork", "شوكه شوك"],
+      ["jug", "ابريق اباريق"],
+      ["incense burner", "مبخره مباخر"],
+      ["helmet", "خوذه خوذ"],
+      ["golf", "قولف جولف غولف"],
+      ["racket", "مضرب مضارب"],
+      ["screwdriver", "مفك مفكات"],
+      ["hammer", "مطرقه مطارق شاكوش"],
+      ["hose", "خرطوم خراطيم هوز"],
+      ["water", "ماء مياه"],
+      ["drum", "طبل طبله طبول"],
+      ["flowers", "ورد ورده ورود زهور ازهار"],
+      ["cushion", "خداديه خداديات"],
+      ["nightstand", "كومودينو كوميدينو كومدينه"],
+      ["basket", "سله سلال"],
+      ["storage", "تخزين"],
+      ["swimsuit", "مايوه مايوهات"],
+      ["lens", "عدسه"],
+      ["lenses", "عدسات"],
+      ["flashlight", "كشاف كشافات"],
+      ["car", "موتر مواتر"],
       ["inch", "بوصه انش"],
       ["kg", "كيلو كغ كجم"],
     ] as const
@@ -299,8 +335,14 @@ function plain(s: string): string {
   s = s.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
   s = s.replace(/[\u064b-\u0652\u0640]/g, "");
   if (/[\u0600-\u06ff]/.test(s)) {
-    // Drop "the" from the front of words, so "الثلاجة" and "ثلاجة" match.
-    s = s.replace(/(^|[^\u0600-\u06ff])ال(?!ترا)(?=[\u0600-\u06ff]{3})/g, "$1");
+    // Drop "the" from the front of words, so "الثلاجة" and "ثلاجة" match. "العاب" (toys) starts with these letters itself.
+    s = s.replace(/(^|[^\u0600-\u06ff])ال(?!ترا|عاب(?![\u0600-\u06ff]))(?=[\u0600-\u06ff]{3})/g, "$1");
+    // "شمسية" alone is an umbrella. With glasses it is sunglasses, also with the maker in between, and with power it is solar.
+    if (s.includes("شمسي")) {
+      s = s.replace(/نظار(?:[ةه]|ات) ((?:[\u0600-\u06ff]+ ){1,3}?)شمسي(?:[ةه]|ات)(?![\u0600-\u06ff])/g, "نظارات شمسية $1");
+      s = s.replace(/(?:[أا]?لواح|لوح|لوحات)? ?(?:بال|لل|ب|ل)?طاق[ةه] شمسي[ةه](?![\u0600-\u06ff])/g, (m) => (/لو/.test(m) ? " solar panel " : " solar "));
+      s = s.replace(/(?:[أا]?لواح|لوحات) شمسي[ةه]|لوح شمسي(?![\u0600-\u06ff])/g, " solar panel ").replace(/(?<![\u0600-\u06ff])(?:بال)?شمسي(?![\u0600-\u06ff])/g, " solar ");
+    }
     s = s.replace(PHRASE_AR, (m) => KNOWN_PHRASES.get(bare(m)) ?? m);
     for (const [re, to] of ARABIC) s = s.replace(re, to);
   }

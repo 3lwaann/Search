@@ -69,3 +69,9 @@ describe("Arabic names inside other words", () => {
 it.each([["كيا سبورتج 2020", "kia sportage 2020"], ["هوندا اكورد", "honda accord"], ["هيونداي سوناتا", "hyundai sonata"], ["تويوتا هايلكس", "toyota hilux"], ["النترا", "elantra"], ["أكياس القمامة", "trash bags"]])("reads %s as %s", (ar, en) => expect(normalize(ar)).toBe(en));
 it.each(["205/55R16", "205/55 R16", "205 55r16", "P205/55ZR16", "205/55-16", "205/55/16"])("reads the tyre size %s", (t) => expect(normalize(t)).toContain("205x55r16"));
 it("keeps a size with a load index", () => expect(normalize("245/45 R18 100W XL Primacy")).toBe("245x45r18 100w xl primacy"));
+
+describe("everyday things in Arabic", () => {
+  it.each([["كنزة", "sweater"], ["شموع", "candle"], ["قفازات", "gloves"], ["مرآة", "mirror"], ["لوح تقطيع", "cutting board"], ["كرسي ألعاب", "gaming chair"], ["كراسي العاب", "gaming chair"], ["العاب بلايستيشن 5", "ps5 games"], ["ألعاب", "toys"], ["الألعاب", "toys"], ["دراجة نارية", "motorcycle"], ["مضرب قولف", "golf club"]])("%s is %s", (ar, en) => expect(normalize(ar)).toBe(en));
+  it.each([["نظارة موسكينو شمسية", "sunglasses موسكينو"], ["نظارات كولسون ويف الشمسية", "sunglasses كولسون ويف"], ["نظارة شمسية", "sunglasses"], ["شمسية", "umbrella"], ["كاميرا بالطاقة الشمسية", "camera solar"], ["لوح الطاقة الشمسية", "solar panel"], ["ألواح شمسية", "solar panel"], ["سخان شمسي", "سخان solar"]])("%s is %s", (ar, en) => expect(normalize(ar)).toBe(en));
+  it("keeps a woman apart from a mirror", () => expect(normalize("يوم المرأة")).not.toContain("mirror"));
+});
