@@ -175,9 +175,10 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
             <ViewTransition name={itemName(data.corrected ?? q)} share="fly" update="card" default="none"><Photo src={best.image} width={1000} eager /></ViewTransition>
           </a>
           <div className="best-main">
-            <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
+            {/* With a word left out, what was asked for is not what is shown. */}
+            <h1 dir="auto">{data.ignored.length ? best.title : pretty(data.corrected ?? q)}</h1>
             <RollingPrice value={best.price!} />
-            {named && <p className="best-name" dir="auto">{best.title}</p>}
+            {named && !data.ignored.length && <p className="best-name" dir="auto">{best.title}</p>}
             <p className="best-store"><b><bdi>{best.shop}</bdi></b>{best.region !== "bahrain" && <span>{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</span>}</p>
             <div className="best-act">
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>

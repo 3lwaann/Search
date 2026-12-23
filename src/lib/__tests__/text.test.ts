@@ -61,3 +61,11 @@ describe("pretty", () => {
     ["dyson v15", "Dyson V15"], ["a4 paper", "A4 paper"], ["bmw", "BMW"], ["nissan patrol 2016", "Nissan Patrol 2016"], ["samsung tv 55", "Samsung TV 55"], ["كنب", "كنب"],
   ])("%s", (q, name) => expect(pretty(q)).toBe(name));
 });
+
+describe("Arabic names inside other words", () => {
+  it.each([["أكياس", "kia"], ["تركيا", "kia"], ["بروش", "pro"], ["بلسم", "plus"], ["التراث", "ultra"], ["كاجوال", "phone"], ["سعود", "oud"], ["سانفورد", "ford"]])("%s is not %s", (ar, en) => expect(normalize(ar)).not.toContain(en));
+  it.each([["ايفون 18 بروماكس", "iphone 18 pro max"], ["كيا سبورتج", "kia"], ["جوالات", "phone"], ["دهن العود", "oud"], ["فورد", "ford"], ["256 جيجا", "256gb"], ["الترا", "ultra"], ["بلس", "plus"]])("%s has %s", (ar, en) => expect(normalize(ar)).toContain(en));
+});
+it.each([["كيا سبورتج 2020", "kia sportage 2020"], ["هوندا اكورد", "honda accord"], ["هيونداي سوناتا", "hyundai sonata"], ["تويوتا هايلكس", "toyota hilux"], ["النترا", "elantra"], ["أكياس القمامة", "trash bags"]])("reads %s as %s", (ar, en) => expect(normalize(ar)).toBe(en));
+it.each(["205/55R16", "205/55 R16", "205 55r16", "P205/55ZR16", "205/55-16", "205/55/16"])("reads the tyre size %s", (t) => expect(normalize(t)).toContain("205x55r16"));
+it("keeps a size with a load index", () => expect(normalize("245/45 R18 100W XL Primacy")).toBe("245x45r18 100w xl primacy"));

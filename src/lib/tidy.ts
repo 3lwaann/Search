@@ -26,7 +26,7 @@ export function tidyTitle(title: string): string {
   return unscramble(decode(title))
     .replace(/<\/?(?:b|strong|i|em|br|span|p|div|font|sup|sub|u)\b[^<>]{0,60}>/gi, " ")
     .replace(/\s*[|–-]\s*(?:Games? ?r?s? Points?(?: Bahrain)?|GPC|Bahrain|Nermeen Jewelry)(?=,|$)/gi, "")
-    .replace(/^Product Name:\s*/i, "")
+    .replace(/^(?:Product Name:|#{2,})\s*/i, "")
     .replace(/^Buy (.+?) Online in Bahrain\b.*$/i, "$1")
     .replace(/\s+(?:for sale )?(?:online )?in Bahrain(?=\s*[|,–-]|$)/gi, "")
     .replace(/\s*\(Copy\)|^Copy of (?=[A-Z])/g, "")
@@ -83,6 +83,8 @@ const NOT_FOR_SALE = [
 export function tidy(row: Row): Row | null {
   if (row.d) return row;
   if (hollowPrice(row)) row = { ...row, p: null };
+  // Its page says riyals, but 48 diapers for 4.9 are dinars. Mumzworld asks 5.9 for the same pack.
+  if (row.s === "aiwibi" && row.cur) row = { ...row, cur: undefined };
   const t = row.c === "car" ? carName(tidyTitle(row.t)) : row.s === "motolines" ? partName(tidyTitle(row.t), row.i) : tidyTitle(row.t);
   if (!t || NOT_FOR_SALE.some((re) => re.test(t))) return null;
   if (!row.o || row.p === null || row.o <= row.p * REAL_WAS) return t === row.t ? row : { ...row, t };

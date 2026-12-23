@@ -46,7 +46,7 @@ const ARABIC: [RegExp, string][] = [
   [/شاشات|شاشه|شاشة/g, " screen "],
   [/كاميرا/g, " camera "],
   [/طابعه|طابعة/g, " printer "],
-  [/جوال|هاتف|تلفون|موبايل/g, " phone "],
+  [/(?<![\u0600-\u06ff])(?:و|لل|ل|ب|بال)?جوال|هاتف|تلفون|موبايل/g, " phone "],
   [/قلايه هوائيه|قلاية هوائية|قلايه|قلاية/g, " air fryer "],
   [/مايكرويف|ميكروويف/g, " microwave "],
   [/خلاط/g, " blender "],
@@ -68,10 +68,11 @@ const ARABIC: [RegExp, string][] = [
   [/جالكسي|جالاكسي|غالاكسي|قالاكسي/g, " galaxy "],
   [/سامسونج|سامسونغ/g, " samsung "],
   [/بلايستيشن|بلاي ستيشن|بليستيشن|سوني 5/g, " playstation "],
-  [/برو/g, " pro "],
-  [/ماكس/g, " max "],
-  [/الترا|ألترا/g, " ultra "],
-  [/بلس/g, " plus "],
+  // Whole words only: "بروش" is a brooch, "التراث" is heritage and "بلسم" is balm.
+  [/(?<![\u0600-\u06ff])برو(?=ماكس|[^\u0600-\u06ff]|$)/g, " pro "],
+  [/(?<![\u0600-\u06ff])ماكس(?![\u0600-\u06ff])/g, " max "],
+  [/(?<![\u0600-\u06ff])(?:الترا|ألترا)(?![\u0600-\u06ff])/g, " ultra "],
+  [/(?<![\u0600-\u06ff])بلس(?![\u0600-\u06ff])/g, " plus "],
   [/ايباد|آيباد/g, " ipad "],
   [/ماك ?بوك/g, " macbook "],
   [/ايربودز|إيربودز/g, " airpods "],
@@ -84,7 +85,7 @@ const ARABIC: [RegExp, string][] = [
   [/مكيف/g, " air conditioner "],
   [/مكنسه|مكنسة/g, " vacuum "],
   [/سماعات|سماعه|سماعة/g, " headphones "],
-  [/عود(?![\u0600-\u06ff])/g, " oud "],
+  [/(?<![\u0600-\u06ff])(?:و|ب|ال|بال)?عود(?![\u0600-\u06ff])/g, " oud "],
   [/(?<![\u0600-\u06ff])(?:عطورات|عطور|عطر)(?![\u0600-\u06ff])/g, " perfume "],
   [/ستاند|(?<![\u0600-\u06ff])حامل(?![\u0600-\u06ff])/g, " stand "],
   [/مناديل/g, " wipes "],
@@ -109,12 +110,13 @@ const ARABIC: [RegExp, string][] = [
   [/مرسيدس/g, " mercedes "],
   [/بي ?ام ?دبليو/g, " bmw "],
   [/لكزس/g, " lexus "],
-  [/فورد/g, " ford "],
+  [/(?<![\u0600-\u06ff])فورد(?![\u0600-\u06ff])/g, " ford "],
   [/هيونداي|هيونداى/g, " hyundai "],
-  [/كيا/g, " kia "],
+  // "أكياس" are bags.
+  [/(?<![\u0600-\u06ff])كيا(?![\u0600-\u06ff])/g, " kia "],
   [/مستعمله|مستعملة|مستعمل/g, " used "],
-  [/جيجابايت|جيجا بايت|جيجا|قيقا/g, "gb "],
-  [/تيرابايت|تيرا/g, "tb "],
+  [/جيجابايت|جيجا بايت|جيجابت|جيجا(?![\u0600-\u06ff])|قيقا/g, "gb "],
+  [/تيرابايت|(?<![\u0600-\u06ff])تيرا(?![\u0600-\u06ff])/g, "tb "],
 ];
 
 /** The same phrase with any spelling of the letters, and with or without "the" in front of each word. */
@@ -230,6 +232,27 @@ const ARABIC_WORDS = new Map(
       ["blue", "ازرق زرقاء"],
       ["green", "اخضر"],
       ["pink", "وردي"],
+      ["yellow", "اصفر صفراء"],
+      ["purple", "بنفسجي بنفسجيه"],
+      ["grey", "رصاصي رمادي رماديه"],
+      ["brown", "بني بنيه"],
+      ["orange", "برتقالي"],
+      ["navy", "كحلي"],
+      ["beige", "بيج"],
+      ["girls", "بنات بناتي"],
+      ["boys", "اولاد ولادي"],
+      ["skirt", "تنوره تنانير"],
+      ["shorts", "شورت شورتات"],
+      ["coat", "كوت معطف"],
+      ["hat", "قبعه قبعات"],
+      ["cotton", "قطن قطني قطنيه"],
+      ["leather", "جلد جلدي جلديه"],
+      ["wooden", "خشبي خشبيه"],
+      ["pen", "قلم"],
+      ["pacifier", "لهايه لهايات"],
+      ["keychain", "ميداليه"],
+      ["spices", "بهارات"],
+      ["wool", "صوف"],
       ["inch", "بوصه انش"],
       ["kg", "كيلو كغ كجم"],
     ] as const
@@ -239,6 +262,8 @@ const ARABIC_WORDS = new Map(
 const PHRASES: [RegExp, string | ((all: string, ...parts: string[]) => string)][] = [
   [/\bfish ?tanks?\b/g, " aquarium "],
   [/\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)s?\b/g, "trash bin"],
+  [/\bhigh ?chairs?\b/g, "highchair"],
+  [/\btea ?pots?\b/g, "teapot"],
   [/\btoilet (?:rolls?|tissues?)\b/g, "toilet paper"],
   [/\bplay ?station\b/g, "playstation"],
   [/\bplaystation ([1-6])\b/g, "ps$1"],
@@ -300,13 +325,15 @@ const MEASURES: [RegExp, string][] = [
 const MEASURED = /\d ?(?:lb|pound|l|g|kgs|kilo|ton)/;
 const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
 /** One quick look that rules out most titles before the list of phrases is tried. */
-const PHRASE_HINT = /(?:galaxy|samsung) [asm] \d|grand theft|\btoilet [rt]|\bgta |\bac\b|play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
+const PHRASE_HINT = /\bhigh ?chair|\btea ?pot|(?:galaxy|samsung) [asm] \d|grand theft|\btoilet [rt]|\bgta |\bac\b|play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
 
 export function normalize(input: string): string {
   let s = input.toLowerCase();
   // Most titles are plain English, so the slower steps only run when a letter outside ASCII is there.
   if (/[^\x00-\x7f]/.test(s)) s = plain(s);
   s = s.replace(/(\d)(?:\s*(?:["”″]|''|inches\b|-inch\b)|in\b)/g, "$1inch ");
+  // A tyre size is one word however it is written: "205/55 R16", "205 55R16", "P205/55ZR16".
+  if (/\d\d5[ /-]+[2-8][05]/.test(s)) s = s.replace(/\b(?:p|lt)?(\d\d5)(?:\s*\/\s*([2-8][05])\s*-?\s*(?:z?r)?|[ -]([2-8][05])\s*z?r)\s*[-/]?\s*(1[2-9]|2[0-4])(?!\d)/g, (_, w: string, a: string, b: string, d: string) => ` ${w}x${a ?? b}r${d} `);
   s = s.replace(/(\d)[.,](\d)/g, "$1_$2");
   // "S24+" and "Pro+" are the Plus. "8GB+128GB" is a sum.
   if (s.includes("+")) s = s.replace(/\b([a-z]\d{1,2}|pro|fe)\+(?![\da-z])/g, "$1 plus ");
@@ -354,6 +381,11 @@ export function queryWords(q: string): string[] {
   if (/^1[1-9]$/.test(list[0]) && list[1] === "pro" && (list.length === 2 || list[2] === "max" || /^\d+(gb|tb)?$/.test(list[2]))) list.unshift("iphone");
   // The iPhone Air came with the 17s, and its name has no number.
   if (list.includes("iphone") && list.includes("air") && list.includes("17")) list.splice(list.indexOf("17"), 1);
+  // Someone who types only a tyre size wants tyres.
+  if (list.length === 1 && /^\d{3}x\d{2}r\d{2}$/.test(list[0])) return ["tyre", list[0]];
+  // A Rubik's cube is a "magic cube" on most boxes, and paper for a printer is A4.
+  if (/^(rubiks?|speed)$/.test(list[0]) && list.some((w) => /^cubes?$/.test(w))) list.splice(0, list.length, "magic", "cube");
+  if (list.length === 2 && /^(printer|printing|copy|copier|photocopy)$/.test(list[0]) && list[1] === "paper") list[0] = "a4";
   // Shops write "King bed".
   if (list.includes("size") && list.some((w) => /^(king|queen|single|double|twin)$/.test(w))) list.splice(list.indexOf("size"), 1);
   if (list.includes("dining") && list.some((w) => /^\d+$/.test(w)) && list.some((w) => /^(chairs?|people|persons?)$/.test(w))) list.splice(list.findIndex((w) => /^(chairs?|people|persons?)$/.test(w)), 1, "seater");

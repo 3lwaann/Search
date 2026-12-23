@@ -262,7 +262,10 @@ export function usualPrice(prices: number[]): number {
 }
 
 /** Something a product can come in: a size, or a colour */
-export const isChoice = (w: string) => SIZE.test(w) || COLOURS.has(w);
+export const isChoice = (w: string) => SIZE.test(w) || COLOURS.has(w) || TYRE.test(w);
+
+/** "205x55r16", the way normalize() writes a tyre size */
+export const TYRE = /^(\d{3})x(\d{2})(r\d{2})$/;
 
 const COLOURS = new Set(
   "black white silver gold blue green red pink purple orange yellow grey gray graphite titanium natural desert midnight starlight cosmic deep sage lavender mist brown beige navy violet burgundy cream ivory teal turquoise jet icy silverblue bronze copper rose light dark sky space whitesilver".split(" "),
@@ -338,6 +341,8 @@ export const SYNONYMS: Record<string, string[]> = {
   bin: ["dustbin"],
   tap: ["faucet"],
   faucet: ["tap", "mixer"],
+  bookshelf: ["bookcase"],
+  bookcase: ["bookshelf"],
   torch: ["flashlight"],
   flashlight: ["torch"],
   moisturizer: ["moisturiser", "moisturizing", "moisturising"],

@@ -5,6 +5,7 @@ import type { Hit, Region } from "../types";
 import { full, getIndex, search, type Condition, type Found, type Index, type SearchOptions, type SearchResult } from "./catalog";
 import { ebayOn } from "./ebay";
 import { toRead } from "./live";
+import { TYRE } from "../match";
 
 export interface Filters {
   condition: Condition;
@@ -105,7 +106,7 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     q,
     filters: f,
     corrected: r.corrected,
-    ignored: r.ignored,
+    ignored: r.ignored.map((w) => w.replace(TYRE, (_, a: string, b: string, c: string) => `${a}/${b}${c.toUpperCase()}`)),
     total: r.hits.length,
     storeCount: new Set(r.hits.map((h) => h.store)).size,
     hits: show(r.hits.slice(offset, offset + PAGE)),

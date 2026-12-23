@@ -2,7 +2,7 @@
 
 import { join } from "node:path";
 import { GOODS } from "../goods";
-import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_THINGS } from "../kinds";
+import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_CLOTHES, SIDE_SHOPS_FOR_THINGS } from "../kinds";
 import { STORE } from "../stores";
 import { arabicTypo, normalize, oneTypo, queryWords, slip, sound, twoTypos } from "../text";
 import { setRates, type Rates } from "../money";
@@ -11,7 +11,7 @@ import { complete, LOOSE, type Phrase } from "./phrases";
 import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
-import { MAKER, changesModel, isChoice, isUsed, judge, onlyLooksUsed, sameProductKey, SHOE_MODELS, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
+import { MAKER, changesModel, isChoice, isUsed, judge, onlyLooksUsed, sameProductKey, SHOE_MODELS, SYNONYMS, TYRE, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row, Tier } from "../types";
 
 export { toHit } from "./hit";
@@ -266,12 +266,14 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
 
 function searchAll(ix: Index, asked: string[], o: SearchOptions): SearchResult {
   const all = respell(ix, asked, searchWords(ix, asked, o), o);
-  if (all.hits.length || all.unpriced.length || asked.length > 8) return all;
+  if (all.hits.length || (all.unpriced.length && !all.ignored.some(isChoice)) || asked.length > 8) return all;
   // The model is here, but not in this size or colour.
   const choices = asked.filter(isChoice);
   if (choices.length && choices.length < asked.length && !o.stores?.length && o.min === undefined && o.max === undefined) {
     for (const drop of [...choices.map((w) => [w]), choices]) {
-      const r = searchWords(ix, asked.filter((w) => !drop.includes(w)), o);
+      // Without its size, a car tyre could also be one for a bicycle.
+      const car = drop.some((w) => TYRE.test(w)) && !asked.includes("car") ? ["car"] : [];
+      const r = searchWords(ix, [...car, ...asked.filter((w) => !drop.includes(w))], o);
       if (r.hits.length) return { ...r, ignored: [...r.ignored, ...drop] };
     }
   }
@@ -394,7 +396,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   }
 
   // A few answers from a shop of another kind are about something else with the same name.
-  const side = new Set((thing ? SIDE_SHOPS_FOR_THINGS : SIDE_SHOPS).map((g): string => GOODS[g][0]));
+  const side = new Set((thing ? SIDE_SHOPS_FOR_THINGS : kept.some((w) => CLOTHES.test(w)) ? SIDE_SHOPS_FOR_CLOTHES : SIDE_SHOPS).map((g): string => GOODS[g][0]));
   const from = new Map<string, number>();
   for (const h of hits) from.set(STORE.get(h.store)!.sells, (from.get(STORE.get(h.store)!.sells) ?? 0) + 1);
   for (const sells of from.keys()) if (!side.has(sells) || hits.length < 12 || from.get(sells)! / hits.length > (thing ? 0.3 : 0.2)) side.delete(sells);
@@ -423,9 +425,9 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     }
   }
 
-  // A shoe for a baby costs half, and is not what someone who names only the shoe is after.
-  if (kept.some((w) => SHOEMAKER.test(w)) && !kept.some((w) => LITTLE.test(w))) {
-    const little = new Set(hits.filter((h) => ix.words(h.i).some((w) => LITTLE.test(w) || (forMen && WOMEN.test(w)))));
+  // Shoes and clothes for a baby cost half, and are not what someone who names only the thing is after.
+  if (kept.some((w) => SHOEMAKER.test(w) || WORN.test(w)) && !kept.some((w) => LITTLE.test(w))) {
+    const little = new Set(hits.filter((h) => ix.words(h.i).some((w, n, all) => (LITTLE.test(w) && !(/^girls?$/.test(w) && all[n - 1] === "boss")) || (forMen && WOMEN.test(w)))));
     if (little.size && hits.length - little.size >= 3) {
       for (const h of little) related.push({ ...h, tier: "related", reason: "kids" });
       hits.splice(0, hits.length, ...hits.filter((h) => !little.has(h)));
@@ -503,6 +505,9 @@ function collapse(ix: Index, hits: Found[]): Found[] {
 }
 
 const SHOEMAKER = /^(nike|adidas|jordan|newbalance|asics|puma|crocs|vans|converse|skechers|reebok|birkenstock|ugg|timberland)$/;
+const CLOTHES = /^(caps?|belts?|hoodies?|jeans|jackets?|coats?|dress|dresses|shirts?|tshirts?|polo|pants|trousers|shorts|pyjamas?|pajamas?|sweaters?|sweatshirts?|swimsuits?|bikini|sandals|sneakers|trainers|abayas?|thobes?)$/;
+/** What people wear or use at a size of their own */
+const WORN = /^(hoodies?|jeans|jackets?|coats?|dress|dresses|shirts?|tshirts?|polo|pants|trousers|shorts|pyjamas?|pajamas?|sweaters?|sweatshirts?|socks|swimsuits?|bikini|boots|sandals|slippers|sneakers|trainers|cap|gloves|tracksuits?|toothbrush|racket|helmet|bike|bicycle|mat|thobe|abaya)$/;
 const MEN = /^(men|mens|man)$/;
 const WOMEN = /^(women|womens|woman|ladies|girls?)$/;
 const SCENT = /^(edp|edt|parfum|perfume|cologne|extrait)$/;
@@ -584,7 +589,7 @@ export function suggest(ix: Index, q: string, limit = 7): Phrase[] {
   const typed = found.corrected ?? q.trim();
   // Half a word is not offered back.
   const first = lowest && !list.length && queryWords(typed).every((w) => ix.count(w)) ? [phrase(typed, found.hits.length, lowest)] : [];
-  return [...list, ...first, ...[...seen].sort((a, b) => b[1].n - a[1].n).map(([t, s]) => phrase(t, s.n, s.low))].slice(0, limit);
+  return [...list, ...first, ...[...seen].filter(([, s]) => s.low).sort((a, b) => b[1].n - a[1].n).map(([t, s]) => phrase(t, s.n, s.low))].slice(0, limit);
 }
 
 /** Car ads use 1 BHD, or a row of zeros, to say "call me". That is not a price. A product for 0.010 is a prize coupon. */

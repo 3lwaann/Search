@@ -11,7 +11,7 @@ export type Phrase = [text: string, weight: number, price?: number | null, image
 
 const ARABIC = /[\u0600-\u06ff]/;
 /** A name does not end with these. */
-export const LOOSE = new Set("with for and in of the a an to by from on at or no new pack set pcs pieces piece size color colour black white blue red green grey gray pink gold silver brown beige purple orange yellow navy cream multicolor assorted original genuine small medium large big s m l xl x mini kids men women mens womens unisex 1 2 3 4 5 6 one two free best high low top super extra plus".split(" "));
+export const LOOSE = new Set("with for and in of the a an to by from on at or no new pack set pcs pieces piece size color colour black white blue red green grey gray pink gold silver brown beige purple orange yellow navy cream multicolor assorted original genuine small medium large big s m l xl x mini kids men women mens womens unisex 1 2 3 4 5 6 one two free best high low top super extra plus pour eau de".split(" "));
 
 /** Names that at least three shops in Bahrain start their titles with. */
 export function phrases(rows: Row[], limit = 1100): Phrase[] {
@@ -25,9 +25,9 @@ export function phrases(rows: Row[], limit = 1100): Phrase[] {
     for (const from of [0, 1]) {
       for (let len = from ? 2 : 1; len <= 4 && from + len <= title.length; len++) {
         const last = title[from + len - 1];
-        if (LOOSE.has(last) || LOOSE.has(title[from]) || last.length < 2) continue;
+        if (LOOSE.has(last) || LOOSE.has(title[from]) || last.length < 2 || (/^[a-z]{2}$/.test(last) && !/^(tv|pc|ac|id|ps)$/.test(last))) continue;
         const part = title.slice(from, from + len);
-        if (part.some((w) => ARABIC.test(w)) || /^\d/.test(part[0])) continue;
+        if (part.some((w) => ARABIC.test(w) || w === "fr") || /^\d/.test(part[0])) continue;
         const text = part.join(" ");
         const f = found.get(text);
         if (!f) found.set(text, { n: 1, stores: new Set([r.s]) });
@@ -42,9 +42,16 @@ export function phrases(rows: Row[], limit = 1100): Phrase[] {
   const isBrand = (w: string) => found.get(w)!.n / anywhere.get(w)! > 0.6;
   const plain = (t: string) => normalize(t).split(" ").filter((w) => w !== "apple").map((w) => w.replace(/s$/, "")).join("");
   const common = new Set(POPULAR.map(([en]) => plain(en)));
+  // "Gucci Guilty Pour" is "Gucci Guilty Pour Homme" cut short.
+  const cut = new Set<string>();
+  for (const [t, f] of found) {
+    const at = t.lastIndexOf(" ");
+    const short = t.slice(0, at);
+    if (at > 0 && short.includes(" ") && f.stores.size >= 3 && f.n >= 4 && f.n > 0.6 * (found.get(short)?.n ?? Infinity)) cut.add(short);
+  }
   const perName = new Map<string, number>();
   const mined = [...found]
-    .filter(([t, f]) => f.stores.size >= (t.includes(" ") ? 3 : 5) && f.n >= (t.includes(" ") ? 4 : 15) && !common.has(plain(t)) && (t.includes(" ") || isBrand(t)))
+    .filter(([t, f]) => !cut.has(t) && f.stores.size >= (t.includes(" ") ? 3 : 5) && f.n >= (t.includes(" ") ? 4 : 15) && !common.has(plain(t)) && (t.includes(" ") || isBrand(t)))
     .map(([t, f]): [string, number] => [t, Math.round(f.stores.size * 10 + Math.log2(f.n) * 4)])
     .sort((a, b) => b[1] - a[1])
     // Not forty kinds of one phone.

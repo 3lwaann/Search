@@ -25,7 +25,7 @@ const phrases = known.flatMap(([text, weight]): Phrase[] => {
   const { price, image, found } = glance(ix, text);
   // "Anker", "Anker 322" and "Anker 322 USB" that all open on one cable are one suggestion.
   const same = `${text.split(" ")[0].toLowerCase()} ${price} ${image}`;
-  if (!found || (weight < 1500 && seen.has(same))) return [];
+  if (!found || (weight < 1500 && (price === null || seen.has(same)))) return [];
   seen.add(same);
   return [[text, weight, price, image]];
 });

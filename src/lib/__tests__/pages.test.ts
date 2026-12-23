@@ -77,3 +77,12 @@ describe("barcodes", () => {
     expect(extractPage(html).gtin).toBe("4013670506150");
   });
 });
+
+describe("tyres", () => {
+  const page = (body: string) => `<html><head><script type="application/ld+json">{"@type":"Product","name":"Goodride Solmax Car Tyre","offers":{"price":"20","priceCurrency":"BHD"}}</script></head><body>${body}</body></html>`;
+  it("adds the size that the page names", () => expect(extractPage(page("<td>205/55 R16</td><p>Size 205/55ZR16 91V</p>")).title).toBe("Goodride Solmax Car Tyre, 205/55R16"));
+  it("leaves the name alone when there are several sizes, or none", () => {
+    expect(extractPage(page("205/55 R16, 225/45 R17")).title).toBe("Goodride Solmax Car Tyre");
+    expect(extractPage(page("")).title).toBe("Goodride Solmax Car Tyre");
+  });
+});

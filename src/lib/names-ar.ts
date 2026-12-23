@@ -101,6 +101,67 @@ ton|طن
 car tyre|كفرات سيارة, كفر سيارة, كفرات السيارات, تواير سيارة
 tyres|تواير
 gram|جرام, غرام
+accord|اكورد
+civic|سيفيك
+city|هوندا سيتي
+crv|سي ار في
+altima|التيما
+maxima|مكسيما, ماكسيما
+sunny|نيسان صني
+xterra|اكستيرا
+pathfinder|باثفايندر
+prado|برادو
+hilux|هايلكس, هايلوكس
+yaris|يارس, ياريس
+rav4|راف فور, راف 4
+highlander|هايلاندر, هايلندر
+fortuner|فورتشنر
+avalon|افالون
+sonata|سوناتا
+elantra|النترا
+accent|اكسنت
+tucson|توسان
+santa fe|سنتافي, سانتافي
+sportage|سبورتاج, سبورتج
+sorento|سورينتو, سورنتو
+cerato|سيراتو
+mustang|موستنج, موستانج
+explorer|اكسبلورر
+expedition|اكسبديشن, اكسبيديشن
+camaro|كامارو
+corvette|كورفيت
+caprice|كابرس, كابريس
+malibu|ماليبو
+captiva|كابتيفا
+tahoe|تاهو
+suburban|سوبربان
+silverado|سلفرادو, سيلفرادو
+yukon|يوكن
+sierra|سييرا
+escalade|اسكاليد
+challenger|تشالنجر
+dodge charger|تشارجر
+wrangler|رانجلر, رانقلر
+cherokee|شيروكي
+pajero|باجيرو
+lancer|لانسر
+cayenne|كايين
+macan|ماكان
+tesla|تيسلا
+haval|هافال
+jetour|جيتور
+chery|شيري
+mg|ام جي
+byd|بي واي دي
+genesis|جينيسيس
+trash bags|اكياس قمامة, اكياس زبالة, اكياس نفايات
+hair conditioner|بلسم شعر, بلسم للشعر
+daraa|دراعة, دراعات
+infiniti|انفينيتي, انفنتي
+cadillac|كاديلاك
+suzuki|سوزوكي
+dodge|دودج
+porsche|بورشه
 `;
 
 export const NAMES_AR: [ar: string, en: string][] = NAMES.trim().split("\n").flatMap((line) => {

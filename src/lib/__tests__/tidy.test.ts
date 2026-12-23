@@ -56,3 +56,5 @@ describe("car parts named by their picture", () => {
     expect(tidy({ s: "eyewa", u: "x", t: "30Sundays PHOENIX", p: 20, k: 1 })?.p).toBe(20);
   });
 });
+
+it("reads Aiwibi's prices as dinars", () => expect(tidy({ s: "aiwibi", u: "https://aiwibi.bh/products/x", t: "Diapers, 48 Pcs", p: 4.9, cur: "SAR", i: null, c: "", k: 1, at: 1 } as unknown as Parameters<typeof tidy>[0])?.cur).toBeUndefined());

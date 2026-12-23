@@ -119,7 +119,17 @@ function offersOf(node: Json): Offer[] {
  * A piece cut from a page keeps the whole page in memory, which adds up to gigabytes over a long crawl.
  * The JSON round trip makes copies that stand on their own.
  */
-export const extractPage = (html: string): PageData => JSON.parse(JSON.stringify(readPage(html)));
+export const extractPage = (html: string): PageData => JSON.parse(JSON.stringify(withTyreSize(readPage(html), html)));
+
+const TYRE_SIZE = /\b(?:P|LT)?\d\d5\s?\/\s?[2-8][05]\s?-?\s?Z?R?\s?-?\s?(?:1[2-9]|2[0-4])\b/gi;
+
+/** Some tyre shops leave the size out of the name. It is added when the page speaks of one size only. */
+function withTyreSize(page: PageData, html: string): PageData {
+  if (!page.title || !/\bt[iy]res?\b/i.test(page.title) || page.title.match(TYRE_SIZE)) return page;
+  const text = decode(html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>|<[^>]+>/gi, " ").replaceAll("\\/", "/"));
+  const sizes = new Set((text.match(TYRE_SIZE) ?? []).map((x) => x.toUpperCase().replace(/^(?:P|LT)/, "").replace(/[\s-]|Z/g, "").replace(/R?(\d\d)$/, "R$1")));
+  return sizes.size === 1 ? { ...page, title: `${page.title}, ${[...sizes][0]}` } : page;
+}
 
 function readPage(html: string): PageData {
   // Car ads that write the price in the seller's text: "Price : 5950 BD", "Price : 4600/- BHD".

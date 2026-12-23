@@ -4,7 +4,7 @@
 - Engine: store list, crawler, matching, live prices, price history, barcode numbers
 - Pages: home, search, used, scan, list, saved, stores. English and Arabic
 - Nightly crawl on GitHub Actions, published on the `catalog` branch (tried once, works)
-- 10,548 stores with products by 23 December 2026: 694 in Bahrain, 1,161 in the Gulf, 8,693 in the world. 1,697,000 products, 1,600,000 with a price. Of the 9,946 new shops tried that night, 119 could not be read
+- 10,538 stores with products by 23 December 2026: 693 in Bahrain, 1,159 in the Gulf, 8,686 in the world. Ten more were the same shop at a second address and were taken out. 1,697,000 products, 1,600,000 with a price. Of the 9,946 new shops tried that night, 119 could not be read
 - Place switch: Bahrain, Gulf, World, All. A search opens on Bahrain when four or more prices are in stock here, else on All
 - Prices in Bahrain decide which prices are too low to be true
 - Index on disk, so the server starts in a moment and needs little memory
