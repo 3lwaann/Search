@@ -4,6 +4,10 @@ name: Find shops
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Look only at addresses with one of these words in them. Empty means the whole list.
+        default: ""
 
 permissions:
   contents: write
@@ -23,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsx scripts/find-shops.ts data/shops-to-check.tsv /tmp/shops-found.json
+        env:
+          ONLY: ${{ inputs.only }}
       - name: Publish
         run: |
           git config user.name "github-actions[bot]"

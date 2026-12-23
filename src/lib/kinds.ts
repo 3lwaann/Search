@@ -81,7 +81,7 @@ const NAMESAKES: [RegExp, RegExp][] = [
   [/^thermos$/, /^(glas|glass|acrylic|plastic|paper|crystal)$/],
   [/^clipper$/, /^(brush|duster|cleaning|guard|guards|oil|blade|blades|cape|nail|lighter)$/],
   [/^blanket$/, /^(painting|welding|fire|emergency|rescue|scarf)$/],
-  [/^chandelier$/, /^(bulb|bulbs|lumen|earrings?|remote)$/],
+  [/^chandelier$/, /^(ring|rings|necklace|pendant|charm|bulb|bulbs|lumen|earrings?|remote)$/],
   [/^tree$/, /^(tea|soap|card|greeting|topper|skirt|ornament|oil|shampoo|scented|candle|sticker|serum|cream|costume|socks|headband)$/],
   [/^bukhoor$/, /^(burner|holder|charcoal|مبخره|tongs)$/],
   [/^heels?$/, /^(jaw|pin|wrench|cup|cups|cushions?|cream|balm|protectors?|pads?|grips?|socks|stick|gel|shield|repair|liners?)$/],

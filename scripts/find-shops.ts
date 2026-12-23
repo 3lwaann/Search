@@ -35,8 +35,10 @@ interface Found {
 }
 
 const [list, out, part] = process.argv.slice(2);
+/** Only look at addresses with one of these words in them */
+const ONLY = (process.env.ONLY ?? "").split(/\s+/).filter(Boolean);
 const [nth, parts] = (part ?? "1/1").split("/").map(Number);
-const queue = readFileSync(list, "utf8").split("\n").filter((l, i) => l && i % parts === nth - 1).map((l) => l.split("\t"));
+const queue = readFileSync(list, "utf8").split("\n").filter((l, i) => l && i % parts === nth - 1).map((l) => l.split("\t")).filter(([host]) => !ONLY.length || ONLY.some((w) => host.includes(w)));
 const found: Found[] = [];
 const reason = (e: unknown) => String((e as Error).message).replace(/https?:\/\/\S+/g, "").trim().slice(0, 60);
 /** Cuts a text without leaving half an emoji at the end. */
@@ -123,10 +125,11 @@ async function maps(f: Found, why: string): Promise<Found> {
   const origin = f.origin!;
   const end = Date.now() + 240_000;
   // Shops that sell in many countries have one list for each.
-  const area = /[/.](bh|bahrain)\b|\b(bh|bahrain)[-_./]|[-_](bh|bahrain)\b/i;
+  const folder = /^\/(?:[a-z]{2,8}\/)?(?:bh|bahrain)(?:[-_][a-z]{2,8})?\/|^\/(?:[a-z]{2,8}[-_])(?:bh|bahrain)\//i;
+  const area = { test: (path: string) => folder.test(path) || (/\.xml/i.test(path) && /(^|[/._-])(bh|bahrain)([/._-]|$)/i.test(path)) };
   const score = (u: string) => {
     const path = u.replace(/^https?:\/\/[^/]+/, "");
-    return (/product|prod[-_]|item|pdp|goods|shop|listing/i.test(path) ? 4 : 0) + (area.test(path) ? 3 : 0) + (/(^|[/_-])en([/_-]|\b)/i.test(path) ? 1 : 0) - (/blog|categor|collection|brand|pages?[-_.]|image|news|post|tag|static|store-?loc|video/i.test(path) ? 6 : 0);
+    return (/product|prod[-_]|item|pdp|goods|shop|listing/i.test(path) ? 4 : 0) + (area.test(path) ? 3 : 0) + (/(^|[/_-])en([/_-]|\b)/i.test(path) ? 1 : 0) - (/blog|categor|collection|brand|pages?[-_.]|image|news|post|[-_]tag|static|store-?loc|video|filter|agentic/i.test(path) ? 6 : 0);
   };
   try {
     const { sitemaps = [] } = await rulesFor(origin);
@@ -140,14 +143,14 @@ async function maps(f: Found, why: string): Promise<Found> {
       seen.add(map);
       const body = await openAllowed(map, 40_000).then((p) => p.body, () => "");
       const links = sitemapLinks(body);
-      if (/<sitemapindex/i.test(body)) queue.push(...links);
-      else if (links.length) lists.push({ map, links });
+      if (/<sitemapindex/i.test(body)) queue.push(...links.slice(0, 400));
+      else if (links.length) lists.push({ map, links: links.filter((u) => !/\.(jpe?g|png|webp|gif|xml|pdf)$/i.test(u)) });
       await wait(500);
     }
     if (!lists.length) return { ...f, why: `${why}. No page lists` };
     // The home page and the category pages are short addresses. Products are most of the rest.
     const all = lists.sort((a, b) => score(b.map) - score(a.map) || b.links.length - a.links.length).flatMap((l) => l.links.map((u) => ({ u, s: score(u) + score(l.map) })));
-    const best = Math.max(...all.map((x) => x.s));
+    const best = all.reduce((n, x) => Math.max(n, x.s), -Infinity);
     const pool = all.filter((x) => x.s >= best - 1).map((x) => x.u);
     const sample: string[] = [];
     const links: string[] = [];
