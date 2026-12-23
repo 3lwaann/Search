@@ -127,8 +127,9 @@ async function maps(f: Found, why: string): Promise<Found> {
   // Shops that sell in many countries have one list for each.
   const folder = /^\/(?:[a-z]{2,8}\/)?(?:bh|bahrain)(?:[-_][a-z]{2,8})?\/|^\/(?:[a-z]{2,8}[-_])(?:bh|bahrain)\//i;
   const area = { test: (path: string) => folder.test(path) || (/\.xml/i.test(path) && /(^|[/._-])(bh|bahrain)([/._-]|$)/i.test(path)) };
-  const score = (u: string) => {
-    const path = u.replace(/^https?:\/\/[^/]+/, "");
+  const score = (u: string, list = true) => {
+    // Only the folders of a page count. "summer-shopping-bag" is a name, not a folder.
+    const path = u.replace(/^https?:\/\/[^/]+/, "").replace(list ? /$^/ : /[^/]*\/?$/, "") + (!list && /\/p\/?$|\/p\/[^/]+\/?$/.test(u) ? "product/" : "");
     return (/product|prod[-_]|item|pdp|goods|shop|listing/i.test(path) ? 4 : 0) + (area.test(path) ? 3 : 0) + (/(^|[/_-])en([/_-]|\b)/i.test(path) ? 1 : 0) - (/blog|categor|collection|brand|pages?[-_.]|image|news|post|[-_]tag|static|store-?loc|video|filter|agentic/i.test(path) ? 6 : 0);
   };
   try {
@@ -149,7 +150,7 @@ async function maps(f: Found, why: string): Promise<Found> {
     }
     if (!lists.length) return { ...f, why: `${why}. No page lists` };
     // The home page and the category pages are short addresses. Products are most of the rest.
-    const all = lists.sort((a, b) => score(b.map) - score(a.map) || b.links.length - a.links.length).flatMap((l) => l.links.map((u) => ({ u, s: score(u) + score(l.map) })));
+    const all = lists.sort((a, b) => score(b.map) - score(a.map) || b.links.length - a.links.length).flatMap((l) => l.links.map((u) => ({ u, s: score(u, false) + score(l.map) })));
     const best = all.reduce((n, x) => Math.max(n, x.s), -Infinity);
     const pool = all.filter((x) => x.s >= best - 1).map((x) => x.u);
     const sample: string[] = [];

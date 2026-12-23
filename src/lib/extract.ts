@@ -76,6 +76,9 @@ function meta(html: string, name: string): string | undefined {
   return content ? decode(content[1] ?? content[2] ?? "") || undefined : undefined;
 }
 
+/** The big heading of a page */
+const heading = (html: string) => decode(/<h1[^>]*>([\s\S]{1,600}?)<\/h1>/i.exec(html)?.[1].replace(/<[^>]+>/g, " ") ?? "") || undefined;
+
 function firstImage(v: unknown): string | undefined {
   if (Array.isArray(v)) return firstImage(v[0]);
   if (typeof v === "string") return v;
@@ -151,7 +154,7 @@ function readPage(html: string): PageData {
       const pool = offers.some((o) => o.inStock) ? offers.filter((o) => o.inStock) : offers;
       const best = pool.reduce((a, b) => (b.price < a.price ? b : a));
       return {
-        title: typeof node.name === "string" ? decode(node.name) : meta(html, "og:title"),
+        title: (typeof node.name === "string" && decode(node.name)) || meta(html, "og:title") || heading(html),
         // Some dealers type the mileage into the price box. Then the price in their own text is the right one.
         price: written && written > 500 && best.price > written * 5 ? written : best.price,
         currency: best.currency,
@@ -172,7 +175,7 @@ function readPage(html: string): PageData {
   // GCC Auto Trader shows the price in its own block. With a discount there are two, and the lower one counts.
   const block = html.split('class="single-car-prices"')[1]?.slice(0, 700).split("</span>").slice(0, 4).join(" ");
   const shown = [...(block ?? "").matchAll(/BHD\s*([\d,]+)/g)].map((m) => parseAmount(m[1])!).filter(Boolean);
-  const title = meta(html, "og:title");
+  const title = meta(html, "og:title") ?? heading(html);
   const metaPrice = parseAmount(meta(html, "product:price:amount") ?? meta(html, "og:price:amount"));
   // Older shops mark the price inside the page: <meta itemprop="price" content="12.5"> or <span itemprop="price">12.5</span>
   const marked = (name: string) => {
