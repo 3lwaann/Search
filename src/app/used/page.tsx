@@ -53,7 +53,7 @@ export default async function UsedPage({ searchParams }: { searchParams: Promise
       )}
       <Shelf className="cars" label={t("latest")}>{h.cars.slice(0, 14).map((x) => (<Card key={x.id} hit={x} tag={false} />))}</Shelf>
       {h.used.length > 0 && (<section aria-label={t("usedPhones")}><ul className="cards">{h.used.slice(0, 20).map((x) => (<Card key={x.id} hit={x} tag={false} />))}</ul></section>)}
-      <section aria-label={t("usedMarkets")}><StoreLinks links={markets} q="" /></section>
+      <section aria-label={t("usedMarkets")}><StoreLinks links={markets} /></section>
     </div>
   );
 }

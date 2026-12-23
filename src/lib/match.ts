@@ -272,7 +272,10 @@ export const SYNONYMS: Record<string, string[]> = {
 };
 
 // "Can be used daily" and "for renewed skin" are about new things.
-const USED = /\b(pre-?\s?owned|pre-?\s?loved|refurbished|second[- ]hand|open box)\b|[([]\s*renewed\b|\brenewed\s*[)\]]?$|(?<!\b(?:be|is|are|when|if|commonly|widely) )\bused\b(?! (?:on|for|in|with|by|to|as|and|at|during|daily|water|oil|cooking)\b)|مجد+د|مُجدد|مستعمل/i;
+const USED = /\b(pre-?\s?owned|pre-?\s?loved|refurbished|second[- ]hand|open box)\b|[([]\s*renewed\b|\brenewed\s*[)\]]?$|(?<!\b(?:be|is|are|when|if|commonly|widely) )\bused\b(?! (?:on|for|in|with|by|to|as|and|at|during|daily|water|oil|cooking)\b)|(?:مجد+د|مُجدد)(?! (?:ال)?(?:بلاستيك|جلد|لون|دهان|بشرة))|(?<!زمن )مستعمل/i;
 
 /** Refurbished, pre-loved and second-hand items all belong with used items. */
 export const isUsed = (title: string) => USED.test(title);
+
+/** A title that only looks like it: "used for cars", "renewed skin", a plastic restorer. An older read of the shop may have marked it as used. */
+export const onlyLooksUsed = (title: string) => !USED.test(title) && /\bused\b|\brenewed\b|مجد+د|مُجدد|مستعمل/i.test(title);

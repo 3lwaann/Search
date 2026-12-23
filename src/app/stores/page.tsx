@@ -35,15 +35,15 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
   const photos = (s: Store) => [0, 1, 2].map((n) => { const i = h.front[s.id]?.[n]; return i === undefined ? null : (ix.row(i).i ?? null); });
   const { page, pages } = pageOf(p.page, read.length, PER_PAGE);
 
-  const row = (s: Store) => {
-    const pictures = h.perStore[s.id] ? photos(s) : [];
-    const inside = <><b><bdi>{s.name}</bdi></b><span>{lang === "ar" ? s.sellsAr : s.sells}</span>{pictures.length > 0 && <span className="strip">{pictures.map((x, n) => (<Photo key={n} src={x} width={240} />))}</span>}</>;
-    return (
-      <li key={s.id}>
-        {h.perStore[s.id] ? <Link href={`/stores/${s.id}`} prefetch={false}>{inside}</Link> : <a href={s.home} target="_blank" rel="noopener noreferrer">{inside}</a>}
-      </li>
-    );
-  };
+  const row = (s: Store) => (
+    <li key={s.id}>
+      <Link href={`/stores/${s.id}`} prefetch={false}>
+        <b><bdi>{s.name}</bdi></b>
+        <span>{lang === "ar" ? s.sellsAr : s.sells}</span>
+        <span className="strip">{photos(s).map((x, n) => (<Photo key={n} src={x} width={240} />))}</span>
+      </Link>
+    </li>
+  );
 
   return (
     <div className="wrap">
@@ -56,7 +56,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
       </section>
       {!read.length && !linked.length && <p className="nothing">{t("noStore")}</p>}
       <ul className="stores">{read.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(row)}</ul>
-      {page === pages && linked.length > 0 && <ul className="links">{linked.map(row)}</ul>}
+      {page === pages && linked.length > 0 && <ul className="links">{linked.map((s) => (<li key={s.id}><a href={s.home} target="_blank" rel="noopener noreferrer"><bdi>{s.name}</bdi></a></li>))}</ul>}
       <Pager page={page} pages={pages} t={t} to={(n) => `/stores?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`} />
     </div>
   );

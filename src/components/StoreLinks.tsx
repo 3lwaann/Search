@@ -2,45 +2,39 @@
 
 import { useState } from "react";
 import type { StoreLink } from "@/lib/server/query";
+import { CheckIcon, PlusIcon } from "./Icons";
 import { useLang } from "./Lang";
 
-export function StoreLinks({ links, q, onAdd }: { links: StoreLink[]; q: string; onAdd?: (store: StoreLink, price: number) => void }) {
-  const { lang, t } = useLang();
+/** Stores we cannot read. A name opens the search there, the plus adds the price you found. */
+export function StoreLinks({ links, onAdd }: { links: StoreLink[]; onAdd?: (store: StoreLink, price: number) => void }) {
+  const { t } = useLang();
   const [editing, setEditing] = useState<string | null>(null);
   const [value, setValue] = useState("");
   if (!links.length) return null;
-  const close = () => {
-    setEditing(null);
-    setValue("");
-  };
   return (
     <ul className="links">
       {links.map((s) => {
-        const { id, url } = s;
+        if (onAdd && editing === s.id) {
+          return (
+            <li key={s.id}>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const price = Number(value);
+                  if (price > 0) onAdd(s, Math.round(price * 1000) / 1000);
+                  setEditing(null);
+                }}
+              >
+                <input autoFocus inputMode="decimal" enterKeyHint="done" aria-label={`${t("priceIn")}, ${s.name}`} placeholder={s.name} value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ""))} onKeyDown={(e) => e.key === "Escape" && setEditing(null)} />
+                <button type="submit" className="round" aria-label={`${t("addPrice")}, ${s.name}`}><CheckIcon /></button>
+              </form>
+            </li>
+          );
+        }
         return (
-          <li key={id}>
-            <a href={url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${s.name}: ${q}`}>
-              <b><bdi>{s.name}</bdi></b>
-              <span>{lang === "ar" ? s.sellsAr : s.sells}</span>
-            </a>
-            {onAdd &&
-              (editing === id ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const price = Number(value);
-                    if (price > 0) {
-                      onAdd(s, Math.round(price * 1000) / 1000);
-                      close();
-                    }
-                  }}
-                >
-                  <input autoFocus inputMode="decimal" aria-label={`${t("priceIn")}, ${s.name}`} placeholder="0.000" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ""))} onKeyDown={(e) => e.key === "Escape" && close()} />
-                  <button type="submit" className="btn small">{t("addPrice")}</button>
-                </form>
-              ) : (
-                <button type="button" className="text-btn" onClick={() => { setEditing(id); setValue(""); }}>{t("addPrice")}</button>
-              ))}
+          <li key={s.id}>
+            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow"><bdi>{s.name}</bdi></a>
+            {onAdd && <button type="button" className="round" aria-label={`${t("addPrice")}, ${s.name}`} title={t("addPrice")} onClick={() => { setEditing(s.id); setValue(""); }}><PlusIcon /></button>}
           </li>
         );
       })}

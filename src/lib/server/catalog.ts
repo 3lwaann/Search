@@ -10,7 +10,7 @@ import { facts } from "./facts";
 import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
-import { changesModel, isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
+import { changesModel, isUsed, judge, onlyLooksUsed, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row, Tier } from "../types";
 
 export { toHit } from "./hit";
@@ -31,6 +31,7 @@ export function parseCatalog(lines: Iterable<string>): Row[] {
     const r = JSON.parse(line) as Row;
     if (r.d || !STORE.has(r.s)) continue;
     if (isUsed(r.t)) r.x = 1;
+    else if (r.x && onlyLooksUsed(r.t)) delete r.x;
     r.p = plausible(r);
     rows.push(r);
   }

@@ -249,7 +249,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       )}
       <details className="fold" open={!hits.length}>
         <summary>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</summary>
-        <StoreLinks links={data.links} q={q} onAdd={setMinePrice} />
+        <StoreLinks links={data.links} onAdd={setMinePrice} />
       </details>
     </div>
   );
