@@ -80,7 +80,7 @@ function otherShelf(query: string[], title: string[]): boolean {
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
 
 /** Some of those words are harmless next to certain products: every current PS5 is "slim", and "Edge" can be a graphics card line. */
-function changesModel(word: string, title: string[]): boolean {
+export function changesModel(word: string, title: string[]): boolean {
   if (!VARIANT.has(word)) return false;
   if (word === "slim") return !title.some((w) => /^ps\d$/.test(w));
   if (word === "edge") return title.includes("galaxy") || title.includes("motorola");
@@ -98,7 +98,7 @@ export interface Verdict {
 export function judge(query: string[], title: string[]): Verdict {
   const wanted = new Set(query);
   // "Phone with charger" and "console, 2 controllers" include the extra. They are not the extra.
-  const joined = title.findIndex((w, i) => w === "with" || (w === "plus" && !/\d/.test(title[i - 1] ?? "0")) || w === "includes" || w === "console" || w === "disc" || w === "digital");
+  const joined = title.findIndex((w, i) => w === "with" || (w === "plus" && /^\d$/.test(title[i + 1] ?? "") && !/\d/.test(title[i - 1] ?? "0")) || w === "includes" || w === "console" || w === "disc" || w === "digital");
   const own = joined > 0 ? title.slice(0, joined) : title;
   // "Casio leather strap watch, black dial" is a watch. A strap on its own has no dial.
   const wholeWatch = query.includes("watch") && title.some((w) => /^(dial|analog|analogue|digital|quartz|chronograph|automatic|smartwatch)$/.test(w));

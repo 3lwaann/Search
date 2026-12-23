@@ -10,7 +10,7 @@ import { facts } from "./facts";
 import { readLines } from "./file";
 import { toHit } from "./hit";
 import { byStore, inMemory, isPacked, openPacked, type Index } from "./shelf";
-import { isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
+import { changesModel, isUsed, judge, sameProductKey, SYNONYMS, tooLow, tooLowForCar, usualPrice } from "../match";
 import type { Hit, Region, Row, Tier } from "../types";
 
 export { toHit } from "./hit";
@@ -183,6 +183,20 @@ const CLOSE_LOOK = 60_000;
 
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
+  const all = searchWords(ix, asked, o);
+  if (all.hits.length || all.unpriced.length || asked.length < 4 || asked.length > 8) return all;
+  // Too many words for any one title. Leave out the one word that brings back the most, but never a model number or a "Pro".
+  let best = all;
+  let left = "";
+  for (const w of asked) {
+    if (/\d/.test(w) || changesModel(w, [])) continue;
+    const r = searchWords(ix, asked.filter((x) => x !== w), o);
+    if (r.hits.length > best.hits.length) [best, left] = [r, w];
+  }
+  return left ? { ...best, ignored: [...best.ignored, left] } : all;
+}
+
+function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult {
   const empty: SearchResult = { corrected: null, ignored: [], hits: [], related: [], unpriced: [], stores: [] };
   if (!asked.length) return empty;
 

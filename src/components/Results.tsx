@@ -34,7 +34,7 @@ function toParams(q: string, f: Filters, base: Filters["condition"]): string {
 
 /** The answer to a search. `children` is the search box, which sits above the best price. */
 export function Results({ data, base, children }: { data: Payload; base: Filters["condition"]; children: React.ReactNode }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const router = useRouter();
   const path = usePathname();
   const [pending, start] = useTransition();
@@ -177,7 +177,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
         )}
         {data.refine.length > 1 && (
           <nav className="refine" aria-label={t("narrow")}>
-            {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{pretty(w)}</Link>))}
+            {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{lang === "ar" ? pretty(w).replace("inch", "بوصة") : pretty(w)}</Link>))}
           </nav>
         )}
         <button type="button" className="btn soft filter-btn" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>

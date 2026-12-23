@@ -66,6 +66,12 @@ describe("in a full search", () => {
     expect(r.hits.map((h) => h.price)).toEqual([59, 69, 180]);
     expect(r.related.map((h) => full(ix, h).reason)).toContain("part");
   });
+  it("leaves out one word when no title has them all", () => {
+    const shop = buildIndex([row("Sony PS5 Slim Console 1TB", 170), row("Sony PS5 Digital Console", 160)]);
+    const r = search(shop, "sony ps5 console silver");
+    expect(r.hits).toHaveLength(2);
+    expect(r.ignored).toEqual(["silver"]);
+  });
   it("reads bicycle as bike", () => {
     const shop = buildIndex([row("Children's Bicycle Helmet", 14), row("City Bicycle 26 inch", 90)]);
     expect(search(shop, "bike").hits.map((h) => h.price)).toEqual([90]);

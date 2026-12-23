@@ -11,7 +11,7 @@ export interface Found {
 
 /** Turns text read from a photo into searches that really find something. */
 export async function POST(req: Request) {
-  if (limited(req, "read", 30)) return tooMany();
+  if (limited(req, "read", 40)) return tooMany();
   const text = (await req.text()).slice(0, 8000);
   const ix = getIndex();
   const found: (Found & { score: number })[] = [];

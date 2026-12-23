@@ -376,6 +376,7 @@ section .links { padding-top: clamp(40px, 5vw, 72px); }
 .scan-page { max-width: 760px; margin-inline: auto; display: grid; gap: 24px; }
 .finder { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 3; max-height: 52vh; width: 100%; border-radius: var(--r-tile); background: var(--tile); color: color-mix(in srgb, var(--ink) 22%, var(--tile)); transition: background-color 0.4s; }
 .finder[data-state="camera"] { background: #121113; }
+.finder[data-over] { background: color-mix(in srgb, var(--accent) 10%, var(--tile)); }
 .finder video, .finder img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .finder > svg { width: min(34%, 190px); }
 .corners { position: absolute; inset: 12%; transition: inset 0.7s var(--move); }
@@ -390,6 +391,24 @@ section .links { padding-top: clamp(40px, 5vw, 72px); }
 .beam { position: absolute; inset: 14% 13% auto; height: 2px; border-radius: 2px; background: var(--accent-2); opacity: 0; transition: opacity 0.4s; }
 .finder:is([data-state="camera"], [data-state="busy"]) .beam { opacity: 1; animation: beam 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }
 @keyframes beam { from { top: 18%; } to { top: 82%; } }
+.finder[data-state="camera"]::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(18 17 19 / 0.42), transparent 26%, transparent 52%, rgb(18 17 19 / 0.62)); }
+.finder[data-state="camera"] > :not(video) { z-index: 2; }
+.finder[data-state="camera"] .corners { filter: drop-shadow(0 0 3px rgb(18 17 19 / 0.55)); }
+.finder[data-hit] .corners { inset: 22% 18%; }
+.finder[data-hit] .beam { opacity: 0; }
+.lens-btn { position: absolute; top: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(20 19 21 / 0.55); backdrop-filter: blur(14px) saturate(1.6); color: #fff; font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: background-color 0.25s, color 0.25s, scale 0.25s var(--move); }
+.lens-btn:active { scale: 0.9; }
+.lens-btn[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.lens-btn.start { inset-inline-start: 14px; }
+.lens-btn.end { inset-inline-end: 14px; }
+.lens-foot { position: absolute; inset: auto 14px 14px; display: grid; justify-items: center; gap: 12px; }
+.lens-btn.zoom { top: auto; bottom: 10px; inset-inline-end: 0; }
+.shutter { width: 64px; height: 64px; padding: 5px; border: 3px solid #fff; border-radius: 50%; background: #fff content-box; cursor: pointer; transition: padding 0.25s var(--move); }
+.shutter:active { padding: 10px; }
+.lens-hit { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(100%, 440px); min-height: 56px; box-shadow: 0 10px 30px rgb(18 17 19 / 0.22); padding: 8px 18px; border-radius: 18px; background: rgb(255 255 255 / 0.92); backdrop-filter: blur(18px) saturate(1.6); color: var(--ink); font-weight: 550; animation: rise 0.45s var(--out); }
+.lens-hit span:first-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@keyframes rise { from { opacity: 0; translate: 0 16px; scale: 0.96; } }
+@media (max-width: 760px) { .finder[data-state="camera"] { aspect-ratio: 3 / 4; max-height: 66vh; } }
 .scan-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .scan-act label { position: relative; cursor: pointer; }
 .scan-act label:has(:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
