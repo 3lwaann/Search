@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONTACT, LEGAL, UPDATED, type Policy } from "@/lib/legal";
+import { LEGAL, OWNER, UPDATED, type Policy } from "@/lib/legal";
 import { monthName } from "@/lib/posted";
 import { getLang } from "@/lib/server/lang";
 import { Kept } from "./Kept";
@@ -11,7 +11,7 @@ const ALL: Policy[] = ["privacy", "cookies", "terms"];
 export async function PolicyPage({ policy }: { policy: Policy }) {
   const { lang, t } = await getLang();
   const doc = LEGAL[lang][policy];
-  const parts = CONTACT && policy !== "cookies" ? [...doc.parts, { id: "contact", title: t("writeUs"), text: [] }] : doc.parts;
+  const parts = (OWNER.name || OWNER.email) && policy !== "cookies" ? [...doc.parts, { id: "contact", title: t("writeUs"), text: [] }] : doc.parts;
   return (
     <div className="wrap policy">
       <header>
@@ -31,7 +31,12 @@ export async function PolicyPage({ policy }: { policy: Policy }) {
           {parts.map((p) => (
             <section key={p.id} id={p.id}>
               <h2>{p.title}</h2>
-              {p.id === "contact" ? <p><a href={`mailto:${CONTACT}`} dir="ltr">{CONTACT}</a></p> : p.text.map((x) => (<p key={x}>{x}</p>))}
+              {p.id === "contact" ? (
+                <>
+                  {[OWNER.name, OWNER.address].filter(Boolean).map((x) => (<p key={x}>{x}</p>))}
+                  {OWNER.email && <p><a href={`mailto:${OWNER.email}`} dir="ltr">{OWNER.email}</a></p>}
+                </>
+              ) : p.text.map((x) => (<p key={x}>{x}</p>))}
             </section>
           ))}
         </article>

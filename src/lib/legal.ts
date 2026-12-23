@@ -3,8 +3,9 @@
 
 export type Policy = "privacy" | "cookies" | "terms";
 
-/** Where people can write to. While it is empty, the pages show no address. */
-export const CONTACT = "";
+/** Who runs the site. The law asks for the full name and the address of that person (Law 30 of 2018, article 17).
+ *  What is empty is not shown. This file is public, so fill it in only when the owner says so. */
+export const OWNER = { name: "", address: "", email: "" };
 
 /** The last change to any of these pages */
 export const UPDATED = "2026-12-23";
@@ -38,7 +39,8 @@ const en: Record<Policy, Doc> = {
         "What you search for. Your words go to our server, which sends back prices. We do not keep a list of who searched for what.",
         "Your internet (IP) address. Our server needs it to send you the page. It also counts requests from one address for a minute, so nobody can overload the site. We do not save it.",
         "What you save, your shopping list and your last searches. These stay in your own browser. When you open your saved items, their web addresses are sent to look up today's prices.",
-        "We do not ask for your name, email, phone number, payment details or location.",
+        "We do not ask for your name, email, phone number, payment details or location. You do not have to give us anything to use the site, and nothing is used for marketing.",
+        "The law lets us use your IP address and your search words without asking first, because a website cannot answer you or stay safe without them (article 4 of the law below).",
       ] },
       { id: "camera", title: "Camera and voice", text: [
         "The camera starts only when you press the button. The photo is read on your own device and is never sent to us. Only the words, the barcode number or the name of the thing that was found are sent, to find its price.",
@@ -46,13 +48,14 @@ const en: Record<Policy, Doc> = {
         "Search by voice uses the speech service of your browser. Google or Apple, for example, may receive your voice then, under their own rules. We only get the words.",
       ] },
       { id: "others", title: "Who else is involved", text: [
-        "Vercel runs the servers this site is on. It handles your IP address, the page you ask for and your browser type for us, and may keep them for a short time in technical logs. The words of a search can be part of that page address. Its servers can be outside Bahrain.",
+        "Vercel runs the servers this site is on. It handles your IP address, the page you ask for and your browser type for us, and may keep them for a short time in technical logs. The words of a search can be part of that page address.",
+        "Our server is in the United States. Bahrain's Personal Data Protection Authority lists it among the countries that protect personal data well enough (Decision No. 42 of 2022). Vercel also passes pages through servers closer to you.",
         "Product photos come straight from the stores, so the server that holds a photo sees your IP address, as with any website. We tell your browser not to say which page you are on.",
         "When you open a store, you leave Sadaf and the store's own privacy rules apply.",
         "We do not sell or rent data, and we give it to nobody else unless the law requires it.",
       ] },
       { id: "rights", title: "Your rights", text: [
-        "The Personal Data Protection Law of Bahrain (Law No. 30 of 2018) gives you rights over your data. You can ask what we have about you, and ask us to correct it, delete it or stop using it.",
+        "The Personal Data Protection Law of Bahrain (Law No. 30 of 2018) gives you rights over your data. You can ask what we have about you, and ask us to correct it, delete it or stop using it. It is free. We have to answer within 15 working days, and correct or delete within 10.",
         "We keep no account or profile, so there is usually nothing on our side to look up. What is in your browser you can delete yourself on the Cookies page.",
         "You can also complain to the Personal Data Protection Authority of Bahrain.",
       ] },
@@ -129,7 +132,8 @@ const ar: Record<Policy, Doc> = {
         "ما تبحث عنه. تصل كلماتك إلى خادمنا فيرسل إليك الأسعار. لا نحتفظ بسجل يبين من بحث عن ماذا.",
         "عنوانك على الإنترنت (IP). يحتاجه خادمنا ليرسل إليك الصفحة، ويعدّ به الطلبات من العنوان الواحد لمدة دقيقة حتى لا يُثقل أحد على الموقع. ولا نحفظه.",
         "ما تحفظه وقائمة مشترياتك وآخر عمليات بحثك. تبقى كلها في متصفحك. وعندما تفتح المحفوظات تُرسل روابطها لمعرفة أسعار اليوم.",
-        "لا نطلب اسمك ولا بريدك ولا رقم هاتفك ولا بيانات الدفع ولا موقعك.",
+        "لا نطلب اسمك ولا بريدك ولا رقم هاتفك ولا بيانات الدفع ولا موقعك. لا يلزمك أن تعطينا أي شيء لتستخدم الموقع، ولا نستخدم شيئاً للتسويق.",
+        "يسمح لنا القانون باستخدام عنوان IP وكلمات بحثك دون سؤالك أولاً، لأن الموقع لا يستطيع أن يجيبك أو يبقى آمناً بدونها (المادة 4 من القانون المذكور أدناه).",
       ] },
       { id: "camera", title: "الكاميرا والصوت", text: [
         "لا تعمل الكاميرا إلا عندما تضغط الزر. تُقرأ الصورة على جهازك ولا تُرسل إلينا أبداً. يُرسل فقط النص أو رقم الباركود أو اسم الشيء الذي عُرف، للبحث عن سعره.",
@@ -137,13 +141,14 @@ const ar: Record<Policy, Doc> = {
         "يستخدم البحث الصوتي خدمة الكلام في متصفحك، وقد يصل صوتك عندها إلى Google أو Apple مثلاً وفق قواعدهما. أما نحن فتصلنا الكلمات فقط.",
       ] },
       { id: "others", title: "من يشارك أيضاً", text: [
-        "تشغّل شركة Vercel الخوادم التي يعمل عليها الموقع. وهي تعالج نيابة عنا عنوان IP والصفحة التي تطلبها ونوع متصفحك، وقد تحتفظ بها مدة قصيرة في سجلات تقنية. وقد تكون كلمات البحث جزءاً من عنوان الصفحة. وقد تكون خوادمها خارج البحرين.",
+        "تشغّل شركة Vercel الخوادم التي يعمل عليها الموقع. وهي تعالج نيابة عنا عنوان IP والصفحة التي تطلبها ونوع متصفحك، وقد تحتفظ بها مدة قصيرة في سجلات تقنية. وقد تكون كلمات البحث جزءاً من عنوان الصفحة.",
+        "يقع خادمنا في الولايات المتحدة، وهي ضمن كشف البلدان التي ترى هيئة حماية البيانات الشخصية في البحرين أنها توفر حماية كافية (القرار رقم 42 لسنة 2022). وتمر الصفحات أيضاً عبر خوادم لشركة Vercel أقرب إليك.",
         "تأتي صور المنتجات مباشرة من المتاجر، لذلك يرى الخادم الذي يحمل الصورة عنوان IP الخاص بك كما في أي موقع. ونطلب من متصفحك ألا يذكر الصفحة التي أنت فيها.",
         "عندما تفتح متجراً فإنك تغادر صدف، وتنطبق قواعد الخصوصية الخاصة بالمتجر.",
         "لا نبيع البيانات ولا نؤجرها، ولا نعطيها لأحد غير من ذُكر إلا إذا ألزمنا القانون.",
       ] },
       { id: "rights", title: "حقوقك", text: [
-        "يمنحك قانون حماية البيانات الشخصية في البحرين (القانون رقم 30 لسنة 2018) حقوقاً على بياناتك. يمكنك أن تسأل عما لدينا عنك، وأن تطلب تصحيحه أو حذفه أو التوقف عن استخدامه.",
+        "يمنحك قانون حماية البيانات الشخصية في البحرين (القانون رقم 30 لسنة 2018) حقوقاً على بياناتك. يمكنك أن تسأل عما لدينا عنك، وأن تطلب تصحيحه أو حذفه أو التوقف عن استخدامه. وذلك مجاني، وعلينا أن نرد خلال 15 يوم عمل، وأن نصحح أو نحذف خلال 10 أيام عمل.",
         "ليس لدينا حسابات ولا ملفات عن الزوار، لذلك لا يوجد عادة ما نبحث عنه لدينا. أما ما في متصفحك فيمكنك حذفه بنفسك من صفحة الكوكيز.",
         "ويمكنك أيضاً تقديم شكوى إلى هيئة حماية البيانات الشخصية في البحرين.",
       ] },
