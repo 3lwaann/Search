@@ -1,0 +1,227 @@
+{
+ "models": [
+  {
+   "name": "iPhone 17 Pro Max",
+   "q": "iPhone 17 Pro Max",
+   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/e76813cc-41db-4798-befb-290ea8f1c518.webp",
+   "box": [
+    0.122,
+    0.018,
+    0.753,
+    0.962
+   ]
+  },
+  {
+   "name": "PlayStation 5",
+   "q": "PlayStation 5",
+   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/ps5_digital_edition_2023_2023.jpg?v=1721324923",
+   "box": [
+    0.11,
+    0.007,
+    0.785,
+    0.993
+   ]
+  },
+  {
+   "name": "AirPods Pro",
+   "q": "AirPods Pro",
+   "src": "https://cdn.ourshopee.com/uploads/products/316501-317000/apple-airpods-pro-3-wireless-earbuds-with-anc-hearing-aid-heart-rate-sensing-live-translation-h2-chip-usb-c-white-middle-east-version.webp",
+   "box": [
+    0.125,
+    0.095,
+    0.75,
+    0.815
+   ]
+  },
+  {
+   "name": "MacBook Air",
+   "q": "MacBook Air",
+   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/upload-1791925452487.jpg?v=1791925454",
+   "box": [
+    0.005,
+    0.19,
+    0.988,
+    0.605
+   ]
+  },
+  {
+   "name": "Galaxy S25 Ultra",
+   "q": "Samsung Galaxy S25 Ultra",
+   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/69a8fc23-0890-4d6e-a236-ea839c654ebe.webp",
+   "box": [
+    0.095,
+    0.092,
+    0.81,
+    0.813
+   ]
+  },
+  {
+   "name": "Lattafa Khamrah",
+   "q": "Lattafa Khamrah",
+   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/ba23a363-7449-4d1d-9d32-559516c06422.webp",
+   "box": [
+    0.142,
+    0.098,
+    0.716,
+    0.809
+   ]
+  },
+  {
+   "name": "RTX 5070",
+   "q": "RTX 5070",
+   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/zotac-rtx-5070-solid-oc.jpg?v=1789940192",
+   "box": [
+    0.033,
+    0.16,
+    0.932,
+    0.685
+   ]
+  }
+ ],
+ "kinds": [
+  {
+   "en": "Headphones",
+   "ar": "سماعات",
+   "q": "headphones",
+   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/sony_20heaset_201-525x525.jpg?v=1721669761",
+   "box": [
+    0.19,
+    0.085,
+    0.545,
+    0.832
+   ]
+  },
+  {
+   "en": "Watches",
+   "ar": "ساعات",
+   "q": "watch",
+   "src": "https://cdn.ourshopee.com/ourshopee-img/ourshopee_products/291101542u21.jpg",
+   "box": [
+    0.295,
+    0.08,
+    0.433,
+    0.863
+   ]
+  },
+  {
+   "en": "Handbags",
+   "ar": "حقائب",
+   "q": "handbag",
+   "src": "https://cdn.shopify.com/s/files/1/0785/1199/7246/files/image0_4ec84a83-4edc-44d4-b85c-11212c3faebe.png?v=1783235263",
+   "box": [
+    0.165,
+    0.125,
+    0.685,
+    0.738
+   ]
+  },
+  {
+   "en": "Sneakers",
+   "ar": "أحذية رياضية",
+   "q": "sneakers",
+   "src": "https://cdn.shopify.com/s/files/1/0743/1913/4777/files/11078694.jpg?v=1786896408",
+   "box": [
+    0.142,
+    0.603,
+    0.713,
+    0.37
+   ]
+  },
+  {
+   "en": "Sofas",
+   "ar": "كنب",
+   "q": "sofa",
+   "src": "https://cdn.shopify.com/s/files/1/1831/6133/products/Moroso_Pacific_Patricia-Urquiola.jpg?v=1627205716",
+   "box": [
+    0.09,
+    0.378,
+    0.842,
+    0.365
+   ]
+  },
+  {
+   "en": "Coffee",
+   "ar": "قهوة",
+   "q": "coffee machine",
+   "src": "https://cdn.shopify.com/s/files/1/0793/9758/5198/products/ecm150-1.jpg_1700138221691_d909b269-39db-4769-9a73-ee78dabeeb2a.jpg?v=1743587123",
+   "box": [
+    0.175,
+    0.028,
+    0.63,
+    0.945
+   ]
+  },
+  {
+   "en": "Air fryers",
+   "ar": "قلايات هوائية",
+   "q": "air fryer",
+   "src": "https://cdn.shopify.com/s/files/1/0613/4880/6823/files/download_89019966-437c-4d3f-a6fe-aae180b4ea8d.png?v=1790842888",
+   "box": [
+    0.2,
+    0.117,
+    0.597,
+    0.763
+   ]
+  },
+  {
+   "en": "Speakers",
+   "ar": "مكبرات صوت",
+   "q": "JBL speaker",
+   "src": "https://cdn.shopify.com/s/files/1/0716/2576/9258/files/JBL_CLIP4_HERO_STANDARD_RED_0734_x1_cac356f1-fe2a-426d-b828-8734b3fefa1f.webp?v=1685389733",
+   "box": [
+    0.235,
+    0.105,
+    0.542,
+    0.807
+   ]
+  },
+  {
+   "en": "Sunglasses",
+   "ar": "نظارات شمسية",
+   "q": "sunglasses",
+   "src": "https://cdn.shopify.com/s/files/1/0630/0100/2196/files/26.png?v=1711279320",
+   "box": [
+    0.105,
+    0.375,
+    0.785,
+    0.235
+   ]
+  },
+  {
+   "en": "Chairs",
+   "ar": "كراسي",
+   "q": "office chair",
+   "src": "https://cdn.shopify.com/s/files/1/0632/7975/9463/files/15Z316_AW01-234440.jpg?v=1765162066",
+   "box": [
+    0.17,
+    0.035,
+    0.64,
+    0.95
+   ]
+  },
+  {
+   "en": "Strollers",
+   "ar": "عربات أطفال",
+   "q": "stroller",
+   "src": "https://cdn.shopify.com/s/files/1/0615/0681/4129/files/3049188_INF_20AIR_20CC_203.webp?v=1705947821",
+   "box": [
+    0.138,
+    0.02,
+    0.667,
+    0.98
+   ]
+  },
+  {
+   "en": "Controllers",
+   "ar": "يد تحكم",
+   "q": "ps5 controller",
+   "src": "https://cdn.shopify.com/s/files/1/0571/1655/7363/files/geeceegames-com-ps5-dualsense-white-wireless-controller-29565316694064.jpg?v=1720457707",
+   "box": [
+    0.122,
+    0.253,
+    0.748,
+    0.522
+   ]
+  }
+ ]
+}

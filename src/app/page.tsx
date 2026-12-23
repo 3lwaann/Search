@@ -1,54 +1,46 @@
 import Link from "next/link";
-import { Tile } from "@/components/HitRow";
+import { ViewTransition } from "react";
+import { Card } from "@/components/Card";
+import { Photo } from "@/components/Photo";
+import { Price } from "@/components/Price";
 import { SearchBox } from "@/components/SearchBox";
-import { Strand } from "@/components/Strand";
-import { formatBhd } from "@/lib/money";
+import { Shelf } from "@/components/Shelf";
 import { home } from "@/lib/server/home";
 import { getLang } from "@/lib/server/lang";
+import { itemName } from "@/lib/text";
 
 export default async function Home() {
-  const { t } = await getLang();
+  const { lang, t } = await getLang();
   const h = home();
   const to = (q: string) => `/search?q=${encodeURIComponent(q)}`;
   return (
-    <>
-      <section className="velvet hero">
-        <div className="wrap">
-          <div className="hero-lines"><h1>{t("heroTitle")}</h1></div>
-          <p className="hero-text">{t("heroText", { s: h.readStores.toLocaleString("en-US") })}</p>
-          <SearchBox big />
-        </div>
-        {h.string && (
-          <>
-            <Strand pearls={h.string.pearls} edge={0.05} ends={false} />
-            <p className="wrap hero-note">
-              <span><b><bdi>{h.string.q}</bdi></b>. {t("stringText", { n: h.string.n, price: formatBhd(h.string.pearls[0].price), store: h.string.pearls[0].shop })}</span>
-              <Link href={to(h.string.q)}>{t("seePrices")}</Link>
-            </p>
-          </>
-        )}
+    <div className="wrap">
+      <section className="hero">
+        <h1>{t("heroTitle")}</h1>
+        <SearchBox big />
       </section>
 
-      <div className="wrap body">
-        {h.popular.length > 0 && (
-          <section className="block">
-            <div className="head"><h2>{t("tryThese")}</h2></div>
-            <div className="tiles">{h.popular.map(({ q, hit }) => (<Tile key={q} hit={hit} heading={q} href={to(q)} />))}</div>
-          </section>
-        )}
-        {h.cuts.length > 0 && (
-          <section className="block">
-            <div className="head"><h2>{t("cuts")}</h2><p>{t("cutsText")}</p></div>
-            <div className="tiles">{h.cuts.map((x) => (<Tile key={x.id} hit={x} />))}</div>
-          </section>
-        )}
-        {h.cars.length > 0 && (
-          <section className="block">
-            <div className="head"><h2>{t("usedCars")}</h2><p><Link href="/used">{t("seeAll")}</Link></p></div>
-            <div className="tiles cars">{h.cars.slice(0, 4).map((x) => (<Tile key={x.id} hit={x} />))}</div>
-          </section>
-        )}
-      </div>
-    </>
+      <nav className="kinds" aria-label={t("kinds")}>
+        {h.kinds.map((k) => (
+          <Link key={k.q} href={to(k.q)} prefetch={false}>
+            <Photo src={k.src} box={k.box} width={360} eager />
+            <span>{lang === "ar" ? k.ar : k.en}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="bento" aria-label={t("tryThese")}>
+        {h.models.map((m, i) => (
+          <Link key={m.q} href={to(m.q)} className="big-tile" prefetch={false}>
+            <span className="big-name"><bdi>{m.name}</bdi></span>
+            {m.price !== null && <span className="big-price">{t("from")} <Price value={m.price} /></span>}
+            <ViewTransition name={itemName(m.q)} share="fly" default="none"><Photo src={m.src} box={m.box} width={i === 0 ? 1000 : 700} eager={i < 4} /></ViewTransition>
+          </Link>
+        ))}
+      </section>
+
+      {h.cuts.length > 0 && (<Shelf label={t("cuts")}>{h.cuts.map((x) => (<Card key={x.id} hit={x} />))}</Shelf>)}
+      {h.cars.length > 0 && (<Shelf className="cars" label={t("usedCars")}>{h.cars.slice(0, 10).map((x) => (<Card key={x.id} hit={x} />))}</Shelf>)}
+    </div>
   );
 }

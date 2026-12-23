@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Key } from "@/lib/i18n";
 import { useSaved } from "@/hooks/useStored";
 import { HeartIcon, ListIcon, ScanIcon, SearchIcon, UsedIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Mark } from "./Mark";
+import { Segment } from "./Segment";
 
 interface Tab { href: string; key: Key; icon?: React.ReactNode; also?: string }
 const SEARCH: Tab = { href: "/", key: "navSearch", icon: <SearchIcon />, also: "/search" };
@@ -38,16 +39,14 @@ export function Header() {
     <>
       <header className="top">
         <div className="wrap">
-          <div className="glass top-in">
-            <Link href="/" className="brand"><Mark /><span>{t("brand")}</span></Link>
-            <TopLinks at={TOP.findIndex(on)} label={t("menu")}>
-              {TOP.map((x) => (
-                <Link key={x.href} href={x.href} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
-              ))}
-            </TopLinks>
-            <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
-            <button type="button" className="lang" lang={lang === "en" ? "ar" : "en"} onClick={switchLang}>{t("switchLang")}</button>
-          </div>
+          <Link href="/" className="brand"><Mark /><span>{t("brand")}</span></Link>
+          <Segment className="top-nav" at={TOP.findIndex(on)} label={t("menu")}>
+            {TOP.map((x) => (
+              <Link key={x.href} href={x.href} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
+            ))}
+          </Segment>
+          <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
+          <button type="button" className="lang" lang={lang === "en" ? "ar" : "en"} onClick={switchLang}>{t("switchLang")}</button>
         </div>
       </header>
       <BottomBar at={BOTTOM.findIndex(on)} label={t("menu")} go={(n) => router.push(BOTTOM[n].href)}>
@@ -61,27 +60,6 @@ export function Header() {
       </BottomBar>
     </>
   );
-}
-
-/** The links of the top menu. A light patch slides to the page you are on. */
-function TopLinks({ at, label, children }: { at: number; label: string; children: React.ReactNode }) {
-  const nav = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = nav.current!;
-    const place = () => {
-      const link = el.querySelectorAll("a")[at];
-      if (link) {
-        el.style.setProperty("--x", `${link.offsetLeft}px`);
-        el.style.setProperty("--w", `${link.offsetWidth}px`);
-      }
-    };
-    place();
-    // The words change width when the font arrives or the language changes.
-    const watch = new ResizeObserver(place);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [at]);
-  return <nav ref={nav} className="top-nav" data-on={at >= 0 || undefined} aria-label={label}>{children}</nav>;
 }
 
 /** The phone's menu. Tap a tab, or slide a finger along the bar and let go. */

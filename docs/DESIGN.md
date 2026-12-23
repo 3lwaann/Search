@@ -1,26 +1,32 @@
 # Design
 
-One strong thing on each screen, a lot of space, and as few choices as possible.
+The photos do the talking. White page, big product photos, one accent colour and almost no text.
 
 ## Colour, 60 / 30 / 10
-- 60% nacre `#f7f4f5`: the page and the rows
-- 30% wine `#360c28`: the top of every page, and all text
-- 10% lime `#cff24b`: the main button, the cheapest pearl and the cheapest price. Nothing else
+- 60% white `#ffffff`: the page
+- 30% pearl grey `#f5f4f6`: photo tiles, fields and soft buttons
+- 10% garnet `#8f1d3f`: the main button, the lowest price and the page you are on. Nothing else
+- Text is `#1d1b1f`, small text `#68636b`
 
 ## Type
-- Ysabeau Office for names, titles and prices
-- Hanken Grotesk for small text
-- Noto Sans Arabic for both in Arabic
-- Nothing under 12 px, and prices always use figures of the same width
+- One family. The device's own font on Apple devices (San Francisco, also in Arabic), Hanken Grotesk and Noto Sans Arabic everywhere else
+- Nothing under 12 px
 
-## The string of prices
-Every price is a pearl on one string, cheap to dear. The cheapest is lime. It hangs the way a necklace does and settles once when the page opens. In Arabic it runs from the right.
+## Photos
+- A white photo background melts into the grey tile (`mix-blend-mode: multiply`)
+- A photo on one plain colour gives its colour to the whole tile. A photo that runs to its edges fills the tile
+- `src/lib/showcase.json` holds the front page photos and where the product sits inside each one, so they all show at the same size. The prices beside them are today's
 
-## Layout
-- Every page starts with the same wine top: title, then the search box
-- The front title is one line, exactly as wide as the search box under it
-- Results are columns: photo, name, store, price, heart. On a phone they stack in the order name, store, price
-- Filters stay closed until asked for, and apply by themselves
+## Text
+- No headings between sections and no text that explains the page. A section has a name for screen readers only
+- A card is price, name, store. Anything else only when it matters: import, used, out of stock, or a price older than two days
+
+## Motion
+- The search box and the product photo fly from the front page into the answer
+- The lowest price rolls into place and rolls again when it changes
+- Capsules slide, buttons give way under the finger, the heart pops when it is pressed
+- Front page products rise once when the page opens. Nothing appears because of scrolling
+- All of it is off when the device asks for less motion
 
 ## Checks before a change is done
 - `npx impeccable detect` on every page at 1280 and 390 wide: 0 findings

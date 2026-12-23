@@ -2,20 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ViewTransition, useEffect, useMemo, useState, useTransition } from "react";
 import { useStored } from "@/hooks/useStored";
 import { judge, tooLow } from "@/lib/match";
-import { formatBhd } from "@/lib/money";
 import type { Filters, Payload, StoreLink } from "@/lib/server/query";
-import { normalize, pretty, queryWords } from "@/lib/text";
+import { itemName, normalize, pretty, queryWords } from "@/lib/text";
 import type { Hit } from "@/lib/types";
-import { Checked, HitRow, SaveButton, placeOf } from "./HitRow";
+import { Card, SaveButton, placeOf } from "./Card";
 import { FilterIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
-import { Price } from "./Price";
+import { RollingPrice, short } from "./Price";
+import { Segment } from "./Segment";
 import { StoreLinks } from "./StoreLinks";
-import { Strand } from "./Strand";
 
 type Mine = Record<string, { store: string; name?: string; url: string; price: number; at: string }[]>;
 const NONE: Mine = {};
@@ -45,7 +44,6 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   const [reading, setReading] = useState(data.live);
   const [showFilters, setShowFilters] = useState(false);
   const [mine, setMine] = useStored<Mine>("sadaf.mine", NONE);
-  const list = useRef<HTMLUListElement>(null);
   const key = normalize(q);
 
   // Read today's prices while the page is already usable.
@@ -114,19 +112,6 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
   const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);
   const best = stocked[0];
   const second = best && (stocked.find((h) => h.store !== best.store) ?? (data.next && data.next.store !== best.store ? data.next : null));
-  const pearls = useMemo(() => {
-    const seen = new Set<string>();
-    return [...stocked.map((h) => ({ id: h.id, price: h.price!, shop: h.shop })), ...data.strand]
-      .filter((p) => !seen.has(p.id) && seen.add(p.id) && (!live.get(p.id) || live.get(p.id)!.price === p.price))
-      .sort((a, b) => a.price - b.price);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hits, data.strand, live]);
-
-  // Prices read just now can be lower than the saved ones.
-  const places = data.places.map((p) => {
-    const lowest = stocked.find((h) => !p.region || h.region === p.region)?.price ?? null;
-    return { ...p, price: lowest === null || (p.price !== null && p.price < lowest) ? p.price : lowest };
-  });
   const total = Math.max(data.total + (hits.length - data.hits.length - extra.length), hits.length);
   const storeCount = Math.max(data.storeCount, new Set(hits.map((h) => h.store)).size);
   const change = (next: Partial<Filters>) => start(() => router.push(`${path}?${toParams(q, { ...f, ...next }, base)}`, { scroll: false }));
@@ -136,7 +121,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     const [min, max] = [String(d.get("min") ?? "").trim(), String(d.get("max") ?? "").trim()];
     if (min !== f.min || max !== f.max) change({ min, max });
   };
-  const shownPlaces = places.filter((p) => p.price !== null || !p.region || p.region === f.region);
+  const places = data.places.filter((p) => p.n > 0 || !p.region || p.region === f.region);
   const active = [f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
 
   const loadMore = async () => {
@@ -148,87 +133,59 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     }
   };
 
-  const pick = (id: string) => {
-    const row = document.getElementById(`hit-${id}`);
-    if (!row) return;
-    row.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    row.classList.remove("flash");
-    requestAnimationFrame(() => row.classList.add("flash"));
-  };
-
   const setMinePrice = ({ id, name, url }: StoreLink, price: number) =>
     setMine({ ...mine, [key]: [...(mine[key] ?? []).filter((m) => m.store !== id), { store: id, name, url, price, at: new Date().toISOString() }] });
   const removeMine = (store: string) => setMine({ ...mine, [key]: (mine[key] ?? []).filter((m) => m.store !== store) });
 
   return (
-    <div className={pending ? "wait" : undefined}>
-      <section className="velvet" aria-label={t("cheapest")}>
-        <div className="wrap">
-          {children}
-          {best ? (
-            <div className="best">
-              <div className="best-photo"><Photo src={best.image} eager /></div>
-              <div className="best-main">
-                <div className="best-top">
-                  <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
-                  <p className="best-price"><Price value={best.price!} /></p>
-                </div>
-                <div className="best-rest">
-                  <p className="best-line">
-                    <b>{t("atStore", { store: best.shop })}</b>{" "}
-                    {second && second.price! <= best.price! ? t("samePrice", { store: second.shop }) : second ? t("saves", { amount: `${formatBhd(second.price! - best.price!)} BHD`, store: second.shop }) : t("onlyStore")}
-                  </p>
-                  {best.region !== "bahrain" && <p className="best-line">{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</p>}
-                  <div className="best-act">
-                    <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
-                    <SaveButton hit={best} label />
-                  </div>
-                </div>
-              </div>
-              <Strand pearls={pearls} onPick={pick} />
-            </div>
-          ) : (
-            <div className="none">
-              <h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1>
-              {!reading && <p>{t("noneText")}</p>}
-            </div>
-          )}
-        </div>
-      </section>
+    <div className="wrap results" data-wait={pending || undefined}>
+      {children}
+      <p className="sr" role="status">{total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}{reading > 0 && ` ${t("checking", { n: reading })}`}</p>
+      {(data.corrected || data.ignored.length > 0) && (
+        <p className="fixed-words">{data.corrected && t("corrected", { q: pretty(data.corrected) })} {data.ignored.length > 0 && t("ignored", { words: data.ignored.join(", ") })}</p>
+      )}
 
-      <div className="wrap body">
-        {shownPlaces.length > 2 && (
-          <nav className="places" aria-label={t("where")}>
-            {shownPlaces.map((p) => (
-              <Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>
-                <span>{t(p.region || "everywhere")}</span>
-                <b>{p.price !== null ? <bdi>{formatBhd(p.price)}</bdi> : t("noneHere")}</b>
-              </Link>
-            ))}
+      {best ? (
+        <section className="best" aria-label={t("cheapest")}>
+          <a className="best-photo" href={best.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true">
+            <ViewTransition name={itemName(data.corrected ?? q)} share="fly" default="none"><Photo src={best.image} width={1000} eager /></ViewTransition>
+          </a>
+          <div className="best-main">
+            <h1 dir="auto">{pretty(data.corrected ?? q)}</h1>
+            <RollingPrice value={best.price!} />
+            <p className="best-store"><b><bdi>{best.shop}</bdi></b>{best.region !== "bahrain" && <span>{best.region === "gulf" ? t("gulfShipping", { place: t(placeOf(best)) }) : t("shipping")}</span>}</p>
+            <div className="best-act">
+              <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
+              <SaveButton hit={best} label />
+            </div>
+            {second && second.price! > best.price! && <p className="best-next">{t("saves", { amount: `${short(second.price! - best.price!)} BHD`, store: second.shop })}</p>}
+          </div>
+        </section>
+      ) : (
+        <section className="none"><h1 dir="auto">{reading ? pretty(data.corrected ?? q) : t("noneTitle", { q })}</h1></section>
+      )}
+
+      <div className="bar">
+        {places.length > 2 && (
+          <Segment at={places.findIndex((p) => p.region === f.region)} label={t("where")}>
+            {places.map((p) => (<Link key={p.region} scroll={false} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>{t(p.region || "everywhere")}</Link>))}
+          </Segment>
+        )}
+        {data.refine.length > 1 && (
+          <nav className="refine" aria-label={t("narrow")}>
+            {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{pretty(w)}</Link>))}
           </nav>
         )}
+        <button type="button" className="btn soft filter-btn" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
+          <FilterIcon /><span>{t("filters")}</span>{active > 0 && <span className="count">{active}</span>}
+        </button>
+        <span className="reading" data-on={reading > 0 || undefined} aria-hidden="true" />
+      </div>
 
-        <div className="bar">
-          <p className="bar-count" role="status">
-            {total === 0 ? null : total === 1 ? t("countOne") : t("countLine", { n: total.toLocaleString("en-US"), s: storeCount.toLocaleString("en-US") })}
-            {data.corrected && <span>{t("corrected", { q: pretty(data.corrected) })}</span>}
-            {data.ignored.length > 0 && <span>{t("ignored", { words: data.ignored.join(", ") })}</span>}
-            {reading > 0 && <span>{t("checking", { n: reading })}</span>}
-          </p>
-          {data.refine.length > 1 && (
-            <nav className="refine" aria-label={t("narrow")}>
-              {data.refine.map((w) => (<Link key={w} href={`${path}?${toParams(`${data.corrected ?? q} ${w}`, f, base)}`}>{pretty(w)}</Link>))}
-            </nav>
-          )}
-          <button type="button" className="btn ghost small" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
-            <FilterIcon /> {t("filters")}{active > 0 && <span className="count">{active}</span>}
-          </button>
-        </div>
-
+      <div className="drawer" data-open={showFilters || undefined} inert={!showFilters}>
         <form
           id="filters"
           className="filters"
-          hidden={!showFilters}
           onSubmit={(e) => {
             e.preventDefault();
             prices(e.currentTarget);
@@ -237,59 +194,37 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
           <Pick label={t("condition")} value={f.condition} onChange={(v) => change({ condition: v as Filters["condition"] })} options={[["new", t("condNew")], ["used", t("condUsed")], ["all", t("condAll")]]} />
           <Pick label={t("sort")} value={f.sort} onChange={(v) => change({ sort: v as Filters["sort"] })} options={[["price", t("sortPrice")], ["price-desc", t("sortHigh")], ["relevance", t("sortBest")]]} />
           <Pick label={t("stores")} value={f.store} onChange={(v) => change({ store: v })} options={[["", t("allStores")], ...data.stores.map((x): [string, string] => [x.id, `${x.name} (${x.count})`])]} />
-          <div className="pair">
-            <label className="field"><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
-            <label className="field"><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
-          </div>
-          <label className="check"><input type="checkbox" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
+          <label className="field"><span>{t("minPrice")}</span><input name="min" inputMode="decimal" defaultValue={f.min} placeholder="0" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+          <label className="field"><span>{t("maxPrice")}</span><input name="max" inputMode="decimal" defaultValue={f.max} placeholder="1000" onBlur={(e) => prices(e.currentTarget.form!)} /></label>
+          <label className="check"><input type="checkbox" role="switch" checked={f.stock} onChange={(e) => change({ stock: e.target.checked })} /> {t("inStock")}</label>
           {active > 0 && <button type="button" className="text-btn" onClick={() => start(() => router.push(`${path}?q=${encodeURIComponent(q)}`, { scroll: false }))}>{t("reset")}</button>}
           <button type="submit" className="sr" tabIndex={-1}>{t("apply")}</button>
         </form>
-
-        <div>
-          {hits.length > 0 && (
-            <ul className="rows" ref={list}>
-              {hits.map((h) =>
-                h.id.startsWith("mine-") ? (
-                  <li key={h.id} className="row mine" id={`hit-${h.id}`}>
-                    <Photo src={null} />
-                    <div className="row-main">
-                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="row-title">{pretty(q)}</a>
-                      <p className="row-meta"><span className="tag">{t("addedByYou")}</span><Checked at={h.checkedAt} /><button type="button" className="text-btn" onClick={() => removeMine(h.store)}>{t("remove")}</button></p>
-                    </div>
-                    <p className="row-store"><b><bdi>{h.shop}</bdi></b></p>
-                    <div className="row-price"><Price value={h.price!} />{best && h.price! > best.price! && <span className="diff">{t("than", { amount: formatBhd(h.price! - best.price!) })}</span>}</div>
-                    <span />
-                  </li>
-                ) : (
-                  <HitRow key={h.id} hit={h} cheapest={best?.price ?? undefined} low={h === best} />
-                ),
-              )}
-            </ul>
-          )}
-          {data.hits.length + extra.length < data.total && <button type="button" className="btn ghost wide" onClick={loadMore}>{t("showMore")}</button>}
-
-          {unpriced.length > 0 && (
-            <details className="fold" open={!hits.length}>
-              <summary>{t("unpricedTitle")} ({unpriced.length})</summary>
-              <ul className="rows">{unpriced.map((h) => (<HitRow key={h.id} hit={live.get(h.id) ?? h} />))}</ul>
-            </details>
-          )}
-          {related.length > 0 && (
-            <details className="fold">
-              <summary>{t("relatedTitle")} ({related.length})</summary>
-              <p className="fold-text">{t("relatedText")}</p>
-              <ul className="rows">{related.map((h) => (<HitRow key={h.id} hit={h} />))}</ul>
-            </details>
-          )}
-        </div>
-
-      <section className="block also">
-        <h2>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</h2>
-        <p>{t("alsoText", { q })}</p>
-        <StoreLinks links={data.links} q={q} onAdd={setMinePrice} />
-      </section>
       </div>
+
+      {hits.length > 1 && (
+        <ul className="cards">
+          {hits.filter((h) => h !== best).map((h) => (<Card key={h.id} hit={h} onRemove={h.id.startsWith("mine-") ? () => removeMine(h.store) : undefined} />))}
+        </ul>
+      )}
+      {data.hits.length + extra.length < data.total && <button type="button" className="btn soft more" onClick={loadMore}>{t("showMore")}</button>}
+
+      {unpriced.length > 0 && (
+        <details className="fold" open={!hits.length}>
+          <summary>{t("unpricedTitle")}</summary>
+          <ul className="cards">{unpriced.map((h) => (<Card key={h.id} hit={live.get(h.id) ?? h} />))}</ul>
+        </details>
+      )}
+      {related.length > 0 && (
+        <details className="fold">
+          <summary>{t("relatedTitle")}</summary>
+          <ul className="cards">{related.map((h) => (<Card key={h.id} hit={h} />))}</ul>
+        </details>
+      )}
+      <details className="fold" open={!hits.length}>
+        <summary>{t(f.condition === "used" ? "usedMarkets" : "alsoTitle")}</summary>
+        <StoreLinks links={data.links} q={q} onAdd={setMinePrice} />
+      </details>
     </div>
   );
 }

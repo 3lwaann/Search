@@ -1,7 +1,6 @@
 import "@/app/fonts";
 import "@/app/globals.css";
-import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
+import { ViewTransition, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as barcode from "@/app/api/barcode/route";
 import * as check from "@/app/api/check/route";
@@ -62,6 +61,11 @@ const places = new Map<string, number>();
 
 function App({ first }: { first: View }) {
   const [now, setNow] = useState(first);
+  const scroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (scroll.current !== null) window.scrollTo(0, scroll.current);
+    scroll.current = null;
+  }, [now]);
   useEffect(() => {
     let at = here();
     const show = async () => {
@@ -70,9 +74,10 @@ function App({ first }: { first: View }) {
       try {
         const next = await view();
         if (to !== here()) return;
-        flushSync(() => setNow(next));
         at = to;
-        if (by !== "same") window.scrollTo(0, by === "back" ? (places.get(to) ?? 0) : 0);
+        if (by !== "same") scroll.current = by === "back" ? (places.get(to) ?? 0) : 0;
+        // As a transition, so that the photos and the search box can fly to their new place.
+        startTransition(() => setNow(next));
       } catch (e) {
         if ((e as Error).message !== "redirect") throw e;
       }
@@ -98,7 +103,7 @@ function App({ first }: { first: View }) {
     <LangProvider lang={now.lang}>
       <a className="skip" href="#main">{t("skip")}</a>
       <Header />
-      <main id="main">{now.page}</main>
+      <main id="main"><ViewTransition default="page">{now.page}</ViewTransition></main>
       <Footer />
     </LangProvider>
   );

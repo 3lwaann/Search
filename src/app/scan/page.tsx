@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: "Scan" };
 export default async function ScanPage() {
   const { t } = await getLang();
   return (
-    <>
-      <section className="velvet"><div className="wrap"><div className="intro"><h1>{t("scanTitle")}</h1><p>{t("scanText")}</p></div></div></section>
-      <div className="wrap body"><Scanner /></div>
-    </>
+    <div className="wrap">
+      <section className="hero small"><h1>{t("scanTitle")}</h1></section>
+      <Scanner />
+    </div>
   );
 }

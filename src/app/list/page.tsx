@@ -9,9 +9,9 @@ export default async function ListPage({ searchParams }: { searchParams: Promise
   const items = (await searchParams).items;
   const initial = (Array.isArray(items) ? items[0] : (items ?? "")).slice(0, 2000);
   return (
-    <>
-      <section className="velvet"><div className="wrap"><div className="intro"><h1>{t("listTitle")}</h1><p>{t("listText")}</p></div></div></section>
-      <div className="wrap body"><ListSearch initial={initial} /></div>
-    </>
+    <div className="wrap">
+      <section className="hero small"><h1>{t("listTitle")}</h1></section>
+      <ListSearch initial={initial} />
+    </div>
   );
 }

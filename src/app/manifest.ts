@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Sadaf",
     start_url: "/",
     display: "standalone",
-    background_color: "#f7f4f5",
-    theme_color: "#360c28",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
     shortcuts: [
       { name: "Scan", url: "/scan" },

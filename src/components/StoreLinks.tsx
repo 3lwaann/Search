@@ -20,7 +20,7 @@ export function StoreLinks({ links, q, onAdd }: { links: StoreLink[]; q: string;
         return (
           <li key={id}>
             <a href={url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${s.name}: ${q}`}>
-              <b>{s.name}</b>
+              <b><bdi>{s.name}</bdi></b>
               <span>{lang === "ar" ? s.sellsAr : s.sells}</span>
             </a>
             {onAdd &&

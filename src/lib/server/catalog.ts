@@ -306,6 +306,8 @@ function score(query: string[], title: string[]): number {
   return found * 4 - first * 0.6 - title.length * 0.08;
 }
 
+const ARABIC = /[\u0600-\u06ff]/;
+
 /** Search words people are likely to be typing, taken from real product titles. */
 export function suggest(ix: Index, q: string, limit = 7): string[] {
   const { hits, unpriced } = search(ix, q, { condition: "all", sort: "relevance" });
@@ -313,6 +315,7 @@ export function suggest(ix: Index, q: string, limit = 7): string[] {
   const n = queryWords(q).length;
   for (const h of [...hits.slice(0, 160), ...unpriced.slice(0, 80)]) {
     const t = ix.words(h.i).slice(0, Math.max(n + 2, 4)).join(" ");
+    if (ARABIC.test(t) && !ARABIC.test(q)) continue;
     seen.set(t, (seen.get(t) ?? 0) + 1);
   }
   return [...seen].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);

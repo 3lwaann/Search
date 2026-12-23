@@ -3,18 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useStored } from "@/hooks/useStored";
-import { formatBhd } from "@/lib/money";
 import type { Payload } from "@/lib/server/query";
 import type { Hit } from "@/lib/types";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
-import { Price } from "./Price";
+import { Price, RollingPrice } from "./Price";
 
 interface Line {
   q: string;
   state: "loading" | "done" | "error";
   best?: Hit;
-  others: Hit[];
 }
 
 const lines = (text: string) => [...new Set(text.split(/\n/).map((l) => l.replace(/^[\s\-*•\d.)]+(?=[^\d\s])/, "").trim()).filter(Boolean))].slice(0, 25);
@@ -30,17 +28,15 @@ export function ListSearch({ initial }: { initial: string }) {
 
   const search = async (all: string[]) => {
     const id = ++run.current;
-    setFound(all.map((q) => ({ q, state: "loading", others: [] })));
+    setFound(all.map((q) => ({ q, state: "loading" })));
     await Promise.all(
       all.map(async (q, i) => {
-        let line: Line = { q, state: "error", others: [] };
+        let line: Line = { q, state: "error" };
         try {
           const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&stock=1`);
           if (res.ok) {
             const { hits } = (await res.json()) as Payload;
-            const others: Hit[] = [];
-            for (const h of hits.slice(1)) if (h.store !== hits[0].store && !others.some((o) => o.store === h.store)) others.push(h);
-            line = { q, state: "done", best: hits[0], others: others.slice(0, 3) };
+            line = { q, state: "done", best: hits[0] };
           }
         } catch {
           // Shown as an error on this line only.
@@ -85,29 +81,20 @@ export function ListSearch({ initial }: { initial: string }) {
       <div aria-live="polite">
         {ready.length > 0 && (
           <div className="total">
-            <p>{t("listTotal")}</p>
-            <Price value={total} />
+            <RollingPrice value={total} />
             <p>{t("listStores", { n: storeCount })}</p>
             {missing.length > 0 && <p>{t("listMissing", { items: missing.join(", ") })}</p>}
-            <button type="button" className="text-btn" onClick={share}>{t(copied ? "copied" : "share")}</button>
+            <button type="button" className="btn soft share" onClick={share}>{t(copied ? "copied" : "share")}</button>
           </div>
         )}
-        <ul className="rows">
+        <ul className="plan">
           {found.map((f) => (
-            <li key={f.q} className="row plan">
-              <Photo src={f.best?.image ?? null} />
-              <div className="row-main">
-                <Link className="row-title" dir="auto" href={`/search?q=${encodeURIComponent(f.q)}`}>{f.q}</Link>
-                {f.best ? (
-                  <>
-                    <p className="row-meta"><a href={f.best.url} target="_blank" rel="noopener noreferrer nofollow" dir="auto">{f.best.title}</a></p>
-                    <p className="row-meta"><b>{f.best.shop}</b>{f.others.map((o) => (<span key={o.id}>{o.shop} <bdi>{formatBhd(o.price!)}</bdi></span>))}</p>
-                  </>
-                ) : (
-                  <p className="row-meta">{f.state === "loading" ? "\u00a0" : f.state === "error" ? t("error") : t("noneTitle", { q: f.q })}</p>
-                )}
-              </div>
-              <div className="row-price">{f.best && <Price value={f.best.price!} />}</div>
+            <li key={f.q} data-wait={f.state === "loading" || undefined}>
+              <Link href={`/search?q=${encodeURIComponent(f.q)}`}>
+                <Photo src={f.best?.image ?? null} width={240} />
+                <span className="plan-main"><b dir="auto">{f.q}</b><span>{f.best ? <bdi>{f.best.shop}</bdi> : f.state === "loading" ? "\u00a0" : f.state === "error" ? t("error") : t("noneTitle", { q: f.q })}</span></span>
+                {f.best && <Price value={f.best.price!} />}
+              </Link>
             </li>
           ))}
         </ul>

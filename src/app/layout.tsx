@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { LangProvider } from "@/components/Lang";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Sadaf", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#360c28", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang, t } = await getLang();
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LangProvider lang={lang}>
           <a className="skip" href="#main">{t("skip")}</a>
           <Header />
-          <main id="main">{children}</main>
+          <main id="main"><ViewTransition default="page">{children}</ViewTransition></main>
           <Footer />
         </LangProvider>
       </body>

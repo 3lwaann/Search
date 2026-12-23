@@ -9,11 +9,7 @@ export function Footer() {
     <footer className="foot">
       <div className="wrap">
         <p>{t("footer")}</p>
-        <ul>
-          <li><Link href="/stores">{t("storesTitle")}</Link></li>
-          <li><Link href="/list">{t("listTitle")}</Link></li>
-          <li><Link href="/used">{t("usedTitle")}</Link></li>
-        </ul>
+        <Link href="/stores">{t("navStores")}</Link>
       </div>
     </footer>
   );

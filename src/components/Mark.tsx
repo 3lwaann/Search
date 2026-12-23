@@ -1,4 +1,4 @@
-// The shell of the logo: a small fan of ribs with a pearl in it.
+// The shell of the logo: a small fan of ribs.
 
 const point = (deg: number, r: number) => {
   const a = (deg * Math.PI) / 180;
@@ -16,11 +16,10 @@ function ribs(n: number, from: number, to: number, r: number, drop: number) {
   });
 }
 
-export function Mark({ plain = false }: { plain?: boolean }) {
+export function Mark() {
   return (
-    <svg className="mark" viewBox="-17 -20 34 30" aria-hidden="true">
-      {ribs(5, 14, 166, 17.5, 0.16).map((d, i) => (<path key={i} d={d} fill="currentColor" opacity={i % 2 ? 0.72 : 1} />))}
-      {!plain && <circle cx="0" cy="1.5" r="5.5" fill="var(--lime)" stroke="var(--wine)" strokeWidth="2" />}
+    <svg className="mark" viewBox="-18 -20 36 22" aria-hidden="true">
+      {ribs(5, 14, 166, 17.5, 0.16).map((d, i) => (<path key={i} d={d} fill="currentColor" opacity={i % 2 ? 0.55 : 1} />))}
     </svg>
   );
 }

@@ -6,9 +6,9 @@ export function Pager({ page, pages, to, t }: { page: number; pages: number; to:
   if (pages < 2) return null;
   return (
     <nav className="pager" aria-label={t("pages")}>
-      {page > 1 ? <Link className="btn ghost" href={to(page - 1)}>{t("previous")}</Link> : <span />}
+      {page > 1 ? <Link className="btn soft" href={to(page - 1)}>{t("previous")}</Link> : <span />}
       <p>{t("pageOf", { n: page.toLocaleString("en-US"), all: pages.toLocaleString("en-US") })}</p>
-      {page < pages ? <Link className="btn ghost" href={to(page + 1)}>{t("next")}</Link> : <span />}
+      {page < pages ? <Link className="btn soft" href={to(page + 1)}>{t("next")}</Link> : <span />}
     </nav>
   );
 }

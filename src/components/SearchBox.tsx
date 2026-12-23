@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { ViewTransition, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import type { Suggestion } from "@/app/api/suggest/route";
 import { useStored } from "@/hooks/useStored";
 import { pretty } from "@/lib/text";
 import { CloseIcon, MicIcon, ScanIcon, SearchIcon } from "./Icons";
 import { useLang } from "./Lang";
+import { Photo } from "./Photo";
+import { Price } from "./Price";
 
 interface Listener {
   lang: string;
@@ -27,7 +30,7 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initial);
-  const [list, setList] = useState<string[]>([]);
+  const [list, setList] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useStored<string[]>("sadaf.recent", NONE);
@@ -102,16 +105,18 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
   };
 
   const past = open && !text.trim();
-  const shown = !open ? [] : past ? recent : text.trim().length >= 2 ? list : [];
+  const shown: Suggestion[] = !open ? [] : past ? recent.map((q) => ({ q, image: null, price: null })) : text.trim().length >= 2 ? list : [];
 
   return (
+    // The same box flies from the front page to the top of the results.
+    <ViewTransition name="search-box" share="fly" default="none">
     <form
       role="search"
       className={big ? "box big" : "box"}
       action={to}
       onSubmit={(e) => {
         e.preventDefault();
-        go(active >= 0 ? shown[active] : text);
+        go(active >= 0 ? shown[active].q : text);
       }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -157,13 +162,18 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
           <Link href="/scan" className="box-btn" aria-label={t("scanButton")} title={t("scanButton")}><ScanIcon /></Link>
         </>
       )}
-      <button type="submit" className="btn"><SearchIcon /><span>{t("searchButton")}</span></button>
+      <button type="submit" className="btn go" aria-label={t("searchButton")}><SearchIcon /></button>
       <ul id={`${id}-list`} role="listbox" aria-label={past ? t("recent") : t("navSearch")} className="suggest" hidden={!shown.length}>
         {past && shown.length > 0 && <li role="presentation" className="suggest-head"><span>{t("recent")}</span><button type="button" className="text-btn" onClick={() => setRecent([])}>{t("clearRecent")}</button></li>}
         {shown.map((s, i) => (
-          <li key={s} id={`${id}-${i}`} role="option" aria-selected={i === active} dir="auto" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)}>{past ? s : pretty(s)}</li>
+          <li key={s.q} id={`${id}-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => go(s.q)}>
+            {past ? <SearchIcon /> : <Photo src={s.image} width={120} />}
+            <bdi>{past ? s.q : pretty(s.q)}</bdi>
+            {s.price !== null && <Price value={s.price} />}
+          </li>
         ))}
       </ul>
     </form>
+    </ViewTransition>
   );
 }

@@ -16,12 +16,6 @@ export interface Filters {
   sort: "price" | "price-desc" | "relevance";
 }
 
-export interface Pearl {
-  id: string;
-  price: number;
-  shop: string;
-}
-
 /** A store that is opened with a link to its own search */
 export interface StoreLink {
   id: string;
@@ -47,7 +41,6 @@ export interface Payload {
   places: { region: Region | ""; price: number | null; n: number }[];
   /** Cheapest item in stock at a different store, for "x less than the next store" */
   next: { price: number; store: string; shop: string } | null;
-  strand: Pearl[];
   /** How many store pages would be read for today's price */
   live: number;
   links: StoreLink[];
@@ -116,7 +109,6 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     stores: r.stores.map((s) => ({ ...s, name: nameOf(s.id) })),
     places: places(f.region || f.store ? find(q, { ...f, region: "", store: "" }).hits : r.hits),
     next: other ? { price: other.price!, store: other.store, shop: nameOf(other.store) } : null,
-    strand: thin(stocked).map((h) => ({ id: String(h.i), price: h.price!, shop: nameOf(h.store) })),
     live: toRead(ix, r).length + (ebayOn() ? 1 : 0),
     refine: refine(ix, q, r.hits),
     links: links(q, f.condition),
@@ -157,13 +149,6 @@ function refine(ix: Index, q: string, hits: Found[]): string[] {
     .sort((a, b) => size(a) - size(b));
 }
 const size = (w: string) => parseFloat(w) * (w.endsWith("tb") ? 1000 : 1);
-
-/** At most 90 pearls. The cheapest and dearest always stay. */
-function thin(hits: Found[]): Found[] {
-  if (hits.length <= 90) return hits;
-  const step = (hits.length - 1) / 89;
-  return Array.from({ length: 90 }, (_, i) => hits[Math.round(i * step)]);
-}
 
 export const toLink = (s: Store, url: string): StoreLink => ({ id: s.id, url, name: s.name, sells: s.sells, sellsAr: s.sellsAr, region: s.region });
 

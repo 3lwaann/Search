@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Tile } from "@/components/HitRow";
+import { Card } from "@/components/Card";
 import { Results } from "@/components/Results";
 import { SearchBox } from "@/components/SearchBox";
 import { StoreLinks } from "@/components/StoreLinks";
@@ -23,28 +23,21 @@ export default async function UsedPage({ searchParams }: { searchParams: Promise
 
   const { t } = await getLang();
   const h = home();
-  const sites = STORES.filter((s) => s.kind !== "new" && s.access !== "link").length;
   const markets = STORES.filter((s) => s.kind !== "new" && s.access === "link").map((s) => toLink(s, s.home));
   return (
-    <>
-      <section className="velvet"><div className="wrap">
-      <div className="intro">
+    <div className="wrap">
+      <section className="hero small">
         <h1>{t("usedTitle")}</h1>
-        <p>{t("usedText", { n: h.usedCount.toLocaleString("en-US"), s: sites })}</p>
-      </div>
-      <SearchBox to="/used" used />
-      </div></section>
-      <div className="wrap body">
+        <SearchBox to="/used" used big />
+      </section>
       {h.brands.length > 0 && (
-        <section className="block">
-          <h2>{t("brands")}</h2>
-          <ul className="brands">{h.brands.map((b) => (<li key={b.name}><Link href={`/used?q=${encodeURIComponent(b.name)}`}>{b.name}<span>{b.n}</span></Link></li>))}</ul>
-        </section>
+        <nav className="refine brands" aria-label={t("brands")}>
+          {h.brands.slice(0, 12).map((b) => (<Link key={b.name} href={`/used?q=${encodeURIComponent(b.name)}`} prefetch={false}>{b.name}</Link>))}
+        </nav>
       )}
-      <section className="block"><div className="head"><h2>{t("latest")}</h2></div><div className="tiles cars">{h.cars.slice(0, 8).map((x) => (<Tile key={x.id} hit={x} />))}</div></section>
-      {h.used.length > 0 && (<section className="block"><div className="head"><h2>{t("usedPhones")}</h2></div><div className="tiles">{h.used.slice(0, 12).map((x) => (<Tile key={x.id} hit={x} />))}</div></section>)}
-      <section className="block also"><h2>{t("usedMarkets")}</h2><p>{t("usedMarketsText")}</p><StoreLinks links={markets} q="" /></section>
-      </div>
-    </>
+      <section aria-label={t("latest")}><ul className="cards cars">{h.cars.slice(0, 9).map((x) => (<Card key={x.id} hit={x} />))}</ul></section>
+      {h.used.length > 0 && (<section aria-label={t("usedPhones")}><ul className="cards">{h.used.slice(0, 20).map((x) => (<Card key={x.id} hit={x} />))}</ul></section>)}
+      <section aria-label={t("usedMarkets")}><StoreLinks links={markets} q="" /></section>
+    </div>
   );
 }

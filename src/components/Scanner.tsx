@@ -151,45 +151,38 @@ export function Scanner() {
 
   return (
     <div className="scan-page">
-      <div className={busy ? "finder busy" : "finder"}>
+      <div className="finder" data-state={busy ? "busy" : state}>
         <video ref={video} playsInline muted hidden={state !== "camera"} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {state !== "camera" && preview && <img src={preview} alt="" />}
-        {state !== "camera" && !preview && (
-          <svg viewBox="0 0 120 70" aria-hidden="true">{[4, 2, 6, 2, 3, 7, 2, 4, 2, 5, 3, 2, 6, 3].map((w, i, all) => (<rect key={i} x={all.slice(0, i).reduce((n, v) => n + v + 4.6, 0)} width={w} height={i % 13 === 0 || i === 7 ? 70 : 60} fill="currentColor" />))}</svg>
-        )}
+        {state !== "camera" && !preview && <svg viewBox="0 0 92 60" aria-hidden="true">{[0, 8, 14, 26, 32, 42, 48, 60, 66, 78, 88].map((x, i) => (<rect key={x} x={x} width={i % 3 === 2 ? 7 : 3} height="60" rx="1.5" fill="currentColor" />))}</svg>}
         <span className="corners" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="beam" aria-hidden="true" />
       </div>
       <div className="scan-side">
         <div className="scan-act">
           {state === "camera" ? (
             <>
               <button type="button" className="btn" onClick={fromCamera}>{t("takePhoto")}</button>
-              <button type="button" className="btn ghost" onClick={() => { stop(); setState("idle"); }}>{t("stopCamera")}</button>
+              <button type="button" className="btn soft" onClick={() => { stop(); setState("idle"); }}>{t("stopCamera")}</button>
             </>
           ) : (
             <button type="button" className="btn" onClick={start} disabled={busy}>{t("startCamera")}</button>
           )}
-          <label className={busy ? "btn ghost off" : "btn ghost"}>
+          <label className={busy ? "btn soft off" : "btn soft"}>
             {t("upload")}
             <input type="file" accept="image/*" className="sr" disabled={busy} onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         </div>
         <p role="status" className="scan-msg">{state === "loading" ? t("loadingReader") : state === "reading" && !message ? t("reading") : message}</p>
-        {found.length === 0 && !busy && !message && (
-          <dl className="tips">
-            {(["1", "2", "3"] as const).map((n) => (<div key={n}><dt>{t(`tip${n}`)}</dt><dd>{t(`tip${n}Text`)}</dd></div>))}
-          </dl>
-        )}
         {found.length > 0 && (
           <>
-            <h2>{t("found")}</h2>
-            <ul className="found">
+            <ul className="found" aria-label={t("found")}>
               {found.map((f) => (
                 <li key={f.q}><Link href={`/search?q=${encodeURIComponent(f.q)}&condition=all`} dir="auto"><span>{pretty(f.q)}</span>{f.price !== null && <Price value={f.price} />}</Link></li>
               ))}
             </ul>
-            {found.length > 1 && <Link className="btn ghost" href={`/list?items=${encodeURIComponent(found.map((f) => f.q).join("\n"))}`}>{t("searchAll")}</Link>}
+            {found.length > 1 && <Link className="btn soft" href={`/list?items=${encodeURIComponent(found.map((f) => f.q).join("\n"))}`}>{t("searchAll")}</Link>}
           </>
         )}
       </div>
