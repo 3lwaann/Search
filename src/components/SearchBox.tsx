@@ -36,6 +36,12 @@ export function SearchBox({ initial = "", to = "/search", big = false, used = fa
   const [recent, setRecent] = useStored<string[]>("sadaf.recent", NONE);
   const canSpeak = useSyncExternalStore(never, () => !!voice(), () => false);
   const listener = useRef<Listener | null>(null);
+  // An answer that arrives late must not wipe out the next search someone is already typing.
+  const [from, setFrom] = useState(initial);
+  if (from !== initial) {
+    setFrom(initial);
+    if (!open) setText(initial);
+  }
   const [listening, setListening] = useState(false);
   const [busy, start] = useTransition();
   const [hint, setHint] = useState(0);

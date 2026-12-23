@@ -5,7 +5,7 @@ const EVENT = "sadaf:go";
 const fromAddress = () => (location.hash.startsWith("#/") ? location.hash.slice(1) : "/");
 let route = fromAddress();
 /** How the current page was reached, so the scroll position can follow. */
-export const nav: { by: "link" | "same" | "back"; refresh: () => void } = { by: "link", refresh: () => {} };
+export const nav: { by: "link" | "same" | "back"; refresh: () => void; shown: () => void } = { by: "link", refresh: () => {}, shown: () => {} };
 
 export const here = () => route;
 const tell = () => window.dispatchEvent(new Event(EVENT));
@@ -41,6 +41,15 @@ export const redirect = (to: string) => {
 
 export const notFound = () => redirect("/stores");
 
-const router = { push: (to: string, o?: { scroll?: boolean }) => go(to, o?.scroll === false ? "same" : "link"), refresh: () => nav.refresh() };
+const router = {
+  // Lasts until the page is ready, so a button that waits for it changes together with the page.
+  push: (to: string, o?: { scroll?: boolean }) =>
+    new Promise<void>((done) => {
+      if (to === route) return done();
+      nav.shown = done;
+      go(to, o?.scroll === false ? "same" : "link");
+    }),
+  refresh: () => nav.refresh(),
+};
 export const useRouter = () => router;
 export const usePathname = () => useSyncExternalStore(listen, () => here().split("?")[0]);

@@ -58,6 +58,10 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     setExtra([]);
     setLive(new Map());
     setReading(data.live);
+    if (shown.q !== data.q) {
+      setShowFilters(false);
+      setCleared(cleared + 1);
+    }
   }
 
   // Read today's prices while the page is already usable.

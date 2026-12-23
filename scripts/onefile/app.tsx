@@ -84,6 +84,7 @@ function App({ first }: { first: View }) {
           if (filter) addTransitionType("filter");
           setNow(next);
         });
+        nav.shown();
       } catch (e) {
         if ((e as Error).message !== "redirect") throw e;
       }
