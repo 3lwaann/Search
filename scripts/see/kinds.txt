@@ -1,0 +1,227 @@
+phone|جوال|iphone 17;iphone 16;samsung galaxy s25;google pixel phone;honor phone
+phone case|كفر جوال|iphone case;samsung case;phone case
+tablet|تابلت|ipad;samsung galaxy tab;tablet
+laptop|لابتوب|laptop;macbook;gaming laptop
+monitor|شاشة كمبيوتر|gaming monitor;monitor
+tv|تلفزيون|smart tv;tv
+keyboard|كيبورد|gaming keyboard;mechanical keyboard;wireless keyboard
+mouse|ماوس|gaming mouse;wireless mouse
+headphones|سماعة رأس|headphones;gaming headset;wireless headphones
+earbuds|سماعات أذن|earbuds;airpods;wireless earbuds
+speaker|سبيكر|bluetooth speaker;portable speaker
+soundbar|ساوند بار|soundbar
+camera|كاميرا|mirrorless camera;dslr camera;digital camera
+camera lens|عدسة كاميرا|camera lens;sony lens;canon lens
+security camera|كاميرا مراقبة|security camera;cctv camera
+drone|درون|dji drone;drone
+smart watch|ساعة ذكية|smart watch;apple watch;galaxy watch
+watch|ساعة|watch men;watch women;casio watch;seiko watch
+game controller|يد تحكم|ps5 controller;xbox controller;gaming controller
+game console|جهاز ألعاب|ps5 console;xbox series x;xbox series s;nintendo switch console;nintendo switch 2
+router|راوتر|wifi router;router;mesh router
+power bank|باور بانك|power bank;magsafe power bank
+charger|شاحن|wall charger;usb c charger;gan charger
+cable|كيبل|usb c cable;charging cable;hdmi cable
+printer|طابعة|printer;laser printer
+projector|بروجكتر|projector
+microphone|مايكروفون|microphone;usb microphone
+desktop computer|كمبيوتر مكتبي|gaming pc;desktop computer;all in one pc;prebuilt gaming pc
+graphics card|كرت شاشة|graphics card;rtx 5070
+remote control|ريموت|tv remote control;remote control;remote
+calculator|آلة حاسبة|calculator
+torch|كشاف|flashlight;torch light
+light bulb|لمبة|light bulb;led bulb
+refrigerator|ثلاجة|refrigerator;fridge
+washing machine|غسالة|front load washing machine;top load washing machine;washing machine;washer dryer
+dishwasher|غسالة صحون|dishwasher;built in dishwasher
+microwave|مايكرويف|microwave oven;microwave
+oven|فرن|gas cooker;electric oven;cooking range;toaster oven;built in oven
+air conditioner|مكيف|split air conditioner;air conditioner
+fan|مروحة|stand fan;pedestal fan;table fan
+vacuum cleaner|مكنسة كهربائية|vacuum cleaner;cordless vacuum
+robot vacuum|مكنسة روبوت|robot vacuum
+iron|مكواة|steam iron
+hair dryer|مجفف شعر|hair dryer
+hair straightener|مكواة شعر|hair straightener;flat iron hair
+coffee machine|ماكينة قهوة|coffee machine;espresso machine
+coffee grinder|مطحنة قهوة|coffee grinder
+kettle|غلاية|electric kettle;kettle
+toaster|محمصة|toaster
+blender|خلاط|blender
+air fryer|قلاية هوائية|air fryer
+stand mixer|عجانة|stand mixer;kitchen machine;dough mixer
+rice cooker|طباخة أرز|rice cooker
+water dispenser|براد ماء|water dispenser;water cooler dispenser
+air purifier|جهاز تنقية الهواء|air purifier
+electric shaver|ماكينة حلاقة|electric shaver;hair trimmer;beard trimmer
+toothbrush|فرشاة أسنان|toothbrush;electric toothbrush
+frying pan|مقلاة|frying pan;non stick pan
+cooking pot|قدر طبخ|cooking pot;casserole;cookware set
+knife|سكين|chef knife;kitchen knife;knife set;pocket knife
+plate|صحن|dinner plate;ceramic plate
+bowl|وعاء|ceramic bowl;salad bowl
+mug|كوب|mug;coffee mug
+drinking glass|كاسات زجاج|glass tumbler set;water glass set;drinking glass
+water bottle|مطارة ماء|water bottle;stainless steel water bottle
+teapot|إبريق شاي|teapot
+lunch box|حافظة طعام|lunch box;bento box
+cutlery|ملاعق وشوك|cutlery set;spoon fork set
+cutting board|لوح تقطيع|cutting board
+sofa|كنبة|sofa;corner sofa;3 seater sofa
+armchair|كرسي مريح|armchair;accent chair;recliner chair
+dining chair|كرسي طعام|dining chair;chair
+office chair|كرسي مكتب|office chair
+gaming chair|كرسي ألعاب|gaming chair
+bar stool|كرسي بار|bar stool;stool
+dining table|طاولة طعام|dining table
+coffee table|طاولة قهوة|coffee table;side table
+desk|مكتب|computer desk;writing desk;standing desk;office desk
+bed|سرير|bed frame;king size bed
+mattress|مرتبة|mattress
+pillow|مخدة|bed pillow;memory foam pillow;pillow
+cushion|خدادية|cushion cover;throw pillow
+blanket|بطانية|throw blanket;fleece blanket;wool blanket
+bed sheets|شراشف|bed sheet set;duvet cover;comforter set
+curtains|ستائر|blackout curtains;curtain panel;curtains
+rug|سجادة|area rug;wool rug;rug;carpet
+table lamp|أباجورة|table lamp;floor lamp
+chandelier|ثريا|chandelier;pendant light
+mirror|مرآة|wall mirror;round mirror;floor mirror;mirror
+wardrobe|خزانة ملابس|wardrobe
+bookshelf|رف كتب|bookshelf;bookcase
+tv stand|طاولة تلفزيون|tv stand;tv unit;tv console;tv cabinet
+nightstand|كومودينو|nightstand;bedside table
+vase|مزهرية|vase
+candle|شمعة|scented candle;candle
+wall clock|ساعة حائط|wall clock
+wall art|لوحة جدارية|wall art;canvas print
+plant pot|أصيص زرع|plant pot;planter
+plant|نبات|artificial plant;potted plant;indoor plant;monstera
+towel|منشفة|bath towel;towel
+trash can|سلة مهملات|trash can;trash bin;garbage bin;pedal bin
+basket|سلة تخزين|storage basket;laundry basket
+t shirt|تيشيرت|t shirt;graphic tee;men t shirt
+shirt|قميص|dress shirt men;linen shirt;button down shirt
+polo shirt|قميص بولو|polo shirt
+hoodie|هودي|hoodie;sweatshirt
+jacket|جاكيت|denim jacket;puffer jacket;bomber jacket;leather jacket
+blazer|بليزر|blazer;suit men
+sweater|كنزة|knit sweater;cardigan;wool sweater
+jeans|جينز|denim jeans;skinny jeans;wide leg jeans;jeans
+trousers|بنطلون|trousers;chino pants;cargo pants
+shorts|شورت|shorts men;shorts women
+dress|فستان|dress;maxi dress;evening dress
+skirt|تنورة|skirt
+abaya|عباية|abaya
+leggings|ليقنز|leggings
+pyjamas|بيجامة|pyjama set;pajama
+swimsuit|مايوه|swimsuit;swim shorts
+baby clothes|ملابس أطفال|baby romper;baby bodysuit
+socks|جوارب|socks
+sneakers|حذاء رياضي|sneakers;running shoes;nike shoes
+football boots|حذاء كرة قدم|football boots;soccer cleats;football shoes;soccer shoes
+boots|بوت|ankle boots;chelsea boots;leather boots;combat boots
+sandals|صندل|sandals
+high heels|كعب عالي|high heels;heels
+loafers|حذاء رسمي|loafers;oxford shoes;derby shoes
+slippers|نعال|house slippers;slippers;slides
+handbag|شنطة يد|handbag;tote bag;shoulder bag
+backpack|شنطة ظهر|backpack
+wallet|محفظة|leather wallet;wallet;card holder
+belt|حزام|leather belt;belt
+cap|قبعة|baseball cap;trucker hat;snapback
+scarf|وشاح|silk scarf;wool scarf;cashmere scarf;scarf
+gloves|قفازات|leather gloves;winter gloves;work gloves;gloves
+tie|ربطة عنق|tie men;neck tie
+sunglasses|نظارة شمسية|sunglasses
+glasses|نظارة|eyeglasses;reading glasses;optical frame
+ring|خاتم|ring;diamond ring;gold ring
+necklace|قلادة|necklace
+bracelet|سوار|bracelet
+earrings|أقراط|earrings
+suitcase|شنطة سفر|suitcase;luggage;cabin luggage;trolley bag
+umbrella|مظلة|folding umbrella;rain umbrella;automatic umbrella;patio umbrella;umbrella
+perfume|عطر|perfume;eau de parfum
+lipstick|أحمر شفاه|lipstick
+nail polish|طلاء أظافر|nail polish
+mascara|ماسكارا|mascara
+foundation|كريم أساس|foundation;concealer
+eyeshadow|ظلال عيون|eyeshadow palette
+shampoo|شامبو|shampoo;conditioner
+face cream|كريم وجه|face cream;moisturizer cream
+serum|سيروم|face serum
+soap|صابون|soap bar;bar soap
+makeup brush|فرشاة مكياج|makeup brush;makeup brush set
+hair brush|فرشاة شعر|hair brush;comb
+incense burner|مبخرة|incense burner;mabkhara;electric incense burner;oud burner
+stroller|عربة أطفال|baby stroller;stroller
+car seat|كرسي سيارة أطفال|baby car seat;car seat
+crib|سرير أطفال|baby crib;baby cot;wooden cot;travel cot
+high chair|كرسي طعام أطفال|baby high chair;feeding chair baby;highchair
+baby bottle|رضاعة أطفال|baby bottle;feeding bottle
+diapers|حفاضات|diapers;baby diapers
+teddy bear|دبدوب|plush toy;teddy bear
+doll|دمية|baby doll;fashion doll;doll
+building blocks|مكعبات|building blocks;building bricks;lego set;building set
+toy car|سيارة لعبة|toy car;hot wheels;remote control car;pull back car
+puzzle|بازل|jigsaw puzzle;puzzle
+board game|لعبة لوحية|board game
+bicycle|دراجة هوائية|bicycle;mountain bike;kids bike
+scooter|سكوتر|electric scooter;kick scooter;kids scooter
+treadmill|جهاز مشي|treadmill
+exercise bike|دراجة تمارين|exercise bike;spin bike;spinning bike;stationary bike
+dumbbells|دمبل|dumbbell;dumbbells
+yoga mat|سجادة يوغا|yoga mat
+football|كرة قدم|football ball;soccer ball
+basketball|كرة سلة|basketball ball;basketball
+padel racket|مضرب بادل|padel racket
+tennis racket|مضرب تنس|tennis racket;badminton racket
+boxing gloves|قفازات ملاكمة|boxing gloves
+tent|خيمة|camping tent;tent
+camping chair|كرسي رحلات|camping chair;folding chair
+fishing rod|سنارة صيد|fishing rod;fishing reel
+skateboard|سكيت بورد|skateboard
+helmet|خوذة|motorcycle helmet;bike helmet
+swimming goggles|نظارة سباحة|swimming goggles
+golf club|مضرب قولف|golf putter;golf wedge;golf driver;golf irons
+drill|دريل|cordless drill;power drill;hammer drill;impact drill
+screwdriver|مفك|screwdriver set;screwdriver
+hammer|مطرقة|hammer
+tool box|صندوق عدة|tool box;toolbox;tool set
+ladder|سلم|step ladder;aluminium ladder;telescopic ladder;folding ladder;extension ladder
+tyre|إطار سيارة|car tyre;tyre;tire
+wheel rim|رنج سيارة|alloy wheel;wheel rim;forged wheel
+car battery|بطارية سيارة|car battery;battery 12v
+engine oil|زيت محرك|engine oil;motor oil
+car|سيارة|1 18 diecast;1 24 diecast car;1 18 scale;diecast model
+motorcycle|دراجة نارية|motorcycle;dirt bike;motorcycle model 1 12
+generator|مولد كهرباء|generator;inverter generator;portable generator
+door lock|قفل باب|smart door lock;padlock
+garden hose|خرطوم ماء|garden hose
+guitar|جيتار|acoustic guitar;electric guitar;guitar
+piano|بيانو|digital piano;piano keyboard
+violin|كمان|violin
+drum|طبل|drum kit;snare drum;djembe;drum set
+book|كتاب|paperback;hardcover book;novel;cookbook
+notebook|دفتر|notebook journal;spiral notebook
+pen|قلم|ballpoint pen;fountain pen;pen
+flower bouquet|باقة ورد|flower bouquet;roses bouquet
+chocolate|شوكولاتة|chocolate box;chocolate bar
+coffee beans|قهوة|coffee beans;ground coffee;espresso beans
+tea|شاي|tea bags;green tea;black tea;loose tea
+honey|عسل|honey jar;raw honey;sidr honey;honey
+dates|تمر|medjool dates;ajwa dates;sukkari dates;dates
+nuts|مكسرات|mixed nuts;almonds;cashews;pistachios
+olive oil|زيت زيتون|olive oil
+vitamins|فيتامينات|vitamin capsules;multivitamin
+protein powder|بروتين|whey protein;protein powder
+cat food|طعام قطط|cat food
+dog food|طعام كلاب|dog food
+pet bed|سرير حيوانات|dog bed;cat bed
+aquarium|حوض سمك|aquarium;fish tank;aquarium kit
+cat litter|رمل قطط|cat litter;litter box
+cat tree|برج قطط|cat tree;cat scratching post
+wheelchair|كرسي متحرك|wheelchair
+massage gun|جهاز مساج|massage gun;massager
+bbq grill|شواية|bbq grill;charcoal grill;gas grill;portable grill
+swimming pool|مسبح|inflatable pool;swimming pool;kids pool

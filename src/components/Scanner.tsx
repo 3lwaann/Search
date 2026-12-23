@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Worker } from "tesseract.js";
 import type { Found } from "@/app/api/read/route";
+import { openEye, SIDE, type Eye, type Seen } from "@/lib/see";
 import { pretty } from "@/lib/text";
+import { THINGS } from "@/lib/things";
 import { CloseIcon, TorchIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Price } from "./Price";
 
+/** A search from the photo. `thing` marks a guess from its looks, not a name that was read. */
+type Hit = Found & { thing?: true };
 type State = "idle" | "camera" | "loading" | "reading" | "done";
 
 /** Shrinks a photo and raises its contrast, which makes small print on boxes far easier to read. From the camera it takes the part inside the corners. */
@@ -30,6 +34,22 @@ function prepare(source: HTMLVideoElement | ImageBitmap, most = 1600): HTMLCanva
   return canvas;
 }
 
+/** The colours of a small copy: the middle of the picture, and all of it on white. A thing is recognised best when it fills the frame, but its ends should not be cut off either. */
+function glance(source: HTMLVideoElement | ImageBitmap): Uint8ClampedArray[] {
+  const [w, h] = source instanceof HTMLVideoElement ? [source.videoWidth, source.videoHeight] : [source.width, source.height];
+  return [Math.min(w, h), Math.max(w, h)].map((side) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIDE;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, SIDE, SIDE);
+    const k = SIDE / side;
+    ctx.drawImage(source, (SIDE - w * k) / 2, (SIDE - h * k) / 2, w * k, h * k);
+    return ctx.getImageData(0, 0, SIDE, SIDE).data;
+  });
+}
+
 interface Detector {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
 }
@@ -44,6 +64,8 @@ async function builtIn(): Promise<Detector | null> {
 }
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** A name that was read may be a used thing. A chair is a chair, so the page picks what to show first. */
+const answer = (f: Hit) => `/search?q=${encodeURIComponent(f.q)}${f.thing ? "" : "&condition=all"}`;
 const isCode = (s: string | undefined): s is string => /^\d{8,14}$/.test(s ?? "");
 const buzz = () => navigator.vibrate?.(35);
 
@@ -63,11 +85,12 @@ export function Scanner() {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const worker = useRef<Promise<Worker> | null>(null);
+  const eye = useRef<Promise<Eye> | null>(null);
   const stopCodes = useRef<(() => void) | null>(null);
   /** Goes up when the camera starts or stops, so work from an earlier turn knows that it is over. */
   const turn = useRef(0);
   const [state, setState] = useState<State>("idle");
-  const [found, setFound] = useState<Found[]>([]);
+  const [found, setFound] = useState<Hit[]>([]);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [can, setCan] = useState<Extras>({});
@@ -99,6 +122,23 @@ export function Scanner() {
     );
     worker.current.catch(() => (worker.current = null));
     return worker.current;
+  };
+
+  const see = async (views: Uint8ClampedArray[]): Promise<Seen[]> => {
+    eye.current ??= fetch("/see/things.bin").then(async (r) => {
+      if (!r.ok) throw new Error("no model");
+      return openEye(await r.arrayBuffer(), "/see/");
+    });
+    eye.current.catch(() => (eye.current = null));
+    return (await eye.current)(views);
+  };
+
+  /** What the picture shows, with prices. Names already read from the box say more, so these come after them. */
+  const priced = async (seen: Seen[]): Promise<Hit[]> => {
+    if (!seen.length) return [];
+    const names = seen.map((s) => THINGS[s.k][lang === "ar" ? 1 : 0]);
+    const res = await fetch(`/api/read?things=${encodeURIComponent(names.join(","))}`);
+    return res.ok ? ((await res.json()) as Found[]).map((f) => ({ ...f, thing: true })) : [];
   };
 
   const look = async (text: string): Promise<Found[]> => {
@@ -145,19 +185,37 @@ export function Scanner() {
   const watchText = async (el: HTMLVideoElement, mine: number) => {
     const w = await reader();
     let last = "";
+    let thing = -1;
+    let named = false;
+    const show = (list: Hit[]) => setFound((before) => {
+      if (before[0]?.q !== list[0].q) buzz();
+      return list;
+    });
     while (turn.current === mine) {
-      await pause(600);
+      await pause(400);
       if (document.hidden || !el.videoWidth) continue;
       const { data } = await w.recognize(prepare(el, 1100));
       const text = data.text.trim();
-      if (turn.current !== mine || data.confidence < 45 || text.length < 5 || text === last) continue;
-      last = text;
-      const list = await look(text);
-      if (turn.current !== mine || !list.length) continue;
-      setFound((before) => {
-        if (before[0]?.q !== list[0].q) buzz();
-        return list;
-      });
+      if (turn.current !== mine) return;
+      if (data.confidence >= 45 && text.length >= 5 && text !== last) {
+        last = text;
+        const list = await look(text);
+        if (turn.current !== mine) return;
+        if (list.length) {
+          named = true;
+          show(list);
+        }
+      }
+      // A name that was read stays. Without one, the thing itself is looked at, and has to look the same twice.
+      if (named) continue;
+      const seen = await see(glance(el)).catch((): Seen[] => []);
+      const top = seen[0]?.k ?? -1;
+      if (turn.current !== mine) return;
+      if (top >= 0 && top === thing && seen[0].sure > 0.5) {
+        const list = await priced(seen);
+        if (turn.current === mine && list.length) show(list);
+      }
+      thing = top;
     }
   };
 
@@ -187,16 +245,18 @@ export function Scanner() {
 
   const set = (extra: Record<string, unknown>) => stream.current?.getVideoTracks()[0].applyConstraints({ advanced: [extra as MediaTrackConstraintSet] }).catch(() => {});
 
-  const read = async (canvas: HTMLCanvasElement) => {
+  const read = async (canvas: HTMLCanvasElement, views: Uint8ClampedArray[]) => {
     setPreview(canvas.toDataURL("image/jpeg", 0.7));
     setFound([]);
     setMessage("");
     setState("loading");
     try {
+      const looks = see(views).then(priced).catch((): Hit[] => []);
       const w = await reader();
       setState("reading");
       const { data } = await w.recognize(canvas);
-      const list = await look(data.text);
+      const [names, things] = await Promise.all([look(data.text), looks]);
+      const list: Hit[] = [...names, ...things.filter((x) => !names.some((n) => n.q === x.q))];
       setFound(list);
       setMessage(list.length ? "" : t("noText"));
       if (list.length) buzz();
@@ -208,8 +268,9 @@ export function Scanner() {
 
   const fromCamera = () => {
     const canvas = prepare(video.current!);
+    const views = glance(video.current!);
     stop();
-    void read(canvas);
+    void read(canvas, views);
   };
 
   const fromFile = async (file: File | null | undefined) => {
@@ -229,7 +290,7 @@ export function Scanner() {
     } catch {
       // No barcode reader: go on to the text.
     }
-    await read(prepare(bitmap));
+    await read(prepare(bitmap), glance(bitmap));
   };
 
   // Someone who allowed the camera before should not have to press a button again.
@@ -255,6 +316,7 @@ export function Scanner() {
   const busy = state === "loading" || state === "reading";
   const live = state === "camera";
   const first = found[0];
+  const names = found.filter((f) => !f.thing);
 
   return (
     <div className="scan-page">
@@ -279,7 +341,7 @@ export function Scanner() {
             {can.torch && <button type="button" className="lens-btn start" aria-label={t("torch")} aria-pressed={torch} onClick={() => { setTorch(!torch); void set({ torch: !torch }); }}><TorchIcon /></button>}
             <div className="lens-foot">
               {first && (
-                <Link key={first.q} className="lens-hit" href={`/search?q=${encodeURIComponent(first.q)}&condition=all`} dir="auto"><span>{pretty(first.q)}</span>{first.price !== null && <Price value={first.price} />}</Link>
+                <Link key={first.q} className="lens-hit" href={answer(first)} dir="auto"><span>{pretty(first.q)}</span>{first.price !== null && <Price value={first.price} />}</Link>
               )}
               <button type="button" className="shutter" aria-label={t("takePhoto")} onClick={fromCamera} />
               {can.zoom && can.zoom.max >= 2 && <button type="button" className="lens-btn zoom" aria-label={t("zoom")} aria-pressed={near} onClick={() => { setNear(!near); void set({ zoom: near ? Math.max(1, can.zoom!.min) : 2 }); }}><bdi>{near ? "1×" : "2×"}</bdi></button>}
@@ -300,10 +362,10 @@ export function Scanner() {
           <>
             <ul className="found" aria-label={t("found")}>
               {found.slice(live ? 1 : 0).map((f) => (
-                <li key={f.q}><Link href={`/search?q=${encodeURIComponent(f.q)}&condition=all`} dir="auto"><span>{pretty(f.q)}</span>{f.price !== null && <Price value={f.price} />}</Link></li>
+                <li key={f.q}><Link href={answer(f)} dir="auto"><span>{pretty(f.q)}</span>{f.price !== null && <Price value={f.price} />}</Link></li>
               ))}
             </ul>
-            {!live && found.length > 1 && <Link className="btn soft" href={`/list?items=${encodeURIComponent(found.map((f) => f.q).join("\n"))}`}>{t("searchAll")}</Link>}
+            {!live && names.length > 1 && <Link className="btn soft" href={`/list?items=${encodeURIComponent(names.map((f) => f.q).join("\n"))}`}>{t("searchAll")}</Link>}
           </>
         )}
       </div>
