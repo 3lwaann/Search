@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import type { Key } from "@/lib/i18n";
 import { tick } from "@/lib/fly";
 import { useSaved } from "@/hooks/useStored";
-import { HeartIcon, ListIcon, ScanIcon, SearchIcon, UsedIcon } from "./Icons";
+import { HeartIcon, ListIcon, ScanIcon, SearchIcon, StoreIcon, UsedIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Mark } from "./Mark";
 import { Segment } from "./Segment";
@@ -17,9 +17,10 @@ const USED: Tab = { href: "/used", key: "navUsed", icon: <UsedIcon /> };
 const SCAN: Tab = { href: "/scan", key: "navScan", icon: <ScanIcon /> };
 const LIST: Tab = { href: "/list", key: "navList", icon: <ListIcon /> };
 const SAVED: Tab = { href: "/saved", key: "navSaved", icon: <HeartIcon /> };
-const STORES: Tab = { href: "/stores", key: "navStores" };
+const STORES: Tab = { href: "/stores", key: "navStores", icon: <StoreIcon /> };
 
-const TOP = [SEARCH, USED, SCAN, LIST, STORES, SAVED];
+/** Saved sits apart, beside the language. */
+const TOP = [SEARCH, USED, SCAN, LIST, STORES];
 /** On phones Scan sits in the middle, where a thumb reaches it. */
 const BOTTOM = [SEARCH, USED, SCAN, LIST, SAVED];
 
@@ -40,14 +41,19 @@ export function Header() {
     <>
       <header className="top">
         <div className="wrap">
-          <Link href="/" className="brand"><Mark /><span>{t("brand")}</span></Link>
-          <Segment className="top-nav" at={TOP.findIndex(on)} label={t("menu")}>
-            {TOP.map((x) => (
-              <Link key={x.href} href={x.href} data-saved={x === SAVED || undefined} aria-current={on(x) ? "page" : undefined}>{t(x.key)}{x === SAVED && count}</Link>
-            ))}
-          </Segment>
-          <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
-          <button type="button" className="lang" lang={lang === "en" ? "ar" : "en"} onClick={switchLang}>{t("switchLang")}</button>
+          <div className="rail">
+            <Link href="/" className="brand"><Mark /><span>{t("brand")}</span></Link>
+            <Segment className="top-nav" at={TOP.findIndex(on)} label={t("menu")}>
+              {TOP.map((x) => (
+                <Link key={x.href} href={x.href} aria-current={on(x) ? "page" : undefined}>{x.icon}{t(x.key)}</Link>
+              ))}
+            </Segment>
+            <span className="top-end">
+              <Link href={STORES.href} className="top-stores" aria-current={on(STORES) ? "page" : undefined}>{t(STORES.key)}</Link>
+              <Link href={SAVED.href} className="top-saved" data-saved aria-current={on(SAVED) ? "page" : undefined}>{SAVED.icon}<span className="sr">{t(SAVED.key)}</span>{count}</Link>
+              <button type="button" className="lang" lang={lang === "en" ? "ar" : "en"} onClick={switchLang}>{t("switchLang")}</button>
+            </span>
+          </div>
         </div>
       </header>
       <BottomBar at={BOTTOM.findIndex(on)} label={t("menu")} go={(n) => router.push(BOTTOM[n].href)}>
