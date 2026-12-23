@@ -1,5 +1,6 @@
 // Turns product titles and searches into the same simple word list, in English and Arabic.
 
+import { NAMES_AR } from "./names-ar";
 import { PHRASES_AR } from "./popular";
 
 const ARABIC: [RegExp, string][] = [
@@ -119,9 +120,10 @@ const ARABIC: [RegExp, string][] = [
 /** The same phrase with any spelling of the letters, and with or without "the" in front of each word. */
 const loosely = (ar: string) =>
   ar.split(" ").map((w) => `(?:ال)?${w.replace(/^ال(?=.{3})/, "").replace(/[اأإآ]/g, "[اأإآ]").replace(/[هة]$/, "[هة]").replace(/[يى]$/, "[يى]")}`).join(" +");
-const KNOWN_PHRASES = new Map(PHRASES_AR.map(([ar, en]) => [bare(ar), ` ${en.toLowerCase()} `]));
+const PHRASES_ALL = [...PHRASES_AR, ...NAMES_AR];
+const KNOWN_PHRASES = new Map(PHRASES_ALL.map(([ar, en]) => [bare(ar), ` ${en.toLowerCase()} `]));
 /** Longest first: "ماكينة حلاقة كهربائية" before "ماكينة حلاقة". */
-const PHRASE_AR = new RegExp(`(?<![\\u0600-\\u06ff])(?:${[...new Set(PHRASES_AR.map(([ar]) => ar))].sort((a, b) => b.length - a.length).map(loosely).join("|")})(?![\\u0600-\\u06ff])`, "g");
+const PHRASE_AR = new RegExp(`(?<![\\u0600-\\u06ff])(?:${[...new Set(PHRASES_ALL.map(([ar]) => ar))].sort((a, b) => b.length - a.length).map(loosely).join("|")})(?![\\u0600-\\u06ff])`, "g");
 function bare(ar: string): string {
   return ar.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").split(/ +/).map((w) => (w.length > 4 && w.startsWith("ال") ? w.slice(2) : w)).join(" ");
 }
@@ -234,9 +236,10 @@ const ARABIC_WORDS = new Map(
   ).flatMap(([en, ar]) => ar.split(" ").map((w) => [w, en] as const)),
 );
 
-const PHRASES: [RegExp, string][] = [
+const PHRASES: [RegExp, string | ((all: string, ...parts: string[]) => string)][] = [
   [/\bfish ?tanks?\b/g, " aquarium "],
   [/\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)s?\b/g, "trash bin"],
+  [/\btoilet (?:rolls?|tissues?)\b/g, "toilet paper"],
   [/\bplay ?station\b/g, "playstation"],
   [/\bplaystation ([1-6])\b/g, "ps$1"],
   [/\bps ([1-6])\b/g, "ps$1"],
@@ -258,6 +261,11 @@ const PHRASES: [RegExp, string][] = [
   [/\bnew balance\b/g, "newbalance"],
   [/\bgraphic cards?\b/g, "graphics card"],
   [/\b(galaxy|samsung) ([asm]) (\d\d)\b/g, "$1 $2$3"],
+  [/\bgrand theft auto\b/g, "gta"],
+  [/\bgta (iv|vi|v)\b/g, (_, n: string) => `gta ${{ iv: 4, v: 5, vi: 6 }[n]}`],
+  // "Split AC 1.5 ton" is an air conditioner.
+  [/\b(split|window|inverter|portable|tropical|(?:\d+(?:\.\d+)?)?ton) ac\b/g, "$1 air conditioner"],
+  [/\bac (?=\d+(?:\.\d+)? ?ton\b)/g, "air conditioner "],
 ];
 
 const UNITS = "gb|tb|mb|mah|hz|ml|kg|cm|mm|mp|inch|btu|oz";
@@ -281,9 +289,18 @@ function plain(s: string): string {
   return s;
 }
 
+/** "5 lbs", "1 litre", "500 gm" and "2 Ton" are written one way each. */
+const MEASURES: [RegExp, string][] = [
+  [/(\d) ?(?:lbs?|pounds?)\b/g, "$1lb"],
+  [/(\d) ?(?:lit(?:re|er)s?|ltrs?|l)\b/g, "$1l"],
+  [/(\d) ?(?:gms?|grams?|g)\b/g, "$1g"],
+  [/(\d) ?(?:kgs|kilos?|kilograms?)\b/g, "$1kg"],
+  [/(\d) ?tons?\b/g, "$1ton"],
+];
+const MEASURED = /\d ?(?:lb|pound|l|g|kgs|kilo|ton)/;
 const UNIT = new RegExp(`(\\d)\\s+(${UNITS})\\b`, "g");
 /** One quick look that rules out most titles before the list of phrases is tried. */
-const PHRASE_HINT = /(?:galaxy|samsung) [asm] \d|play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
+const PHRASE_HINT = /(?:galaxy|samsung) [asm] \d|grand theft|\btoilet [rt]|\bgta |\bac\b|play|\bfish ?tank|\b(?:trash|garbage|waste|rubbish|dust) ?(?:can|bin)|\bps |\bi phone|mac book|\bair ?pod|\bwi fi|\bt shirt|\bhead ?phone|\bear ?(?:phone|bud)|\btele ?vision|\bfridge|smart ?watch|\bland ?cruiser|benz|\bnote ?book|\bgraphic card|\bnew balance/;
 
 export function normalize(input: string): string {
   let s = input.toLowerCase();
@@ -296,8 +313,9 @@ export function normalize(input: string): string {
   s = s.replace(/&/g, " and ").replace(/[^a-z0-9_\u0600-\u06ff]+/g, " ");
   s = s.replace(/\b([a-z]{3,})(\d+)(?=\b|[a-z])/g, "$1 $2");
   s = s.replace(UNIT, "$1$2");
+  if (MEASURED.test(s)) for (const [re, to] of MEASURES) s = s.replace(re, to);
   s = s.replace(/_/g, ".").replace(/\s+/g, " ").trim();
-  if (PHRASE_HINT.test(s)) for (const [re, to] of PHRASES) s = s.replace(re, to);
+  if (PHRASE_HINT.test(s)) for (const [re, to] of PHRASES) s = s.replace(re, to as string);
   return s;
 }
 
@@ -334,10 +352,16 @@ export function queryWords(q: string): string[] {
     else if (/^s2\d$/.test(list[0]) && list.some((w) => /^(ultra|plus|fe|\d+gb)$/.test(w))) list.unshift("galaxy");
   }
   if (/^1[1-9]$/.test(list[0]) && list[1] === "pro" && (list.length === 2 || list[2] === "max" || /^\d+(gb|tb)?$/.test(list[2]))) list.unshift("iphone");
+  // The iPhone Air came with the 17s, and its name has no number.
+  if (list.includes("iphone") && list.includes("air") && list.includes("17")) list.splice(list.indexOf("17"), 1);
+  // Shops write "King bed".
+  if (list.includes("size") && list.some((w) => /^(king|queen|single|double|twin)$/.test(w))) list.splice(list.indexOf("size"), 1);
+  if (list.includes("dining") && list.some((w) => /^\d+$/.test(w)) && list.some((w) => /^(chairs?|people|persons?)$/.test(w))) list.splice(list.findIndex((w) => /^(chairs?|people|persons?)$/.test(w)), 1, "seater");
+  if (list[0] === "lv" && list.length > 1) list.splice(0, 1, "louis", "vuitton");
   // "iPhone 17 256" means 256GB. A size that is written out stays as it is.
   if (list.some((w) => HAS_MEMORY.test(w)) && !list.some((w) => /^\d+(gb|tb)$/.test(w))) list.splice(0, list.length, ...list.map((w) => (/^(64|128|256|512)$/.test(w) ? `${w}gb` : w)));
   // "Samsung TV 55" means 55 inches.
-  const sized = list.some((w) => w === "tv" || w === "screen" || w === "monitor") && !list.some((w) => w.endsWith("inch"));
+  const sized = list.some((w) => /^(tv|screen|monitor|oled|qled|qned|nanocell)$/.test(w)) && !list.some((w) => w.endsWith("inch"));
   return sized ? list.map((w) => (/^(2\d|[3-9]\d|1[01]\d)$/.test(w) ? `${w}inch` : w)) : list;
 }
 

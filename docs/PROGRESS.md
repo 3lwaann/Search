@@ -4,7 +4,7 @@
 - Engine: store list, crawler, matching, live prices, price history, barcode numbers
 - Pages: home, search, used, scan, list, saved, stores. English and Arabic
 - Nightly crawl on GitHub Actions, published on the `catalog` branch (tried once, works)
-- 10,470 stores with products by 23 December 2026: 616 in Bahrain, 1,161 in the Gulf, 8,693 in the world. 1,656,000 products, 1,560,000 with a price. Of the 9,946 new shops tried that night, 119 could not be read
+- 10,548 stores with products by 23 December 2026: 694 in Bahrain, 1,161 in the Gulf, 8,693 in the world. 1,697,000 products, 1,600,000 with a price. Of the 9,946 new shops tried that night, 119 could not be read
 - Place switch: Bahrain, Gulf, World, All. A search opens on Bahrain when four or more prices are in stock here, else on All
 - Prices in Bahrain decide which prices are too low to be true
 - Index on disk, so the server starts in a moment and needs little memory
@@ -14,6 +14,9 @@
 - Common searches are prepared with a photo and a price (`src/lib/popular.ts` and names taken from Bahrain shops). Arabic and English open with the same thing
 - "iPhone 17 256", "Samsung S24", "17 Pro Max" and "اس 25" are read the way people mean them. When words do not fit together the size or the colour is given up first, never the model
 - A whole search typed into the box is answered in the list with its price
+- Makers' names in Arabic (`src/lib/names-ar.ts`) and measures ("5 lbs", "1 لتر", "2 Ton") are read one way everywhere
+- When nobody sells the model, the page says so and shows the nearest models before cases and parts
+- Car tyres and batteries come from Motolines. Its titles say only "Pilot Sport 4S", so `src/lib/tidy.ts` adds the maker from the name of the picture. The tyre size is only on the shop's own page
 - Typing mistakes are read by sound and by keyboard distance (`src/lib/text.ts`)
 - Shops with their own system are read from the page lists they name in robots.txt (`OWN_SHOPS`). The "Find shops" action finds them: Jarir, Boutiqaat, Mamas & Papas, GCC Gamers and others
 - Quick size filters, voice search, recent searches, optional eBay results
@@ -30,7 +33,8 @@
 - Matalan tells search engines "in stock" for sold out items, so its own stock value is used
 - Ansar Gallery and Bahrain Electronics load prices by script. adidas, Muji, BOLO, REDTAG, bfab, Bahrain Tyres, RimRubber, Petzone, Hassan's and Virgin Megastore refuse bots, so they are links only or left out
 - Boutiqaat pages without a price are sold out, so they are skipped for three weeks
+- eyewa lists about 600 frames at exactly 1 BHD, which looks like a stand-in, so those are left without a price
 - Bahrain adds 10% VAT to imports
-- The index is 169 MB and the whole server function 180 MB. Free hosting allows 250 MB
+- The index is 173 MB and the whole server function about 184 MB. Free hosting allows 250 MB
 - `out/sadaf.html` holds only Bahrain and hand-picked stores, or a phone could not open it
 - Shops on one shared host answer "too many visits" when read fast, so they share one line of about four visits a second

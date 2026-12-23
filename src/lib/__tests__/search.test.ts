@@ -259,3 +259,38 @@ describe("Samsung phones", () => {
   const shop = buildIndex([row("Samsung Galaxy S24, 5G, 128GB", 1, 229), row("Samsung S24 256GB", 2, 240), row("Samsung Galaxy S24, Vegan Leather Case, Black", 3, 10), row("Green Lion Samsung S24 Crystal Clear Case", 4, 3), row("Smartix Magnetic Bundle for Samsung S24", 5, 9)]);
   it.each(["samsung galaxy s24", "samsung s24", "galaxy s24"])("%s is the phone, not a case", (q) => expect(find(shop, q).hits.map((h) => h.price)).toEqual([229, 240]));
 });
+
+describe("what people really type", () => {
+  const list = (...rows: Row[]) => buildIndex(rows);
+  it("does not hide games behind the price of the console", () => {
+    expect(titles(search(list(row("EA Sports FC 26 PS5", 11)), "fc 26 ps5").hits)).toEqual(["EA Sports FC 26 PS5"]);
+  });
+  it("does not answer a model nobody sells with something else by the same maker", () => {
+    const r = search(list(row("Roborock main brush", 4), row("Roborock S7 vacuum", 150)), "roborock s8");
+    expect(r.hits).toEqual([]);
+    expect(r.related).toHaveLength(2);
+  });
+  it("shows the nearest models before their cases", () => {
+    const r = search(list(row("Case for Pixel 10 Pro", 3), row("Google Pixel 9", 200), row("Google Pixel 6", 90), row("Google Pixel 10 Pro XL", 400)), "pixel 10 pro");
+    expect(r.hits).toEqual([]);
+    expect(titles(r.related)).toEqual(["Google Pixel 10 Pro XL", "Google Pixel 9", "Google Pixel 6", "Case for Pixel 10 Pro"]);
+  });
+  it("lets go of the maker before the thing itself", () => {
+    const r = search(list(row("Omron relay socket", 6), row("Beurer blood pressure monitor", 15)), "omron blood pressure");
+    expect(titles(r.hits)).toEqual(["Beurer blood pressure monitor"]);
+    expect(r.ignored).toEqual(["omron"]);
+  });
+  it("puts baby shoes behind the shoe", () => {
+    const r = search(list(row("Nike Dunk Low Infant", 18), row("Nike Dunk Low", 45), row("Nike Dunk Low Women's", 43), row("Nike Dunk Low Retro", 46)), "nike dunk low");
+    expect(r.hits.map((h) => h.price)).toEqual([43, 45, 46]);
+    expect(search(list(row("Nike Dunk Low Infant", 18), row("Nike Dunk Low", 45)), "nike dunk low infant").hits.map((h) => h.price)).toEqual([18]);
+  });
+  it.each([
+    ["rtx 5070", "Gaming PC Ryzen 5 7600X RTX 5070 1TB"], ["windows 11 pro", "Lenovo laptop Windows 11 Pro"], ["galaxy ring", "Cosmic crush ring galaxy"],
+    ["pampers size 5", "Pampers Size 3, 5 to 9 kg"], ["galaxy z fold 512gb", "Samsung Galaxy Z Fold 256GB/512GB, 256GB"], ["garden hose", "Garden hose connector"],
+    ["tuna", "Adult cat food tuna"], ["guitar", "Guitar T-Shirt black"], ["nuts", "SS nut 316 8mm"],
+  ])("%s is not %s", (q, title) => expect(judge(queryWords(q), normalize(title).split(" ")).tier).toBe("related"));
+  it("finds tyres and batteries for cars", () => {
+    expect(titles(search(list(row("Michelin Pilot Sport 4S Car Tyre", 158), row("Scooter tire", 5)), "كفرات سيارة").hits)).toEqual(["Michelin Pilot Sport 4S Car Tyre"]);
+  });
+});

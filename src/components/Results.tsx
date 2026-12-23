@@ -124,8 +124,9 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
       const dir = f.sort === "price" ? 1 : -1;
       all.sort((a, b) => Number(b.inStock) - Number(a.inStock) || dir * (a.price! - b.price!));
     }
+    // With nothing found, the nearest models are first in the list and stay there.
     const done = new Set([...live.values()].filter((h) => h.price !== null).map((h) => h.id));
-    return { hits: all, unpriced: data.unpriced.filter((h) => !done.has(h.id)), related: close.sort((a, b) => a.price! - b.price!) };
+    return { hits: all, unpriced: data.unpriced.filter((h) => !done.has(h.id)), related: all.length ? close.sort((a, b) => a.price! - b.price!) : close };
   }, [data, extra, live, mine, key, q, f]);
 
   const stocked = hits.filter((h) => h.inStock).sort((a, b) => a.price! - b.price!);

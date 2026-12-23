@@ -28,3 +28,25 @@ describe("cars and old prices", () => {
     expect(tidy({ s: "extra", u: "", t: "Dell Latitude", p: 544, o: 900 })?.o).toBe(900);
   });
 });
+
+describe("car parts named by their picture", () => {
+  const part = (t: string, file = "") => tidy({ s: "motolines", u: "x", t, p: 30, i: `https://motolines.com/products/wc/${file}`, k: 1 })?.t;
+  it.each([
+    ["Pilot Sport 4S", "2025_05_michelin-pilot-sport-4s-i-1-1-1.png", "Michelin Pilot Sport 4S Car Tyre"],
+    ["RideMax G-118", "2025_05_goodride_RIDEMAX_G118-i.png", "Goodride RideMax G-118 Car Tyre"],
+    ["All-Terrain T/A KO3", "2025_05_BF-GOODRICH-KO-Left-side-Picture.png", "BFGoodrich All-Terrain T/A KO3 Car Tyre"],
+    ["215/55 R17 94V Primacy 5 Michelin", "Michelin-Primacy-5-scaled.png", "215/55 R17 94V Primacy 5 Michelin Car Tyre"],
+    ["Zeetex 115D31L (95AH) SMF", "", "Zeetex 115D31L (95AH) SMF Car Battery"],
+    ["Blue Dynamic", "2024_07_VARTA-BLUE-MF55D23L.png", "Varta Blue Dynamic Car Battery"],
+    ["Airtex Water Pump AW7141", "man-1.jpg", "Airtex Water Pump AW7141"],
+    ["ALL CLIMATE 20W-50 SL", "2024_01_valvoline-ALL-CLIMATE.png", "ALL CLIMATE 20W-50 SL"],
+  ])("%s", (title, file, name) => {
+    expect(part(title, file)).toBe(name);
+    // Titles are cleaned again on every run.
+    expect(part(name, file)).toBe(name);
+  });
+  it("does not show a stand-in price", () => {
+    expect(tidy({ s: "eyewa", u: "x", t: "Spectus BLEND", p: 1, k: 1 })?.p).toBeNull();
+    expect(tidy({ s: "eyewa", u: "x", t: "30Sundays PHOENIX", p: 20, k: 1 })?.p).toBe(20);
+  });
+});

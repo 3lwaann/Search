@@ -15,6 +15,8 @@ const DEVICE_EXTRA = new Set(
 /** Paper, moulds and books for a kitchen machine. */
 const APPLIANCE = /^(airfryer|fryer|oven|microwave|blender|mixer|kettle|vacuum|dishwasher|toaster|cooker)$/;
 const APPLIANCE_EXTRA = new Set("liner liners parchment paper papers mold molds mould moulds recipe recipes accessories accessory silicone glove gloves mitt mitts gasket hose plate plates dish dishes roaster thermometer".split(" "));
+const ROBOT = /^(roborock|ecovacs|dreame|roomba|deebot)$/;
+const ROBOT_EXTRA = new Set("brush brushes filter filters pad pads roller rollers bag bags parts tank".split(" "));
 const GYM = /^(treadmill|elliptical)$/;
 const GYM_EXTRA = new Set("lubricant lubricants oil spray mat mats belt cover tracker key keys".split(" "));
 const SHOES = /^(shoe|shoes|sneakers|trainers)$/;
@@ -23,7 +25,7 @@ const SHOE_EXTRA = new Set("bag bags socks insoles insole laces lace cleaner cle
 /** Things sold as "for PS5" or "PS5 ready" that are plainly not the console. */
 const CONSOLE_EXTRA = new Set("monitor monitors display ssd nvme capture vr projector triggers headsets wheel pedals racing seat chair support dlc voucher gift".split(" "));
 const CONSOLE = /^(ps[1-6]|playstation|xbox|nintendo|switch|console)$/;
-const DEVICE = /^(iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch|tablet)$/;
+const DEVICE = /^(doona|dji|gopro|insta|osmo|iphone|ipad|galaxy|pixel|phone|smartphone|laptop|macbook|ps[1-6]|playstation|xbox|nintendo|switch|tv|camera|drone|smartwatch|watch|tablet)$/;
 
 /**
  * In "bike water bottle", "dress watch" and "luggage scale" the last word is the product.
@@ -88,6 +90,21 @@ function otherShelf(query: string[], title: string[]): boolean {
   return wants(/^rings?$/) && !wants(NOT_JEWELLERY) && has(NOT_JEWELLERY);
 }
 
+const WATCHMAKER = /^(casio|seiko|tissot|rolex|citizen|omega|swatch|longines|hublot|breitling|tudor|cartier|garmin|fitbit)$/;
+const CARD = /^(rtx|gtx|geforce|radeon)$/;
+const CPU = /^(ryzen|threadripper|core|ultra)$/;
+const CHIP = /^(ryzen|rtx|gtx|radeon|rx|geforce|threadripper)$/;
+const PC = /^(pc|laptop|desktop|notebook|prebuilt|workstation|macbook)$/;
+
+/** "256GB/512GB, 256GB" is the page of both sizes with the first one chosen. */
+function otherSize(query: string[], title: string[]): boolean {
+  const memory = /^(64|128|256|512|1024)gb$|^[1248]tb$/;
+  const size = query.find((w) => memory.test(w));
+  if (!size || !title.includes(size)) return false;
+  const times = (w: string) => title.filter((x) => x === w).length;
+  return title.some((w) => w !== size && memory.test(w) && times(w) > times(size));
+}
+
 /** Words that turn a model into a different model. */
 const VARIANT = new Set("pro max plus ultra mini air fe lite se slim edge fold flip ti super xl e".split(" "));
 
@@ -114,19 +131,20 @@ export function judge(query: string[], title: string[]): Verdict {
   const own = joined > 0 ? title.slice(0, joined) : title;
   // "Casio leather strap watch, black dial" is a watch. A strap on its own has no dial.
   const wholeWatch = query.includes("watch") && title.some((w) => /^(dial|analog|analogue|digital|quartz|chronograph|automatic|smartwatch)$/.test(w));
-  const extra = (w: string) => (ACCESSORY.has(w) && !(wholeWatch && /^(strap|straps|case)$/.test(w))) || (forDevice && DEVICE_EXTRA.has(w) && !(wholeWatch && /^bands?$/.test(w))) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w));
+  const extra = (w: string) => (ACCESSORY.has(w) && !(wholeWatch && /^(strap|straps|case)$/.test(w))) || (forDevice && DEVICE_EXTRA.has(w) && !(wholeWatch && /^bands?$/.test(w))) || (forConsole && CONSOLE_EXTRA.has(w)) || (forWatch && w === "box") || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w)) || (forRobot && ROBOT_EXTRA.has(w));
+  const forRobot = query.some((w) => ROBOT.test(w));
   const forGym = query.some((w) => GYM.test(w));
   const forAppliance = query.some((w) => APPLIANCE.test(w));
   const forDevice = query.some((w) => DEVICE.test(w));
   const forConsole = query.some((w) => CONSOLE.test(w));
   const forShoes = query.some((w) => SHOES.test(w));
-  const forWatch = query.includes("watch");
+  const forWatch = query.includes("watch") || query.some((w) => WATCHMAKER.test(w));
   // "Laptop, 16GB, backlit keyboard" lists parts of the laptop.
   const computer = own.some((w) => w === "laptop" || w === "macbook") && own.some((w) => /^\d+(gb|tb)$/.test(w)) && !own.slice(0, 5).some(extra) && !own.includes("compatible");
   // "Refrigerator 190L, silver, with bottle holder" is a refrigerator. "Refrigerator cover" is not. So for
   // ordinary things an extra only counts near the name.
   const near = forDevice || forShoes || (query.length === 1 && MAKER.test(query[0])) || !query.some((w) => own.includes(w)) ? own.length : Math.max(...query.map((w) => own.indexOf(w))) + 3;
-  const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w)));
+  const wantsExtra = query.some((w) => ACCESSORY.has(w) || (forDevice && DEVICE_EXTRA.has(w)) || (forConsole && CONSOLE_EXTRA.has(w)) || (forShoes && SHOE_EXTRA.has(w)) || (forAppliance && APPLIANCE_EXTRA.has(w)) || (forGym && GYM_EXTRA.has(w)) || (forRobot && ROBOT_EXTRA.has(w)));
   // "Remote player for PlayStation 5" names the console only after "for".
   const goesWith = title.indexOf("for");
   if (!wantsExtra && goesWith > 0) {
@@ -167,6 +185,24 @@ export function judge(query: string[], title: string[]): Verdict {
   if (wanted.has("tv") && !wanted.has("monitor") && title.includes("monitor")) return { tier: "related", reason: "department" };
   // In Arabic one word means a TV, a monitor and a phone's glass. Phone parts are not TVs.
   if (wanted.has("screen") && !wantsExtra && !forDevice && !title.some((w) => w === "tv" || w === "monitor") && title.includes("screen")) return { tier: "related", reason: "accessory" };
+
+  // "Watch strap" says what it is.
+  if (forWatch && !wantsExtra && title.some((w, i) => /^(strap|straps|band|bands)$/.test(w) && title[i - 1] === "watch")) return { tier: "related", reason: "accessory" };
+  // A whole computer is not the graphics card or the processor inside it. Naming both of them means a computer too.
+  if (!query.some((w) => PC.test(w)) && [CARD, CPU].some((re) => query.some((w) => re.test(w))) && [CARD, CPU].every((re) => title.some((w) => re.test(w))) && ![CARD, CPU].every((re) => query.some((w) => re.test(w)))) return { tier: "related", reason: "department" };
+  if (query.some((w) => CHIP.test(w)) && !query.some((w) => PC.test(w)) && title.some((w, i) => PC.test(w) && title[i - 1] !== "for" && title[i - 2] !== "for")) return { tier: "related", reason: "department" };
+  // The Galaxy Ring is Samsung's. A "galaxy" ring is jewellery.
+  if (wanted.has("galaxy") && !title.includes("samsung")) for (const w of ["ring", "buds", "watch"]) if (wanted.has(w) && title[title.indexOf("galaxy") + 1] !== w) return { tier: "related", reason: "department" };
+  if (!wanted.has("magnet") && title.some((w, i) => w === "magnet" && /^(refrigerator|fridge)$/.test(title[i - 1] ?? ""))) return { tier: "related", reason: "department" };
+  // Windows is bought as a key. A laptop only comes with it.
+  if (wanted.has("windows") && MODEL.test(query.join("")) && !query.some((w) => PC.test(w)) && title.some((w) => PC.test(w) || /^(motherboard|processor|intel|amd|core|ram|ssd|mouse|keyboard|tablet|webcam|adapter|scanner|printer|usb)$/.test(w))) return { tier: "related", reason: "department" };
+  // "Pampers size 3, 5 to 9 kg" is not size 5.
+  const size = query[query.indexOf("size") + 1];
+  if (wanted.has("size") && /^\d+$/.test(size ?? "")) {
+    const says = title.filter((w, i) => /^\d+$/.test(w) && title[i - 1] === "size");
+    if (says.length && !says.includes(size)) return { tier: "related", reason: "other-model" };
+  }
+  if (otherSize(query, title)) return { tier: "related", reason: "other-model" };
 
   // "iphone 17" should not be answered with an iPhone 17 Pro Max: look just after the model number.
   const model = query.filter((w) => MODEL.test(w) && !SIZE.test(w));
@@ -292,8 +328,8 @@ export const SYNONYMS: Record<string, string[]> = {
   faucet: ["tap", "mixer"],
   torch: ["flashlight"],
   flashlight: ["torch"],
-  moisturizer: ["moisturiser"],
-  moisturiser: ["moisturizer"],
+  moisturizer: ["moisturiser", "moisturizing", "moisturising"],
+  moisturiser: ["moisturizer", "moisturizing", "moisturising"],
   jewelry: ["jewellery"],
   jewellery: ["jewelry"],
   colour: ["color"],

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { GOODS } from "../goods";
 import { isScaleModel, leastPrice, partPrice, SIDE_SHOPS, SIDE_SHOPS_FOR_THINGS } from "../kinds";
 import { STORE } from "../stores";
-import { arabicTypo, normalize, queryWords, slip, sound, twoTypos } from "../text";
+import { arabicTypo, normalize, oneTypo, queryWords, slip, sound, twoTypos } from "../text";
 import { setRates, type Rates } from "../money";
 import { facts, type Facts } from "./facts";
 import { complete, LOOSE, type Phrase } from "./phrases";
@@ -77,7 +77,8 @@ function expand(ix: Index, w: string, loose: boolean): { words: string[]; fixed?
   // "Googles" are goggles, and a "beat" is not Beats.
   if (out.size && (MAKER.test(w) || w === "crocs")) return { words: [w, ...(SYNONYMS[w] ?? [])] };
   const one = singular(w);
-  if (one && ix.count(one)) out.add(one);
+  // "Sonos" is a name, not more than one "sono".
+  if (one && ix.count(one) >= (out.size ? 1 : 30)) out.add(one);
   if (ix.count(`${w}s`) && !/\d/.test(w)) out.add(`${w}s`);
   for (const other of SYNONYMS[w] ?? []) if (ix.count(other)) out.add(other);
   // Some shops write only "256".
@@ -118,7 +119,7 @@ function respelled(ix: Index, w: string): string | undefined {
     // "Prado" is a word of its own, not a wrong "Prada".
     const one = slip(w, v);
     const close = own && (w.length < 6 || one < 1) ? 0 : one;
-    const chance = Math.max(close, like(v) ? (one ? 8 : 6) : 0) || (!own && first && w.length >= 8 && twoTypos(w, v) ? 0.1 : 0);
+    const chance = Math.max(close, like(v) ? (one ? 8 : 6) : 0) || (!own && first && w.length >= 8 && twoTypos(w, v) && (like(v) || oneTypo(said, sound(v))) ? 0.1 : 0);
     if (n * chance > top) [best, top] = [v, n * chance];
   }
   return best;
@@ -239,8 +240,29 @@ function respell(ix: Index, asked: string[], found: SearchResult, o: SearchOptio
   return total(better) >= Math.max(5, n * 4) ? { ...better, corrected: better.corrected ?? again.join(" ") } : found;
 }
 
+/** Nobody sells the model: the ones nearest to it by number come first, then the cases and parts with its name. */
+function nearest(ix: Index, asked: string[], found: SearchResult, o: SearchOptions): SearchResult {
+  const model = asked.find((w) => /\d/.test(w) && !isChoice(w));
+  if (found.hits.length || found.unpriced.length || !model || asked.length < 2) return found;
+  const [, before, number] = /^(\D*)(\d+)/.exec(model)!;
+  const same = new RegExp(`^${before}(\\d{1,4})[a-z]?$`);
+  const far = (h: Found) => ix.words(h.i).reduce((n, w) => Math.min(n, Math.abs(Number(same.exec(w)?.[1] ?? Infinity) - Number(number))), Infinity);
+  const name = asked.filter((w) => !/\d/.test(w) && !changesModel(w, []));
+  if (!name.length) return found;
+  const others = [...searchWords(ix, name, { ...o, sort: "price" }).hits, ...found.related.filter((h) => h.reason === "other-model")].filter((h) => h.inStock);
+  const by = new Map(others.map((h) => [h.i, { h, d: far(h) }]));
+  const close = [...by.values()].filter((x) => x.d <= 5).sort((a, b) => a.d - b.d).slice(0, 12).map(({ h }): Found => ({ ...h, tier: "related", reason: "other-model" }));
+  if (!close.length) return found;
+  const shown = new Set(close.map((h) => h.i));
+  return { ...found, related: [...close, ...found.related.filter((h) => !shown.has(h.i))] };
+}
+
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
+  return nearest(ix, asked, searchAll(ix, asked, o), o);
+}
+
+function searchAll(ix: Index, asked: string[], o: SearchOptions): SearchResult {
   const all = respell(ix, asked, searchWords(ix, asked, o), o);
   if (all.hits.length || all.unpriced.length || asked.length > 8) return all;
   // The model is here, but not in this size or colour.
@@ -256,7 +278,7 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
   let best = all;
   let left = "";
   for (const w of asked) {
-    if (/\d/.test(w) || changesModel(w, [])) continue;
+    if (/\d/.test(w) || changesModel(w, []) || leastPrice([w]) > 0) continue;
     const r = searchWords(ix, asked.filter((x) => x !== w), o);
     if (r.hits.length > best.hits.length) [best, left] = [r, w];
   }
@@ -268,38 +290,53 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   if (!asked.length) return empty;
 
   const used = asked.includes("used");
-  const terms = asked.filter((w) => w !== "used");
+  // Shoe shops only write who a shoe is for when it is not for men.
+  const forMen = asked.some((w) => SHOEMAKER.test(w)) && asked.some((w) => MEN.test(w)) && asked.length > 2;
+  const terms = asked.filter((w) => w !== "used" && !(forMen && MEN.test(w)));
   if (!terms.length) return empty;
 
   const ignored: string[] = [];
-  const finalWords: string[] = [];
-  const sets: { word: string; ids: Ids; any: Set<string> }[] = [];
+  const sets: { word: string; asked: string; ids: Ids; any: Set<string> }[] = [];
   const maker = terms.some((w) => /^(shoes?|sneakers?|trainers)$/.test(w)) ? SHOE_MODELS[terms.find((w) => SHOE_MODELS[w]) ?? ""] : undefined;
   terms.forEach((w, n) => {
     const { words, fixed } = expand(ix, w, n === terms.length - 1 && terms.length > 1 && !ix.count(w));
     if (maker && /^(shoes?|sneakers?|trainers)$/.test(w)) words.push(...maker.filter((m) => ix.count(m) && !terms.includes(m)));
     // "Samsung S24 Ultra" without the word Galaxy is one as well.
     if (w === "galaxy" && terms.length > 1 && !terms.includes("samsung") && ix.count("samsung")) words.push("samsung");
+    if (/^1[1-7]$/.test(w) && terms.some((x) => /^(ipad|macbook|laptop)$/.test(x))) words.push(...[`${w}inch`, `${w}.3inch`, `${w}.6inch`].filter((x) => ix.count(x)));
     if (w === "cup" && terms.includes("stanley")) words.push(...["quencher", "tumbler"].filter((x) => ix.count(x)));
     if (!words.length) return ignored.push(w);
-    finalWords.push(fixed ?? w);
-    sets.push({ word: fixed ?? w, ids: union(ix, words), any: new Set(words) });
+    sets.push({ word: fixed ?? w, asked: w, ids: union(ix, words), any: new Set(words) });
   });
   if (!sets.length) return { ...empty, ignored };
 
   // When not all words fit together, the size or the colour goes first, then the model number, and the name goes last.
-  const rank = (w: string) => (isChoice(w) ? 2 : /\d/.test(w) ? 1 : 0);
-  sets.sort((a, b) => rank(a.word) - rank(b.word) || a.ids.length - b.ids.length);
-  let ids = sets[0].ids;
-  for (const s of sets.slice(1)) {
-    const next = intersect(ids, s.ids);
-    // A word that empties the list is dropped, and the page says so.
-    if (next.length) ids = next;
-    else ignored.push(s.word);
+  // A word that was a guess gives way to the ones that were typed right.
+  const rank = (s: (typeof sets)[number]) => (isChoice(s.word) ? 3 : /\d/.test(s.word) ? 2 : s.word !== s.asked ? 1 : 0);
+  const byWeight = [...sets].sort((a, b) => rank(a) - rank(b) || a.ids.length - b.ids.length);
+  const together = (list: typeof sets) => {
+    const dropped = new Set<(typeof sets)[number]>();
+    let ids = list[0].ids;
+    for (const s of list.slice(1)) {
+      const next = intersect(ids, s.ids);
+      // A word that empties the list is dropped, and the page says so.
+      if (next.length) ids = next;
+      else dropped.add(s);
+    }
+    return { ids, dropped };
+  };
+  let { ids, dropped } = together(byWeight);
+  // "Omron blood pressure" without an Omron one: a blood pressure monitor, not everything by Omron.
+  if ([...dropped].filter((x) => rank(x) < 2).length > 1) {
+    const rest = together(byWeight.slice(1));
+    if (!rest.dropped.size) ({ ids, dropped } = { ids: rest.ids, dropped: new Set([byWeight[0]]) });
   }
+  // A model nobody sells: what is left of the name is something else by the same maker.
+  const noModel = [...ignored, ...[...dropped].map((x) => x.asked)].some((w) => /\d/.test(w) && !isChoice(w)) || (ignored.length > 0 && sets.length - dropped.size === 1);
+  for (const x of dropped) ignored.push(x.asked);
 
   const condition = o.condition ?? (used ? "used" : "new");
-  const live = sets.filter((x) => !ignored.includes(x.word));
+  const live = sets.filter((x) => !dropped.has(x));
   // "Baby car seat" is often sold as just "car seat" in the baby department, and car ads never say "car".
   const fromShelf = (word: string, i: number) => (/^(baby|kids|home)$/.test(word) && live.length >= 3) || (/^cars?$/.test(word) && ix.car(i));
   const inTitle = (i: number, title: string[]) => live.every((x) => title.some((w) => x.any.has(w)) || fromShelf(x.word, i));
@@ -319,7 +356,7 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   let real = 0;
   for (const i of allowed) if (inTitle(i, ix.words(i)) && ++real >= 5) break;
   const strict = real >= 5;
-  const kept = finalWords.filter((w) => !ignored.includes(w));
+  const kept = live.map((x) => x.word);
   const hits: Found[] = [];
   const related: Found[] = [];
   const unpriced: Found[] = [];
@@ -375,6 +412,26 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     }
   }
 
+  // A shoe for a baby costs half, and is not what someone who names only the shoe is after.
+  if (kept.some((w) => SHOEMAKER.test(w)) && !kept.some((w) => LITTLE.test(w))) {
+    const little = new Set(hits.filter((h) => ix.words(h.i).some((w) => LITTLE.test(w) || (forMen && WOMEN.test(w)))));
+    if (little.size && hits.length - little.size >= 3) {
+      for (const h of little) related.push({ ...h, tier: "related", reason: "kids" });
+      hits.splice(0, hits.length, ...hits.filter((h) => !little.has(h)));
+    }
+  }
+  // The lotion with the name of a perfume is not the perfume.
+  if (!kept.some((w) => LOTION.test(w))) {
+    const lotion = new Set(hits.filter((h) => { const t = ix.words(h.i); return t.some((w) => LOTION.test(w)) && !t.some((w) => SCENT.test(w)); }));
+    if (lotion.size && lotion.size < hits.length && (kept.some((w) => PERFUME.test(w)) || hits.filter((h) => ix.words(h.i).some((w) => SCENT.test(w))).length >= Math.max(3, hits.length * 0.4))) {
+      for (const h of lotion) related.push({ ...h, tier: "related", reason: "part" });
+      hits.splice(0, hits.length, ...hits.filter((h) => !lotion.has(h)));
+    }
+  }
+  if (noModel) for (const h of hits.splice(0)) related.push({ ...h, tier: "related", reason: "other-model" });
+  // Without "phone", what is left of "Nothing phone" is something else.
+  if ([...dropped].some((x) => leastPrice([x.word]) > 0) || ignored.some((w) => leastPrice([w]) > 0)) for (const h of hits.splice(0)) related.push({ ...h, tier: "related", reason: "department" });
+
   // What a thing costs in Bahrain says best which prices are too low to be true. Ten thousand case shops abroad do not.
   const stocked = hits.filter((h) => h.inStock);
   const local = stocked.filter((h) => near(h.store) === "bahrain");
@@ -406,9 +463,8 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
         ? (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || b.price! - a.price!
         : byPrice;
 
-  const corrected = finalWords.join(" ");
   return {
-    corrected: finalWords.length + ignored.filter((w) => !finalWords.includes(w)).length === terms.length && terms.some((w) => !finalWords.includes(w) && !ignored.includes(w)) ? corrected : null,
+    corrected: live.some((x) => x.word !== x.asked) ? sets.map((x) => (dropped.has(x) ? x.asked : x.word)).join(" ") : null,
     ignored,
     hits: collapse(ix, main.sort(order)),
     related: collapse(ix, close.sort(byPrice)),
@@ -435,6 +491,14 @@ function collapse(ix: Index, hits: Found[]): Found[] {
   return out;
 }
 
+const SHOEMAKER = /^(nike|adidas|jordan|newbalance|asics|puma|crocs|vans|converse|skechers|reebok|birkenstock|ugg|timberland)$/;
+const MEN = /^(men|mens|man)$/;
+const WOMEN = /^(women|womens|woman|ladies|girls?)$/;
+const SCENT = /^(edp|edt|parfum|perfume|cologne|extrait)$/;
+const LOTION = /^(lotion|deodorant|shower|gel|aftershave|balm|candle|cream|soap|shampoo|scrub|mist|diffuser|freshener)$/;
+/** Names that are perfumes and nothing else */
+const PERFUME = /^(creed|aventus|sauvage|amouage|kurkdjian|lattafa|xerjoff|afnan|armaf|rasasi|ajmal)$/;
+const LITTLE = /^(infants?|toddlers?|bab(?:y|ies)|crib|child|children|childrens|kids?|junior|juniors|boys?|girls?|youth)$/;
 /** Someone who asks for a size, or for a small one, gets it. */
 const TRY = /^(\d+ml|decants?|samples?|mini|travel|vials?|testers?|oils?|roll|rollon|attar)$/;
 /** Sold in a few millilitres everywhere */

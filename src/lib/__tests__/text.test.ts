@@ -15,7 +15,7 @@ describe("normalize", () => {
     expect(normalize("لاند كروزر مستعمل")).toBe("land cruiser used");
   });
   it("keeps decimals together", () => {
-    expect(normalize("6.9-inch screen, 1,5 L")).toBe("6.9inch screen 1.5 l");
+    expect(normalize("6.9-inch screen, 1,5 L")).toBe("6.9inch screen 1.5l");
   });
 });
 
@@ -43,4 +43,14 @@ describe("letters written in Arabic", () => {
 
 describe("the plus sign", () => {
   it.each([["Samsung Galaxy S24+ 5G", "samsung galaxy s24 plus 5g"], ["Redmi Note 14 Pro+", "redmi note 14 pro plus"], ["Tab S10 FE+, 256GB", "tab s10 fe plus 256gb"], ["8GB+128GB", "8gb 128gb"], ["Vitamin C+Zinc", "vitamin c zinc"], ["Ages 3+", "ages 3"]])("%s is %s", (from, to) => expect(normalize(from)).toBe(to));
+});
+
+describe("measures and names", () => {
+  it.each([
+    ["5 lbs", "5lb"], ["1 Litre", "1l"], ["زيت 1 لتر", "oil 1l"], ["500 gm", "500g"], ["Split AC 2 Ton", "split air conditioner 2ton"],
+    ["مكيف جري 2 طن", "air conditioner gree 2ton"], ["كاميرا كانون", "camera canon"], ["ساعة هواوي واتش جي تي 6", "watch huawei watch gt 6"], ["Grand Theft Auto V", "gta 5"],
+  ])("%s is %s", (from, to) => expect(normalize(from)).toBe(to));
+  it.each([
+    ["iphone 17 air", ["iphone", "air"]], ["king size bed", ["king", "bed"]], ["lv bag", ["louis", "vuitton", "bag"]], ["dining table 6 chairs", ["dining", "table", "6", "seater"]],
+  ])("%s", (q, w) => expect(queryWords(q)).toEqual(w));
 });
