@@ -50,3 +50,5 @@ next-env.d.ts
 # copied from node_modules at build time
 /public/ocr/
 /public/see/*.wasm
+
+__pycache__/
