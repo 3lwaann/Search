@@ -1,8 +1,8 @@
 // Packs the whole site and every price into one page that opens without a server: npm run onefile
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { createGunzip, gzipSync } from "node:zlib";
 
 const here = import.meta.dirname;
 const root = join(here, "../..");
@@ -52,7 +52,21 @@ const js = out.outputFiles.find((f) => f.path.endsWith(".js")).text;
 const css = out.outputFiles.find((f) => f.path.endsWith(".css")).text;
 
 // Only items with a price. The others need a server that reads the shop's page when you search.
-const rows = gunzipSync(readFileSync(join(root, "data/catalog.jsonl.gz"))).toString("utf8").split("\n").filter((l) => l && JSON.parse(l).p !== null);
+// The thousands of shops abroad stay out: with them the page is too big for a phone to open.
+const abroad = new Set(JSON.parse(readFileSync(join(root, "src/lib/more-shops.json"), "utf8")).filter((x) => x[4] !== "BH").map((x) => x[0]));
+const rows = [];
+let line = "";
+const keep = (l) => {
+  const r = l && JSON.parse(l);
+  if (r && r.p !== null && !abroad.has(r.s)) rows.push(l);
+};
+// Read piece by piece: the whole text is longer than one string can be.
+for await (const part of createReadStream(join(root, "data/catalog.jsonl.gz")).pipe(createGunzip()).setEncoding("utf8")) {
+  const lines = (line + part).split("\n");
+  line = lines.pop();
+  lines.forEach(keep);
+}
+keep(line);
 const ocr = (f) => readFileSync(join(root, "public/ocr", f));
 const files = {
   prices: gzipSync(rows.join("\n"), { level: 9 }),

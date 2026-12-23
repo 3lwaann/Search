@@ -128,7 +128,8 @@ export type Condition = "new" | "used" | "all";
 
 export interface SearchOptions {
   condition?: Condition;
-  regions?: Region[];
+  /** One place, or "home": stores in Bahrain when enough of them have it, else everywhere. Left out means everywhere. */
+  region?: Region | "home";
   stores?: string[];
   min?: number;
   max?: number;
@@ -159,6 +160,10 @@ export interface SearchResult {
   unpriced: Found[];
   /** Number of matches in each store */
   stores: { id: string; count: number }[];
+  /** The place these are from. "home" turns into Bahrain or everywhere. */
+  region: Region | "all";
+  /** Number of matches in each place */
+  places: Record<Region, number>;
 }
 
 export function full(ix: Index, f: Found): Hit {
@@ -187,6 +192,9 @@ const KEEP_WORDS = new Set("laptop phone mobile smartphone screen earbuds perfum
 
 /** Very wide searches look closely at this many products, the cheapest first. */
 const CLOSE_LOOK = 60_000;
+/** So many prices in Bahrain are enough to show those first. */
+const ENOUGH = 4;
+const near = (store: string): Region => STORE.get(store)!.region;
 
 export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResult {
   const asked = queryWords(q);
@@ -204,7 +212,7 @@ export function search(ix: Index, q: string, o: SearchOptions = {}): SearchResul
 }
 
 function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult {
-  const empty: SearchResult = { corrected: null, ignored: [], hits: [], related: [], unpriced: [], stores: [] };
+  const empty: SearchResult = { corrected: null, ignored: [], hits: [], related: [], unpriced: [], stores: [], region: "all", places: { bahrain: 0, gulf: 0, world: 0 } };
   if (!asked.length) return empty;
 
   const used = asked.includes("used");
@@ -240,11 +248,11 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   for (let k = 0; k < ids.length; k++) {
     const i = ids[k];
     if (condition !== "all" && ix.used(i) !== (condition === "used")) continue;
-    if (o.regions?.length && !o.regions.includes(STORE.get(ix.store(i))!.region)) continue;
     allowed.push(i);
   }
   if (allowed.length > CLOSE_LOOK) {
-    const cost = (i: number) => (ix.price(i) ?? 1e9) + (ix.inStock(i) ? 0 : 1e6);
+    // Stores in Bahrain first, then the cheapest.
+    const cost = (i: number) => (ix.price(i) ?? 1e9) + (ix.inStock(i) ? 0 : 1e6) + (near(ix.store(i)) === "bahrain" ? 0 : 1e10);
     allowed.sort((a, b) => cost(a) - cost(b));
     allowed.length = CLOSE_LOOK;
   }
@@ -298,7 +306,10 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     hits.splice(0, hits.length, ...stay);
   }
 
-  const prices = hits.filter((h) => h.inStock).map((h) => h.price!);
+  // What a thing costs in Bahrain says best which prices are too low to be true. Ten thousand case shops abroad do not.
+  const stocked = hits.filter((h) => h.inStock);
+  const local = stocked.filter((h) => near(h.store) === "bahrain");
+  const prices = (local.length >= ENOUGH ? local : stocked).map((h) => h.price!);
   const floor = tooLow(kept, prices, condition === "used");
   const least = thing ? partPrice(kept, prices, condition === "used") : 0;
   // The filters come after the price check, so narrowing a search can never let a suspicious price back in.
@@ -309,8 +320,13 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
   const usual = usualPrice(hits.filter((h) => ix.car(h.i)).map((h) => h.price!));
   const suspect = (h: Found) => h.price! < floor || (ix.car(h.i) && tooLowForCar(ix.words(h.i), h.price!, usual));
   const part = (h: Found) => h.price! < least && !ix.car(h.i);
-  const main = hits.filter((h) => !suspect(h) && !part(h) && wanted(h));
-  const close = [...related, ...hits.filter((h) => suspect(h) || part(h)).map((h) => ({ ...h, tier: "related" as const, reason: suspect(h) ? ("low-price" as const) : ("part" as const) }))].filter(wanted);
+  const good = hits.filter((h) => !suspect(h) && !part(h) && wanted(h));
+  const places: SearchResult["places"] = { bahrain: 0, gulf: 0, world: 0 };
+  for (const h of good) places[near(h.store)]++;
+  const region = o.region !== "home" ? (o.region ?? "all") : good.filter((h) => h.inStock && near(h.store) === "bahrain").length >= ENOUGH ? "bahrain" : "all";
+  const here = (h: { store: string }) => region === "all" || near(h.store) === region;
+  const main = good.filter(here);
+  const close = [...related, ...hits.filter((h) => suspect(h) || part(h)).map((h) => ({ ...h, tier: "related" as const, reason: suspect(h) ? ("low-price" as const) : ("part" as const) }))].filter((h) => wanted(h) && here(h));
 
   const byScore = (a: Found, b: Found) => scores.get(b.i)! - scores.get(a.i)!;
   const byPrice = (a: Found, b: Found) => Number(b.inStock) - Number(a.inStock) || a.price! - b.price! || byScore(a, b);
@@ -327,8 +343,10 @@ function searchWords(ix: Index, asked: string[], o: SearchOptions): SearchResult
     ignored,
     hits: collapse(ix, main.sort(order)),
     related: collapse(ix, close.sort(byPrice)),
-    unpriced: unpriced.filter(wanted).sort(byScore),
-    stores: [...counts].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count),
+    unpriced: unpriced.filter((h) => wanted(h) && here(h)).sort(byScore),
+    region,
+    places,
+    stores: [...counts].map(([id, count]) => ({ id, store: id, count })).filter(here).map(({ id, count }) => ({ id, count })).sort((a, b) => b.count - a.count),
   };
 }
 

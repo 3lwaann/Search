@@ -8,7 +8,8 @@ import { toRead } from "./live";
 
 export interface Filters {
   condition: Condition;
-  region: Region | "";
+  /** "" is not chosen: Bahrain when enough stores here have it, else everywhere */
+  region: Region | "all" | "";
   store: string;
   min: string;
   max: string;
@@ -37,8 +38,10 @@ export interface Payload {
   related: Hit[];
   unpriced: Hit[];
   stores: { id: string; name: string; count: number }[];
-  /** The cheapest price everywhere, in Bahrain, in the Gulf and in the world, and how many prices there are */
-  places: { region: Region | ""; price: number | null; n: number }[];
+  /** The place these results are from */
+  region: Region | "all";
+  /** The places that have it, for the switch */
+  places: (Region | "all")[];
   /** Cheapest item in stock at a different store, for "x less than the next store" */
   next: { price: number; store: string; shop: string } | null;
   /** How many store pages would be read for today's price */
@@ -61,7 +64,7 @@ export function readFilters(p: Params, fallback: Condition = "new"): Filters {
   const amount = (v: string) => (/^\d{1,7}(\.\d{1,3})?$/.test(v) ? v : "");
   return {
     condition: condition === "used" || condition === "all" || condition === "new" ? condition : fallback,
-    region: region === "bahrain" || region === "gulf" || region === "world" ? region : "",
+    region: region === "bahrain" || region === "gulf" || region === "world" || region === "all" ? region : "",
     store: one(p.store).replace(/[^a-z0-9-]/g, ""),
     min: amount(one(p.min)),
     max: amount(one(p.max)),
@@ -75,7 +78,7 @@ export const readQuery = (p: Params) => one(p.q).slice(0, 120).trim();
 function options(f: Filters): SearchOptions {
   return {
     condition: f.condition,
-    regions: f.region ? [f.region] : undefined,
+    region: f.region === "all" || f.store ? undefined : f.region || "home",
     stores: f.store ? [f.store] : undefined,
     min: f.min ? Number(f.min) : undefined,
     max: f.max ? Number(f.max) : undefined,
@@ -107,25 +110,13 @@ export function payload(q: string, f: Filters, offset = 0): Payload {
     related: show(r.related.slice(0, 18)),
     unpriced: show(r.unpriced.slice(0, 12)),
     stores: r.stores.map((s) => ({ ...s, name: nameOf(s.id) })),
-    places: places(f.region || f.store ? find(q, { ...f, region: "", store: "" }).hits : r.hits),
+    region: r.region,
+    places: [...(["bahrain", "gulf", "world"] as const).filter((p) => r.places[p] > 0 || p === r.region), "all"],
     next: other ? { price: other.price!, store: other.store, shop: nameOf(other.store) } : null,
-    live: toRead(ix, r).length + (ebayOn() ? 1 : 0),
+    live: toRead(ix, r).length + (ebayOn() && r.region !== "bahrain" && r.region !== "gulf" ? 1 : 0),
     refine: refine(ix, q, r.hits),
     links: links(q, f.condition),
   };
-}
-
-function places(hits: Found[]): Payload["places"] {
-  const out: Payload["places"] = (["", "bahrain", "gulf", "world"] as const).map((region) => ({ region, price: null, n: 0 }));
-  for (const h of hits) {
-    const near = STORE.get(h.store)!.region;
-    for (const p of out) {
-      if (p.region && p.region !== near) continue;
-      p.n++;
-      if (h.inStock && (p.price === null || h.price! < p.price)) p.price = h.price;
-    }
-  }
-  return out;
 }
 
 /** Sizes, capacities and model years that split the results, the most common first. */

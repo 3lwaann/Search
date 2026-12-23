@@ -4,9 +4,9 @@
 - Engine: store list, crawler, matching, live prices, price history, barcode numbers
 - Pages: home, search, used, scan, list, saved, stores. English and Arabic
 - Nightly crawl on GitHub Actions, published on the `catalog` branch (tried once, works)
-- 526 stores read by 22 December 2026 (411,000 products, 315,000 with a price)
-- 10,000 more shops that deliver to Bahrain are on the list, and the robot is reading them. The number that can be read is known after that run
-- Region switch: Everywhere, Bahrain, Gulf, Worldwide, each with its cheapest price
+- 10,470 stores with products by 23 December 2026: 616 in Bahrain, 1,161 in the Gulf, 8,693 in the world. 1,656,000 products, 1,560,000 with a price. Of the 9,946 new shops tried that night, 119 could not be read
+- Place switch: Bahrain, Gulf, World, All. A search opens on Bahrain when four or more prices are in stock here, else on All
+- Prices in Bahrain decide which prices are too low to be true
 - Index on disk, so the server starts in a moment and needs little memory
 - New look: white, photo first, one accent, moving pages. See DESIGN.md
 - Everyday searches ("fridge", "tv", "كنب") show the thing itself first. Lowest believable prices and look-alike names are in `src/lib/kinds.ts`
@@ -14,7 +14,7 @@
 - Quick size filters, voice search, recent searches, optional eBay results
 
 ## Next
-- Check the first full read of the 10,000 shops: junk, wrong currencies, size of the index
+- Look for shops abroad with wrong currencies or test products
 - Try the eBay connection with real free keys
 - Price alerts
 
@@ -25,4 +25,6 @@
 - Matalan tells search engines "in stock" for sold out items, so its own stock value is used
 - Boutiqaat and Ansar Gallery load prices by script, and adidas, Muji, BOLO, REDTAG, bfab and Bahrain Tyres refuse bots, so they are links only
 - Bahrain adds 10% VAT to imports
+- The index is 169 MB and the whole server function 180 MB. Free hosting allows 250 MB
+- `out/sadaf.html` holds only Bahrain and hand-picked stores, or a phone could not open it
 - Shops on one shared host answer "too many visits" when read fast, so they share one line of about four visits a second

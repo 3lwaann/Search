@@ -17,7 +17,7 @@ const PER_PAGE = 48;
 
 /** Names people in Bahrain look for first. The rest follow by how much they sell. */
 const FIRST = ["extra", "ikea", "jashanmal", "decathlon", "danube", "mumzworld", "ourshopee", "iherb", "matalan", "gamescorner", "bookmartme", "zoom"];
-const place = (s: Store) => (FIRST.includes(s.id) ? FIRST.indexOf(s.id) : FIRST.length);
+const place = (s: Store) => (FIRST.includes(s.id) ? FIRST.indexOf(s.id) : FIRST.length + ["bahrain", "gulf", "world"].indexOf(s.region));
 
 export default async function StoresPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = await searchParams;

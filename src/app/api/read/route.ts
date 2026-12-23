@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     if (words.length < 2) continue;
     const q = words.join(" ");
     if (found.some((f) => f.q === q)) continue;
-    const r = search(ix, q, { condition: "all" });
+    const r = search(ix, q, { condition: "all", region: "home" });
     if (r.ignored.length) continue;
     const count = r.hits.length + r.unpriced.length;
     if (!count) continue;

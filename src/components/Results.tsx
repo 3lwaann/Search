@@ -143,7 +143,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
     const [min, max] = [String(d.get("min") ?? "").trim(), String(d.get("max") ?? "").trim()];
     if (min !== f.min || max !== f.max) change({ min, max });
   };
-  const places = data.places.filter((p) => p.n > 0 || !p.region || p.region === f.region);
+  const places = data.places;
   const empty = !best && !reading && !unpriced.length;
   const active = [f.store, f.min || f.max, f.stock, f.sort !== "price", f.condition !== base].filter(Boolean).length;
 
@@ -191,8 +191,8 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
 
       <div className="bar" hidden={empty && !active}>
         {places.length > 2 && (
-          <Segment at={places.findIndex((p) => p.region === f.region)} label={t("where")}>
-            {places.map((p) => (<Link key={p.region} scroll={false} transitionTypes={STAY.transitionTypes} href={`${path}?${toParams(q, { ...f, region: p.region, store: "" }, base)}`} aria-current={f.region === p.region ? "true" : undefined}>{t(p.region || "everywhere")}</Link>))}
+          <Segment at={places.indexOf(data.region)} label={t("where")}>
+            {places.map((p) => (<Link key={p} scroll={false} transitionTypes={STAY.transitionTypes} href={`${path}?${toParams(q, { ...f, region: p, store: "" }, base)}`} aria-current={data.region === p ? "true" : undefined}>{t(p)}</Link>))}
           </Segment>
         )}
         {data.refine.length > 1 && (

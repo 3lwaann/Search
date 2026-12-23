@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const filters = readFilters(p);
   const found = find(q, filters);
   const ids = toRead(ix, found);
-  const withEbay = ebayOn() && (!filters.region || filters.region === "world") && (!filters.store || filters.store === "ebay");
+  const withEbay = ebayOn() && (found.region === "all" || found.region === "world") && (!filters.store || filters.store === "ebay");
   const encoder = new TextEncoder();
   const body = new ReadableStream({
     async start(out) {

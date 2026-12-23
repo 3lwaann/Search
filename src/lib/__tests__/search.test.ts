@@ -72,9 +72,28 @@ describe("search", () => {
     expect(titles(search(ix, "iphone 17 pro max 256gb").unpriced)).toEqual(["iPhone 17 Pro Max 256GB Green"]);
   });
   it("filters by region, store and price", () => {
-    expect(search(ix, "iphone 17 pro max 256gb", { regions: ["gulf"] }).hits.map((h) => h.store)).toEqual(["asas"]);
+    expect(search(ix, "iphone 17 pro max 256gb", { region: "gulf" }).hits.map((h) => h.store)).toEqual(["asas"]);
     expect(search(ix, "iphone 17 pro max 256gb", { stores: ["ishop"] }).hits.length).toBe(1);
     expect(search(ix, "iphone 17 pro max 256gb", { max: 550, inStock: true }).hits.length).toBe(2);
+  });
+  it("opens on Bahrain when enough stores here have it, and everywhere when not", () => {
+    const abroad = { s: "iherb" };
+    const shop = buildIndex([row("Yoga Mat Blue", 5), row("Yoga Mat Red", 6), row("Yoga Mat Thick", 7, { s: "decathlon" }), row("Yoga Mat Cork", 8, { s: "decathlon" }), row("Yoga Mat Slim", 2, abroad), row("Yoga Block", 1, abroad), row("Yoga Block Cork", 3)]);
+    const mats = search(shop, "yoga mat", { region: "home" });
+    expect(mats.region).toBe("bahrain");
+    expect(mats.hits.map((h) => h.price)).toEqual([5, 6, 7, 8]);
+    expect(mats.places).toEqual({ bahrain: 4, gulf: 0, world: 1 });
+    expect(search(shop, "yoga mat").hits[0].price).toBe(2);
+    const blocks = search(shop, "yoga block", { region: "home" });
+    expect(blocks.region).toBe("all");
+    expect(blocks.hits.map((h) => h.price)).toEqual([1, 3]);
+  });
+  it("judges prices abroad by what the thing costs in Bahrain", () => {
+    const shop = buildIndex([
+      ...[460, 470, 480, 490].map((p, i) => row(`Apple iPhone 17 Pro Max 256GB ${["Blue", "Silver", "Orange", "Black"][i]}`, p)),
+      ...Array.from({ length: 20 }, (_, i) => row(`Flower Set ${i}, iPhone 17 Pro Max`, 28 + i, { s: "iherb" })),
+    ]);
+    expect(search(shop, "iphone 17 pro max").hits.map((h) => h.price)).toEqual([460, 470, 480, 490]);
   });
   it("puts consoles before bags and controllers", () => {
     const shop = buildIndex([row("Sony PS5 Slim Disc Edition 1TB", 200), row("PS5 Pro 2TB", 330), row("PS5 Travel Bag", 8), row("PS5 DualSense Controller", 27)]);

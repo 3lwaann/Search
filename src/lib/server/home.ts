@@ -57,9 +57,9 @@ export function home(): Home {
   const ix = getIndex();
   if (memo && memo.key === ix.version && Date.now() - memo.at < 10 * 60_000) return memo.home;
   const known = ix.facts as unknown as Facts;
-  const models = showcase.models.map((m) => ({ ...m, price: search(ix, m.q).hits.find((h) => h.inStock)?.price ?? null }));
+  const models = showcase.models.map((m) => ({ ...m, price: search(ix, m.q, { region: "home" }).hits.find((h) => h.inStock)?.price ?? null }));
   const usedKinds = USED_KINDS.flatMap(([en, ar, q]): UsedKind[] => {
-    const hits = search(ix, q, { condition: "used" }).hits.filter((h) => h.inStock);
+    const hits = search(ix, q, { condition: "used", region: "home" }).hits.filter((h) => h.inStock);
     if (hits.length < 4) return [];
     if (q === "car" && known.cars[0]?.image) return [{ en, ar, q, price: hits[0].price!, src: known.cars[0].image }];
     const pictures = hits.slice(0, 40).map((h) => full(ix, h).image).filter((x) => x !== null);
