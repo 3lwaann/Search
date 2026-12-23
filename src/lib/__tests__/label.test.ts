@@ -13,6 +13,11 @@ describe("label", () => {
     [row("extra", "Nitho", "", "https://www.extra.com/en-bh/electronic-games/accessories/others/nitho/p/00171333"), "Nitho, accessories"],
   ])("says what a one-word name is", (r, name) => expect(label(r)).toBe(name));
 
+  it("drops a choice that is none", () => {
+    expect(label(row("paribh", "Buttoned Sofa, None", "Sofa"))).toBe("Buttoned Sofa");
+    expect(label(row("decathlon", "Mini Football Sunny 300 Size 1, 1, Default", "Ball"))).toBe("Mini Football Sunny 300 Size 1, 1");
+  });
+
   it("leaves names alone when the category adds nothing", () => {
     expect(label(row("extra", "Samsung Galaxy S25", "mobiles"))).toBe("Samsung Galaxy S25");
     expect(label(row("extra", "iPhone 17", "mobiles"))).toBe("iPhone 17");

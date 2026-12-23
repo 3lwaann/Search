@@ -182,7 +182,7 @@ export function Results({ data, base, children }: { data: Payload; base: Filters
               <a className="btn" href={best.url} target="_blank" rel="noopener noreferrer nofollow">{t("open")}</a>
               <SaveButton hit={best} label />
             </div>
-            {second && second.price! > best.price! && <p className="best-next">{t("saves", { amount: `${short(second.price! - best.price!)} BHD`, store: second.shop })}</p>}
+            {second && second.price! > best.price! && <p className="best-next">{t("saves", { amount: `\u2066${short(second.price! - best.price!)} BHD\u2069`, store: second.shop })}</p>}
           </div>
         </section>
       ) : (

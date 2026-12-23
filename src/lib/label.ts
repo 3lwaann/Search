@@ -17,9 +17,13 @@ function fromAddress(url: string): string {
 /** "GHK 342" and "KORS 25-20TLM" are part numbers. "LEGO 42100" is close enough to one. */
 const isCode = (t: string) => /\d/.test(t) && t.split(/\s+/).length <= 4 && !/\p{Ll}{3}|[^\p{Script=Latin}\p{P}\p{N}\p{S}\s]|\p{Lu}{5}/u.test(t);
 
+/** What a shop writes when a thing has no sizes or colours: "Buttoned Sofa, None" */
+const NO_CHOICE = /(?:, ?(?:none|default(?: title)?|standard|n\/a|-))+$/i;
+
 /** The name to show: "ZVT32030, seals and o rings". Names with words in them stay as they are. */
 export function label(row: Pick<Row, "s" | "t" | "u" | "c">): string {
-  if (!row.t || (/\s/.test(row.t) && !isCode(row.t))) return row.t;
+  const name = row.t.replace(NO_CHOICE, "");
+  if (!name || (/\s/.test(name) && !isCode(name))) return name || row.t;
   const shop = plain(STORE.get(row.s)?.name ?? "");
   let kind = row.s === "extra" ? fromAddress(row.u) : (row.c ?? "").trim().replace(/\s+/g, " ");
   // A shop's own name in front of its category: "DEKKANESSA", "socks.bh socks"
@@ -29,9 +33,9 @@ export function label(row: Pick<Row, "s" | "t" | "u" | "c">): string {
     kind = words.slice(n).join(" ");
     break;
   }
-  if (!kind || EMPTY.test(kind) || kind === "car" || plain(kind).includes(plain(row.t))) return row.t;
+  if (!kind || EMPTY.test(kind) || kind === "car" || plain(kind).includes(plain(name))) return name;
   if (kind.length > 44) kind = kind.slice(0, 44).replace(/\s+\S*$/, "");
   // Capitals only shout.
   if (kind === kind.toUpperCase() && kind.length > 4) kind = kind.toLowerCase();
-  return `${row.t}${/^[\u0600-\u06ff]/.test(kind) ? "،" : ","} ${kind}`;
+  return `${name}${/^[\u0600-\u06ff]/.test(kind) ? "،" : ","} ${kind}`;
 }

@@ -356,6 +356,28 @@ details.fold:has(+ .fold[open]), .fold[open] { padding-bottom: 32px; }
 [data-wait] .cards, .cards[data-wait] { opacity: 0.45; }
 
 /* Stores */
+/* A store with three things it sells. Beside the name on a phone, above it on a computer. */
+.stores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); padding-top: clamp(40px, 5vw, 72px); }
+.stores a { display: grid; grid-template-rows: auto auto 1fr; height: 100%; padding: 14px 14px 20px; border-radius: var(--r-tile); background: var(--tile); line-height: 1.35; transition: background-color 0.25s, scale 0.4s var(--out); }
+.stores a:active { scale: 0.98; }
+.stores b, .stores a > span:not(.strip) { padding-inline: 8px; }
+.stores b { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+.stores a > span:not(.strip) { color: var(--soft); font-size: 0.875rem; }
+.strip { order: -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.strip .photo { border-radius: 14px; transition: background-color 0.25s; }
+.strip .photo img { transition: opacity 0.5s, scale 0.9s var(--out); }
+@media (hover: hover) { .stores a:hover, .stores a:hover .photo { background-color: var(--tile-2); } .stores a:hover .photo.on img { scale: 1.05; } }
+@media (max-width: 1000px) { .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .stores { grid-template-columns: 1fr; gap: 10px; }
+  .stores a { grid-template: auto auto / minmax(0, 1fr) auto; align-content: center; column-gap: 12px; min-height: 88px; padding: 12px 12px 12px 14px; }
+  [dir="rtl"] .stores a { padding: 12px 14px 12px 12px; }
+  .stores b { align-self: end; }
+  .stores a > span:not(.strip) { align-self: start; font-size: 0.8125rem; }
+  .strip { order: 0; grid-area: 1 / 2 / span 2 / auto; grid-template-columns: repeat(3, 56px); gap: 6px; align-self: center; margin: 0; }
+  .strip .photo { border-radius: 12px; }
+}
+
 .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; padding-top: 8px; }
 .links li { position: relative; display: flex; align-items: center; min-height: 72px; padding-inline: 20px 12px; border-radius: 18px; background: var(--tile); transition: background-color 0.25s, scale 0.4s var(--out); }
 .links li:has(> a:active) { scale: 0.98; }
