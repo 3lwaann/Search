@@ -1,13 +1,20 @@
 # Design
 
-The photos do the talking. White page, big product photos, one accent colour and almost no text.
+The photos do the talking. White page, big product photos, one accent colour, frosted glass and almost no text.
 
 ## Colour, 60 / 30 / 10
 - 60% white `#ffffff`: the page
 - 30% pearl grey `#f5f4f6`: photo tiles, fields and soft buttons
 - 10% garnet `#8f1d3f`: the main button, the lowest price, how much a price was cut, an ad that is over a year old, and the page you are on. One full field of it on the front page, for the scanner
-- The top of the front page is the one place with other colours: a light tint that goes with the product on show (`tint` in `showcase.json`). Text on it is `#1d1b1f` and `#544f57`
+- The top of the front page is the one place with other colours: soft fields of light mixed from the product on show (`tint` in `showcase.json`), with a fine grain, fading into the white page. Text on it is `#1d1b1f` and `#544f57`
+- Every page starts with a very faint wash of colour, so the glass menu has something to blur
 - Text is `#1d1b1f`, small text `#68636b`
+
+## Glass
+- One recipe (`--frost`, `--pane`, `--rim`) for the menu, the front search box, the price card, the product picker and the scanner's label. Nothing else is glass
+- The menu is one floating bar: logo, five pages with icons, then Saved and the language. The page you are on is a garnet capsule
+- When a device asks for less transparency, the glass turns solid
+- A blur only sees what is inside the nearest element with its own transition name, filter or opacity. The menu's name sits on the glass itself for this reason
 
 ## Front page
 1. One product in its own light, its lowest price and what three more stores ask. Six products below it: a tap changes the light, the photo and the prices. Nothing changes by itself

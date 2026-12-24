@@ -1,6 +1,7 @@
 const base = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
 export const SearchIcon = () => (<svg {...base}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>);
+export const StoreIcon = () => (<svg {...base}><path d="M4.5 10v9a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-9" /><path d="M3 9.5 5 4h14l2 5.500a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z" /></svg>);
 export const ScanIcon = () => (<svg {...base}><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.500A1.5 1.5 0 0 1 20 5.500V8M20 16v2.500a1.5 1.5 0 0 1-1.5 1.500H16M8 20H5.500A1.5 1.5 0 0 1 4 18.500V16" /><path d="M8 9v6M11 9v6M13.5 9v6M16 9v6" /></svg>);
 export const UsedIcon = () => (<svg {...base}><path d="M4 9.5 12 4l8 5.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" /><path d="M9 20v-6h6v6" /></svg>);
 export const ListIcon = () => (<svg {...base}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1L6.5 5M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>);

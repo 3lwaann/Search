@@ -5,6 +5,7 @@ import { useRef, useState, ViewTransition } from "react";
 import type { Model } from "@/lib/server/home";
 import { tick } from "@/lib/fly";
 import { itemName } from "@/lib/text";
+import { ChevronIcon } from "./Icons";
 import { useLang } from "./Lang";
 import { Photo } from "./Photo";
 import { Price, RollingPrice } from "./Price";
@@ -39,6 +40,7 @@ export function Stage({ models, children }: { models: Model[]; children: React.R
             ))}
           </span>
           <span className="asks">
+            <span className="ask-go" aria-hidden="true"><ChevronIcon /></span>
             <span className="ask-best">
               <span className="ask-name"><bdi>{now.name}</bdi></span>
               {best && <RollingPrice value={best.price} />}
